@@ -51,7 +51,7 @@ describe('statoRecupero', () => {
 });
 
 describe('the rest kept on the phone', () => {
-  const recupero = { fine: dopo(90), durata: 90, inCima: true, avvisato: true, esercizio: 2, tipo: null };
+  const recupero = { fine: dopo(90), durata: 90, inCima: true, avvisato: true, esercizio: 2, tipo: null, prossimo: 'Panca piana · serie 2' };
 
   it('comes back after the app is closed and reopened, while it is still running', () => {
     const archivio = archivioFinto();
@@ -65,7 +65,7 @@ describe('the rest kept on the phone', () => {
     const archivio = archivioFinto();
     const vecchio = { fine: recupero.fine, durata: 90, inCima: true, avvisato: true };
     salvaRecupero(7, vecchio, archivio);
-    expect(leggiRecupero(7, dopo(30), archivio)).toEqual({ ...vecchio, esercizio: null, tipo: null });
+    expect(leggiRecupero(7, dopo(30), archivio)).toEqual({ ...vecchio, esercizio: null, tipo: null, prossimo: null });
   });
 
   it('in a superset it keeps whether it is the rest after the round or a pause in it', () => {

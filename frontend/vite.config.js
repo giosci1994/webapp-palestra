@@ -54,6 +54,9 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
+        // Opening the app (icon, notification, link) brings back the window
+        // already open instead of loading a new page over the workout
+        launch_handler: { client_mode: 'focus-existing' },
         icons: [
           {
             src: '/icons/icon-192.png',

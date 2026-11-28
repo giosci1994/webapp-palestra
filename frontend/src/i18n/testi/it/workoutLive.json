@@ -62,7 +62,11 @@
     "notifica": "{nome} · serie {numero}",
     "notificaGiro": "Giro {giro} · {nome}",
     "dopoGiro": "Recupero dopo il giro",
-    "pausa": "Pausa"
+    "pausa": "Pausa",
+    "fineTitolo": "⏱️ Recupero finito",
+    "fineMessaggio": "Tocca a te: {prossimo}",
+    "fineMessaggioSenza": "Tocca a te: la prossima serie",
+    "fineChiudi": "OK"
   },
   "superset": {
     "giroSuperset": "Superset {lettera} · giro {giro}/{giri}",

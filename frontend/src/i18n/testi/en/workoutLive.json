@@ -62,7 +62,11 @@
     "notifica": "{nome} · set {numero}",
     "notificaGiro": "Round {giro} · {nome}",
     "dopoGiro": "Rest after the round",
-    "pausa": "Pause"
+    "pausa": "Pause",
+    "fineTitolo": "⏱️ Rest over",
+    "fineMessaggio": "Your turn: {prossimo}",
+    "fineMessaggioSenza": "Your turn: the next set",
+    "fineChiudi": "OK"
   },
   "superset": {
     "giroSuperset": "Superset {lettera} · round {giro}/{giri}",
