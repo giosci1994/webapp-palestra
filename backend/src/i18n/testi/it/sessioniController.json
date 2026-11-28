@@ -22,6 +22,7 @@
   "orarioNonValido": "Orario non valido",
   "esercizioESerieObbligatori": "esercizioId e serieNumero sono obbligatori",
   "campoNonValido": "\"{campo}\" non è valido",
+  "testoTroppoLungo": "\"{campo}\" può avere al massimo {max} caratteri",
   "esercizioNonTrovato": "L'esercizio non esiste",
   "idClientNonValido": "idClient non valido",
   "dataNonValida": "Data non valida",
@@ -47,6 +48,7 @@
     "durataNonValida": "Serie {n}: durata non valida",
     "livelloNonValido": "Serie {n}: livello non valido",
     "campoNonValido": "Serie {n}: \"{campo}\" non è valido",
+    "testoTroppoLungo": "Serie {n}: \"{campo}\" può avere al massimo {max} caratteri",
     "esercizioNonTrovato": "Serie {n}: l'esercizio non esiste"
   },
   "allenamentoInCorso": "Hai già un allenamento in corso",

@@ -22,6 +22,7 @@
   "orarioNonValido": "Invalid time",
   "esercizioESerieObbligatori": "esercizioId and serieNumero are required",
   "campoNonValido": "\"{campo}\" is not valid",
+  "testoTroppoLungo": "\"{campo}\" can't be longer than {max} characters",
   "esercizioNonTrovato": "The exercise doesn't exist",
   "idClientNonValido": "idClient is not valid",
   "dataNonValida": "Invalid date",
@@ -47,6 +48,7 @@
     "durataNonValida": "Set {n}: invalid duration",
     "livelloNonValido": "Set {n}: invalid level",
     "campoNonValido": "Set {n}: \"{campo}\" is not valid",
+    "testoTroppoLungo": "Set {n}: \"{campo}\" can't be longer than {max} characters",
     "esercizioNonTrovato": "Set {n}: the exercise doesn't exist"
   },
   "allenamentoInCorso": "You already have a workout in progress",

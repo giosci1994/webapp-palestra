@@ -113,6 +113,15 @@ export function valida(schemi) {
 export const ID_MASSIMO = 2147483647;
 
 /**
+ * The longest free-text note (body measurements, a workout's final notes, a
+ * set's notes, a PT appointment, a scheduled workout, the trainer's notes on a
+ * request). The frontend has the same constant (utils/costanti.js). Notes
+ * saved before the limit are not migrated: a longer one is refused only when
+ * it is sent again.
+ */
+export const TESTO_LIBERO_MASSIMO = 2000;
+
+/**
  * For router.param: an id in the URL must be a positive integer. Without this
  * check "abc" reached Prisma as NaN and the response was a 500.
  */

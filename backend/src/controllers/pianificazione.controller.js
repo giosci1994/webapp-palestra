@@ -5,7 +5,7 @@
 
 import prisma from '../config/database.js';
 import { ErroreNonTrovato, ErroreNonAutorizzato, ErroreValidazione } from '../utils/errori.js';
-import { ID_MASSIMO } from '../middleware/validazione.js';
+import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 import { creaNotifica } from '../services/notifiche.service.js';
 import { gruppiDellaScheda } from '../services/consiglio.service.js';
 import { FUSO_ORARIO, giornoLocale, orarioLocale } from '../utils/date.js';
@@ -27,6 +27,22 @@ function aData(valore, nomeCampo = 'data') {
   const d = new Date(`${valore}T00:00:00.000Z`);
   if (Number.isNaN(d.getTime())) throw new ErroreValidazione(t('pianificazioneController.campoNonDataReale', { campo: nomeCampo }));
   return d;
+}
+
+/**
+ * The notes of a scheduled workout: empty means none. Something else than
+ * text (which used to reach Prisma and end in a 500), or a text longer than
+ * TESTO_LIBERO_MASSIMO, is a 400.
+ */
+function leggiNote(valore) {
+  if (valore == null || valore === '') return null;
+  if (typeof valore !== 'string' || valore.includes('\u0000')) {
+    throw new ErroreValidazione(t('pianificazioneController.noteNonValide'));
+  }
+  if (valore.length > TESTO_LIBERO_MASSIMO) {
+    throw new ErroreValidazione(t('pianificazioneController.noteTroppoLunghe', { max: TESTO_LIBERO_MASSIMO }));
+  }
+  return valore;
 }
 
 /** Formats a Date as "YYYY-MM-DD" (always in UTC, as it was saved). */
@@ -261,11 +277,12 @@ export async function creaPianificato(req, res, next) {
     const utenteId = await risolviAgenda(req.utente, bersaglio);
     const idScheda = await verificaScheda(schedaId, utenteId);
     const giorno = aData(data);
+    const testoNote = leggiNote(note);
 
     const creato = await prisma.allenamentoPianificato.upsert({
       where: { utenteId_data_schedaId: { utenteId, data: giorno, schedaId: idScheda } },
-      update: { note: note ?? null },
-      create: { utenteId, schedaId: idScheda, data: giorno, note: note ?? null, creatoDaId: req.utente.id },
+      update: { note: testoNote },
+      create: { utenteId, schedaId: idScheda, data: giorno, note: testoNote, creatoDaId: req.utente.id },
       include: INCLUDI_SCHEDA
     });
 
@@ -395,7 +412,7 @@ export async function aggiornaPianificato(req, res, next) {
       dati.stato = req.body.stato;
     }
 
-    if (req.body.note !== undefined) dati.note = req.body.note || null;
+    if (req.body.note !== undefined) dati.note = leggiNote(req.body.note);
 
     if (Object.keys(dati).length === 0) {
       throw new ErroreValidazione(t('pianificazioneController.nessunCampoDaAggiornare'));

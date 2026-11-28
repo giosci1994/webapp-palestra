@@ -24,5 +24,7 @@
   "prioritaNonValida": "The priority must be normale, importante or urgente",
   "gruppoNonValido": "The superset group is not valid",
   "repTargetTroppoLungo": "The repetitions are too long: at most 30 characters, for example \"8-12\"",
-  "titoloTroppoLungo": "The title is too long: at most 100 characters"
+  "titoloTroppoLungo": "The title is too long: at most 100 characters",
+  "noteTroppoLunghe": "The notes are too long: at most 2000 characters",
+  "notePTTroppoLunghe": "The trainer notes are too long: at most 2000 characters"
 }

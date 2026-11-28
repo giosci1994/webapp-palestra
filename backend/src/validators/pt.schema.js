@@ -13,7 +13,7 @@
 // required"), are optional here: the schema only refuses the wrong type.
 
 import { z } from 'zod';
-import { ID_MASSIMO } from '../middleware/validazione.js';
+import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 import { RIPETIZIONI_MASSIME, TITOLO_MASSIMO } from './schede.schema.js';
 
 // Appointments are instants; PostgreSQL (through Prisma) takes four-digit years
@@ -56,6 +56,10 @@ const idIntero = chiave => z.custom(valore => eIntero(valore, 1, ID_MASSIMO), ch
 /** A text; the empty one is allowed (the handlers treat it as "not given") */
 const testo = chiave => z.custom(eTesto, chiave);
 
+/** A free-text note, at most TESTO_LIBERO_MASSIMO characters; the empty one is allowed */
+const nota = (chiave, chiaveTroppoLunga) => testo(chiave)
+  .refine(valore => valore.length <= TESTO_LIBERO_MASSIMO, chiaveTroppoLunga);
+
 /** A text with something written in it */
 const testoNonVuoto = chiave => z.custom(valore => eTesto(valore) && valore.trim().length > 0, chiave);
 
@@ -89,7 +93,7 @@ export const schemaNuovoAppuntamento = z.object({
   dataOra: istante('ptSchema.dataOraNonValida'),
   // Without it, an hour
   durataMinuti: durata().nullish(),
-  note: testo('ptSchema.noteNonValide').nullish()
+  note: nota('ptSchema.noteNonValide', 'ptSchema.noteTroppoLunghe').nullish()
 });
 
 /** Body of PATCH /pt/appuntamenti/:id: only the fields sent change (null clears description and notes) */
@@ -99,7 +103,7 @@ export const schemaModificaAppuntamento = z.object({
   dataOra: istante('ptSchema.dataOraNonValida').optional(),
   durataMinuti: durata().optional(),
   completato: z.boolean({ error: 'ptSchema.completatoNonValido' }).optional(),
-  note: testo('ptSchema.noteNonValide').nullish()
+  note: nota('ptSchema.noteNonValide', 'ptSchema.noteTroppoLunghe').nullish()
 });
 
 // --- Plans ---
@@ -140,7 +144,7 @@ export const schemaAssegnaScheda = z.object({
 
 /** Body of PATCH /pt/richieste/:id/accetta */
 export const schemaAccettaRichiesta = z.object({
-  notePT: testo('ptSchema.notePTNonValide').nullish()
+  notePT: nota('ptSchema.notePTNonValide', 'ptSchema.notePTTroppoLunghe').nullish()
 });
 
 /**

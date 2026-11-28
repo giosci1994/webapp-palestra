@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { statoRecupero, gradinoAllenamento, SCALA_ALLENAMENTO, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, NOTE_MASSIME } from './costanti.js';
+import { statoRecupero, gradinoAllenamento, SCALA_ALLENAMENTO, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, NOTE_MASSIME, TESTO_LIBERO_MASSIMO } from './costanti.js';
 
 describe('statoRecupero', () => {
   const adesso = new Date('2026-10-10T12:00:00Z').getTime();
@@ -69,5 +69,12 @@ describe('NOTE_MASSIME', () => {
   it('is the same limit the server checks', () => {
     const schema = readFileSync(new URL('../../../backend/src/validators/schede.schema.js', import.meta.url), 'utf8');
     expect(schema).toMatch(new RegExp(`export const NOTE_MASSIME = ${NOTE_MASSIME};`));
+  });
+});
+
+describe('TESTO_LIBERO_MASSIMO', () => {
+  it('is the same limit the server checks', () => {
+    const validazione = readFileSync(new URL('../../../backend/src/middleware/validazione.js', import.meta.url), 'utf8');
+    expect(validazione).toMatch(new RegExp(`export const TESTO_LIBERO_MASSIMO = ${TESTO_LIBERO_MASSIMO};`));
   });
 });
