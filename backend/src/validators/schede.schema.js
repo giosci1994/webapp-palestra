@@ -10,7 +10,7 @@
 // controllers/schede.controller.js read is listed here, even the loosest.
 
 import { z } from 'zod';
-import { ID_MASSIMO } from '../middleware/validazione.js';
+import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 
 /**
  * A number that may arrive as a number or as a numeric string ("5"). Anything
@@ -48,13 +48,17 @@ export function numero(messaggio, { min = 0, max = ID_MASSIMO, intero = true, ob
 /** An optional number: absent, null or empty means "no value" (the handler picks a default) */
 const numeroFacoltativo = (messaggio, opzioni) => numero(messaggio, { ...opzioni, vuoto: 'nullo' }).nullable().optional();
 
-/** Optional text, null allowed */
-const testoFacoltativo = messaggio => z.string({ error: messaggio }).nullable().optional();
+/** Optional plan description, null allowed, at most TESTO_LIBERO_MASSIMO characters */
+const descrizioneFacoltativa = () => z.string({ error: 'schedeSchema.descrizioneNonValida' })
+  .max(TESTO_LIBERO_MASSIMO, { error: 'schedeSchema.descrizioneTroppoLunga' })
+  .nullable()
+  .optional();
 
 /**
- * The longest title of a plan, in the app, for the PT and from the bot (it
- * keeps a title readable on the bot's /schede buttons). Plans saved before
- * the limit keep their longer titles until they are edited.
+ * The longest title of a plan, a PT appointment or a PT announcement, in the
+ * app, for the PT and from the bot (it keeps a title readable on the bot's
+ * /schede buttons). Plans saved before the limit keep their longer titles
+ * until they are edited.
  */
 export const TITOLO_MASSIMO = 100;
 
@@ -139,7 +143,7 @@ const elencoEsercizi = z
 export const schemaCreaScheda = z.object({
   titolo: z.string({ error: 'schedeSchema.titoloNonValido' })
     .max(TITOLO_MASSIMO, { error: 'schedeSchema.titoloTroppoLungo' }).nullable().optional(),
-  descrizione: testoFacoltativo('schedeSchema.descrizioneNonValida'),
+  descrizione: descrizioneFacoltativa(),
   livello: unoDi(LIVELLI, 'schedeSchema.livelloNonValido', { vuotoAmmesso: true }),
   visibilita: unoDi(VISIBILITA, 'schedeSchema.visibilitaNonValida', { vuotoAmmesso: true }),
   esercizi: elencoEsercizi
@@ -149,7 +153,7 @@ export const schemaCreaScheda = z.object({
 export const schemaAggiornaScheda = z.object({
   titolo: z.string({ error: 'schedeSchema.titoloNonValido' })
     .max(TITOLO_MASSIMO, { error: 'schedeSchema.titoloTroppoLungo' }).optional(),
-  descrizione: testoFacoltativo('schedeSchema.descrizioneNonValida'),
+  descrizione: descrizioneFacoltativa(),
   livello: unoDi(LIVELLI, 'schedeSchema.livelloNonValido', { vuotoAmmesso: false }),
   visibilita: unoDi(VISIBILITA, 'schedeSchema.visibilitaNonValida', { vuotoAmmesso: false }),
   esercizi: elencoEsercizi

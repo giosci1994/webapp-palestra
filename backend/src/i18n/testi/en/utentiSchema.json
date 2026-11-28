@@ -12,7 +12,7 @@
   "gamificationNonValida": "The gamification setting must be true or false",
   "consensoNonValido": "The consent must be true or false",
   "bioNonValida": "The bio must be text",
-  "bioOnboardingNonValida": "The bio must be text of at most 300 characters",
+  "bioOnboardingNonValida": "The bio must be text of at most 200 characters",
   "specializzazioniNonValide": "The specialisations must be a list of short texts",
   "anniEsperienzaNonValidi": "The years of experience must be a whole number from 0 to 100",
   "certificazioniNonValide": "The certifications must be text of at most 300 characters",

@@ -113,11 +113,12 @@ export function valida(schemi) {
 export const ID_MASSIMO = 2147483647;
 
 /**
- * The longest free-text note (body measurements, a workout's final notes, a
- * set's notes, a PT appointment, a scheduled workout, the trainer's notes on a
- * request). The frontend has the same constant (utils/costanti.js). Notes
- * saved before the limit are not migrated: a longer one is refused only when
- * it is sent again.
+ * The longest free-text note or description (body measurements, a workout's
+ * final notes, a set's notes, a plan's description, a PT appointment's notes
+ * and description, a PT announcement's content, a scheduled workout, the
+ * trainer's notes on a request, and chat messages). The frontend has the same
+ * constant (utils/costanti.js). Texts saved before the limit are not migrated:
+ * a longer one is refused only when it is sent again.
  */
 export const TESTO_LIBERO_MASSIMO = 2000;
 

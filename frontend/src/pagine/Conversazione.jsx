@@ -10,6 +10,7 @@ import { useSocket } from '../contesti/SocketContesto.jsx';
 import { api } from '../config/api.js';
 import { formattaDataRelativa } from '../utils/formattatori.js';
 import { conNuovoMessaggio } from '../utils/messaggiChat.js';
+import { TESTO_LIBERO_MASSIMO } from '../utils/costanti.js';
 import { useLingua } from '../hooks/useLingua.js';
 import { localeCorrente } from '../i18n/index.js';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -303,6 +304,7 @@ export default function Conversazione() {
             onChange={gestisciInput}
             onKeyDown={gestisciTasto}
             onFocus={() => setTimeout(() => window.scrollTo(0, 0), 100)}
+            maxLength={TESTO_LIBERO_MASSIMO}
             placeholder={t('conversazione.scriviMessaggio')}
             rows={1}
             className="campo-input flex-1 resize-none min-h-[48px] max-h-[120px] rounded-[24px] pr-12 text-[16px]"

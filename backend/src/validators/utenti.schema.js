@@ -17,12 +17,18 @@ import { ID_MASSIMO } from '../middleware/validazione.js';
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 
 // Limits of the values. Texts of the translation files that name them (the
-// weight, the height, the page size…) must stay in step with these.
+// weight, the height, the bio, the page size…) must stay in step with these.
 const PESO_MASSIMO_KG = 1000;
 const ALTEZZA_MASSIMA_CM = 300;
 const ANNI_ESPERIENZA_MASSIMI = 100;
 const PAGINA_MASSIMA = 1_000_000;
 const LIMITE_MASSIMO = 1000;
+
+/**
+ * The longest user bio, in Profile and in the PT onboarding wizard.
+ * The frontend has the same constant (utils/costanti.js).
+ */
+export const BIO_MASSIMA = 200;
 
 /** Nobody alive was born before this */
 const DATA_NASCITA_MINIMA = Date.UTC(1900, 0, 1);
@@ -129,7 +135,7 @@ export const schemaCompletaProfilo = z.object({
   accettaToS: campo('utentiSchema.consensoNonValido', oNullo(eBooleano)),
   accettaPrivacy: campo('utentiSchema.consensoNonValido', oNullo(eBooleano)),
   // Professional profile (personal trainer onboarding)
-  bio: campo('utentiSchema.bioOnboardingNonValida', oNullo(testoFinoA(300))),
+  bio: campo('utentiSchema.bioOnboardingNonValida', oNullo(testoFinoA(BIO_MASSIMA))),
   specializzazioni: campo('utentiSchema.specializzazioniNonValide', specializzazioni),
   anniEsperienza: campo('utentiSchema.anniEsperienzaNonValidi', oNulloOVuoto(numeroFinoA(ANNI_ESPERIENZA_MASSIMI, { intero: true }))),
   certificazioni: campo('utentiSchema.certificazioniNonValide', oNullo(testoFinoA(300))),

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { statoRecupero, gradinoAllenamento, SCALA_ALLENAMENTO, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, NOTE_MASSIME, TESTO_LIBERO_MASSIMO } from './costanti.js';
+import { statoRecupero, gradinoAllenamento, SCALA_ALLENAMENTO, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, NOTE_MASSIME, TESTO_LIBERO_MASSIMO, BIO_MASSIMA, MESSAGGIO_AI_MASSIMO } from './costanti.js';
 
 describe('statoRecupero', () => {
   const adesso = new Date('2026-10-10T12:00:00Z').getTime();
@@ -76,5 +76,19 @@ describe('TESTO_LIBERO_MASSIMO', () => {
   it('is the same limit the server checks', () => {
     const validazione = readFileSync(new URL('../../../backend/src/middleware/validazione.js', import.meta.url), 'utf8');
     expect(validazione).toMatch(new RegExp(`export const TESTO_LIBERO_MASSIMO = ${TESTO_LIBERO_MASSIMO};`));
+  });
+});
+
+describe('BIO_MASSIMA', () => {
+  it('is the same limit the server checks', () => {
+    const schema = readFileSync(new URL('../../../backend/src/validators/utenti.schema.js', import.meta.url), 'utf8');
+    expect(schema).toMatch(new RegExp(`export const BIO_MASSIMA = ${BIO_MASSIMA};`));
+  });
+});
+
+describe('MESSAGGIO_AI_MASSIMO', () => {
+  it('is the same limit the server checks', () => {
+    const servizio = readFileSync(new URL('../../../backend/src/services/assistente.service.js', import.meta.url), 'utf8');
+    expect(servizio).toMatch(new RegExp(`export const MESSAGGIO_AI_MASSIMO = ${MESSAGGIO_AI_MASSIMO};`));
   });
 });

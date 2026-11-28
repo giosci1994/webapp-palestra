@@ -10,6 +10,7 @@ import { inviaNotificaTelegram, escapeHtml } from '../../services/telegram.servi
 import { inviaPush } from '../../services/push.service.js';
 import { t, conLingua } from '../../i18n/index.js';
 import { linguaDiUtenteId } from '../../i18n/destinatario.js';
+import { TESTO_LIBERO_MASSIMO } from '../../middleware/validazione.js';
 
 // Notifies the other participants (fire-and-forget): a push to everyone (with
 // the app open the service worker leaves it to the chat; messages of the same
@@ -62,11 +63,11 @@ export function gestoreChatMessaggi(io, socket, utentiConnessi) {
       await conLingua(lingua, async () => {
         const { conversazioneId, contenuto } = dati || {};
 
-        if (!conversazioneId || !contenuto || contenuto.trim().length === 0) {
+        if (!conversazioneId || typeof contenuto !== 'string' || contenuto.includes('\u0000') || contenuto.trim().length === 0) {
           return callback?.({ errore: t('chatGestore.datiNonValidi') });
         }
 
-        if (contenuto.length > 2000) {
+        if (contenuto.length > TESTO_LIBERO_MASSIMO) {
           return callback?.({ errore: t('chatGestore.messaggioTroppoLungo') });
         }
 

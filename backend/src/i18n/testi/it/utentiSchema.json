@@ -12,7 +12,7 @@
   "gamificationNonValida": "L'impostazione della gamification deve essere vero o falso",
   "consensoNonValido": "Il consenso deve essere vero o falso",
   "bioNonValida": "La bio deve essere un testo",
-  "bioOnboardingNonValida": "La bio deve essere un testo di al massimo 300 caratteri",
+  "bioOnboardingNonValida": "La bio deve essere un testo di al massimo 200 caratteri",
   "specializzazioniNonValide": "Le specializzazioni devono essere un elenco di testi brevi",
   "anniEsperienzaNonValidi": "Gli anni di esperienza devono essere un numero intero da 0 a 100",
   "certificazioniNonValide": "Le certificazioni devono essere un testo di al massimo 300 caratteri",

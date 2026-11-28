@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { api } from '../config/api.js';
 import { aStringaData } from '../utils/formattatori.js';
+import { BIO_MASSIMA } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User, Camera, Calendar, Ruler, Target, Shield,
@@ -313,10 +314,10 @@ export default function Onboarding() {
           <div className="flex flex-col gap-5">
             <div>
               <label className="block text-sm font-medium mb-2 text-[var(--testo-secondario)]">{t('onboarding.pro.bio')}</label>
-              <textarea value={form.bio} onChange={e => aggiorna('bio', e.target.value.slice(0, 300))}
-                className="campo-input min-h-[90px] resize-none" rows="3"
+              <textarea value={form.bio} onChange={e => aggiorna('bio', e.target.value.slice(0, BIO_MASSIMA))}
+                maxLength={BIO_MASSIMA} className="campo-input min-h-[90px] resize-none" rows="3"
                 placeholder={t('onboarding.pro.bioPlaceholder')} />
-              <p className="text-[10px] text-[var(--testo-terziario)] mt-1 text-right">{(form.bio || '').length}/300</p>
+              <p className="text-[10px] text-[var(--testo-terziario)] mt-1 text-right">{(form.bio || '').length}/{BIO_MASSIMA}</p>
             </div>
             <div>
               <label className="block text-sm font-medium mb-3 text-[var(--testo-secondario)]">{t('onboarding.pro.specializzazioni')}</label>

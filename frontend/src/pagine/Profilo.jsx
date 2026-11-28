@@ -7,7 +7,7 @@ import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useLingua } from '../hooks/useLingua.js';
 import Testo from '../i18n/Testo.jsx';
 import { api, scaricaFile } from '../config/api.js';
-import { RUOLI, LINK_DONAZIONI } from '../utils/costanti.js';
+import { RUOLI, LINK_DONAZIONI, BIO_MASSIMA } from '../utils/costanti.js';
 import { formattaData, formattaDataRelativa } from '../utils/formattatori.js';
 import { scelteDurataChat, etichettaDurataChat } from '../utils/durataChat.js';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -509,9 +509,9 @@ export default function Profilo() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs text-[var(--testo-terziario)] mb-1">{t('profilo.dati.bio')} <span className="text-[var(--testo-terziario)]">({(form.bio || '').length}/200)</span></label>
-                    <textarea value={form.bio} onChange={e => setForm(p => ({...p, bio: e.target.value.slice(0, 200)}))}
-                              className="campo-input min-h-[60px] resize-none" placeholder={t('profilo.dati.bioPlaceholder')} rows="2" disabled={!modificaAbilitata} />
+                    <label className="block text-xs text-[var(--testo-terziario)] mb-1">{t('profilo.dati.bio')} <span className="text-[var(--testo-terziario)]">({(form.bio || '').length}/{BIO_MASSIMA})</span></label>
+                    <textarea value={form.bio} onChange={e => setForm(p => ({...p, bio: e.target.value.slice(0, BIO_MASSIMA)}))}
+                              maxLength={BIO_MASSIMA} className="campo-input min-h-[60px] resize-none" placeholder={t('profilo.dati.bioPlaceholder')} rows="2" disabled={!modificaAbilitata} />
                   </div>
                   <div className="flex items-center gap-3 pt-6 pb-2">
                     <button onClick={() => salvaProfilo()} disabled={!modificaAbilitata || salvando}

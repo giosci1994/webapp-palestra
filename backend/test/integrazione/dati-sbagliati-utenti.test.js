@@ -118,7 +118,7 @@ describe('the onboarding wizard', () => {
       gamificationAttiva: ['abc', { x: 1 }, -5, ['a'], null],
       accettaToS: ['abc', { x: 1 }, -5, ['a']],
       accettaPrivacy: ['abc', { x: 1 }, -5, ['a']],
-      bio: [{ x: 1 }, -5, ['a'], 'a'.repeat(301)],
+      bio: [{ x: 1 }, -5, ['a'], 'a'.repeat(201)],
       specializzazioni: [{ x: 1 }, -5, [1], [{ x: 1 }]],
       anniEsperienza: ['abc', { x: 1 }, -5, 99999, ['a']],
       certificazioni: [{ x: 1 }, -5, ['a']],

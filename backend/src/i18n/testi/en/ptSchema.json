@@ -25,6 +25,8 @@
   "gruppoNonValido": "The superset group is not valid",
   "repTargetTroppoLungo": "The repetitions are too long: at most 30 characters, for example \"8-12\"",
   "titoloTroppoLungo": "The title is too long: at most 100 characters",
+  "descrizioneTroppoLunga": "The description is too long: at most 2000 characters",
+  "contenutoTroppoLungo": "The content is too long: at most 2000 characters",
   "noteTroppoLunghe": "The notes are too long: at most 2000 characters",
   "notePTTroppoLunghe": "The trainer notes are too long: at most 2000 characters"
 }
