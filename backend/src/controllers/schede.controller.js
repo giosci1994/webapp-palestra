@@ -7,7 +7,10 @@ import { ErroreNonTrovato, ErroreNonAutorizzato, ErroreValidazione } from '../ut
 import { generaDocxSchede, nomeFileDocumento } from '../services/schedaDocx.service.js';
 import { t } from '../i18n/index.js';
 import { ID_MASSIMO } from '../middleware/validazione.js';
-import { eliminaScheda as eliminaSchedaTenendoAllenamenti, mappaEsercizioScheda, copiaEserciziScheda } from '../services/schede.service.js';
+import {
+  eliminaScheda as eliminaSchedaTenendoAllenamenti, mappaEsercizioScheda, copiaEserciziScheda,
+  INCLUDI_ALTERNATIVE, verificaAlternativeScheda, mappaAlternative
+} from '../services/schede.service.js';
 import { normalizzaGruppi } from '../utils/superset.js';
 import { tagliaTitolo } from '../validators/schede.schema.js';
 
@@ -41,7 +44,8 @@ export async function listaSchede(req, res, next) {
         creatore: { select: { id: true, nome: true, ruolo: true } },
         esercizi: {
           include: {
-            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } }
+            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            alternative: INCLUDI_ALTERNATIVE
           },
           orderBy: { ordineEsecuzione: 'asc' }
         },
@@ -67,7 +71,8 @@ export async function dettaglioScheda(req, res, next) {
               include: {
                 attrezzatura: { select: { id: true, nome: true, categoria: true } }
               }
-            }
+            },
+            alternative: INCLUDI_ALTERNATIVE
           },
           orderBy: { ordineEsecuzione: 'asc' }
         }
@@ -98,6 +103,7 @@ export async function creaScheda(req, res, next) {
       throw new ErroreNonAutorizzato(t('schedeController.soloAdminPtGlobali'));
     }
     await verificaEserciziEsistenti((esercizi || []).map(e => e.esercizioId));
+    await verificaAlternativeScheda(esercizi || []);
 
     const scheda = await prisma.schedaAllenamento.create({
       data: {
@@ -112,7 +118,10 @@ export async function creaScheda(req, res, next) {
       },
       include: {
         esercizi: {
-          include: { esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } } },
+          include: {
+            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            alternative: INCLUDI_ALTERNATIVE
+          },
           orderBy: { ordineEsecuzione: 'asc' }
         }
       }
@@ -128,7 +137,12 @@ export async function clonaScheda(req, res, next) {
     const id = parseInt(req.params.id);
     const sorgente = await prisma.schedaAllenamento.findUnique({
       where: { id },
-      include: { esercizi: { orderBy: { ordineEsecuzione: 'asc' } } }
+      include: {
+        esercizi: {
+          include: { alternative: { orderBy: { ordine: 'asc' } } },
+          orderBy: { ordineEsecuzione: 'asc' }
+        }
+      }
     });
     if (!sorgente) throw new ErroreNonTrovato(t('schedeController.schedaNonTrovata'));
 
@@ -150,7 +164,10 @@ export async function clonaScheda(req, res, next) {
       },
       include: {
         esercizi: {
-          include: { esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } } },
+          include: {
+            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            alternative: INCLUDI_ALTERNATIVE
+          },
           orderBy: { ordineEsecuzione: 'asc' }
         }
       }
@@ -172,6 +189,7 @@ export async function aggiornaScheda(req, res, next) {
 
     const { titolo, descrizione, livello, visibilita, esercizi } = req.body;
     await verificaEserciziEsistenti((esercizi || []).map(e => e.esercizioId));
+    await verificaAlternativeScheda(esercizi || []);
 
     const scheda = await prisma.$transaction(async (tx) => {
       // 1. Update the base data
@@ -180,13 +198,34 @@ export async function aggiornaScheda(req, res, next) {
         data: { titolo, descrizione, livello, visibilita }
       });
 
-      // 2. If exercises are given, recreate them (delete the old ones and add the new ones)
+      // 2. If exercises are given, recreate them (delete the old ones and add the new ones).
+      // Entries omitting `alternative` (undefined) keep the backups already saved
+      // for that exercise, while null or [] clears them.
       if (esercizi && Array.isArray(esercizi)) {
+        const esistenti = await tx.esercizioScheda.findMany({
+          where: { schedaId: id },
+          orderBy: { ordineEsecuzione: 'asc' },
+          select: {
+            esercizioId: true,
+            alternative: { orderBy: { ordine: 'asc' }, select: { esercizioId: true } }
+          }
+        });
+        const codeAlternative = new Map();
+        for (const es of esistenti) {
+          if (!codeAlternative.has(es.esercizioId)) codeAlternative.set(es.esercizioId, []);
+          codeAlternative.get(es.esercizioId).push(es.alternative.map(a => a.esercizioId));
+        }
+
         await tx.esercizioScheda.deleteMany({ where: { schedaId: id } });
-        
-        if (esercizi.length > 0) {
-          await tx.esercizioScheda.createMany({
-            data: normalizzaGruppi(esercizi).map((e, i) => ({ schedaId: id, ...mappaEsercizioScheda(e, i + 1) }))
+
+        for (const [i, e] of normalizzaGruppi(esercizi).entries()) {
+          const coda = codeAlternative.get(e.esercizioId);
+          const precedenti = coda?.length ? coda.shift() : undefined;
+          const voce = e.alternative === undefined && precedenti?.length
+            ? { ...e, alternative: precedenti }
+            : e;
+          await tx.esercizioScheda.create({
+            data: { schedaId: id, ...mappaEsercizioScheda(voce, i + 1) }
           });
         }
       }
@@ -196,7 +235,10 @@ export async function aggiornaScheda(req, res, next) {
         where: { id },
         include: {
           esercizi: {
-            include: { esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } } },
+            include: {
+              esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+              alternative: INCLUDI_ALTERNATIVE
+            },
             orderBy: { ordineEsecuzione: 'asc' }
           }
         }
@@ -272,7 +314,7 @@ export async function togliPreferita(req, res, next) {
 export async function aggiungiEsercizio(req, res, next) {
   try {
     const schedaId = parseInt(req.params.id);
-    const { esercizioId, serieTarget, repTarget, recuperoSecondi } = req.body;
+    const { esercizioId, serieTarget, repTarget, recuperoSecondi, alternative } = req.body;
 
     // Check ownership
     const scheda = await prisma.schedaAllenamento.findUnique({ where: { id: schedaId } });
@@ -281,6 +323,7 @@ export async function aggiungiEsercizio(req, res, next) {
       throw new ErroreNonAutorizzato(t('schedeController.nonPuoiModificare'));
     }
     await verificaEserciziEsistenti([esercizioId]);
+    await verificaAlternativeScheda([{ esercizioId, alternative }]);
 
     // Find the current highest order
     const ultimo = await prisma.esercizioScheda.findFirst({
@@ -288,6 +331,7 @@ export async function aggiungiEsercizio(req, res, next) {
       orderBy: { ordineEsecuzione: 'desc' }
     });
 
+    const alt = mappaAlternative(alternative);
     const esercizioScheda = await prisma.esercizioScheda.create({
       data: {
         schedaId,
@@ -296,10 +340,12 @@ export async function aggiungiEsercizio(req, res, next) {
         repTarget: repTarget || '8-12',
         // 0 is a valid rest: no pause
         recuperoSecondi: recuperoSecondi ?? 90,
-        ordineEsecuzione: (ultimo?.ordineEsecuzione || 0) + 1
+        ordineEsecuzione: (ultimo?.ordineEsecuzione || 0) + 1,
+        ...(alt ? { alternative: alt } : {})
       },
       include: {
-        esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } }
+        esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+        alternative: INCLUDI_ALTERNATIVE
       }
     });
 
@@ -311,7 +357,7 @@ export async function aggiungiEsercizio(req, res, next) {
 export async function aggiornaEsercizioScheda(req, res, next) {
   try {
     const esId = parseInt(req.params.esercizioSchedaId);
-    const { serieTarget, repTarget, recuperoSecondi, ordineEsecuzione } = req.body;
+    const { serieTarget, repTarget, recuperoSecondi, ordineEsecuzione, alternative } = req.body;
 
     // Check ownership through the parent plan
     const es = await prisma.esercizioScheda.findUnique({
@@ -323,9 +369,27 @@ export async function aggiornaEsercizioScheda(req, res, next) {
       throw new ErroreNonAutorizzato(t('schedeController.nonPuoiModificare'));
     }
 
-    const aggiornato = await prisma.esercizioScheda.update({
-      where: { id: esId },
-      data: { serieTarget, repTarget, recuperoSecondi, ordineEsecuzione }
+    if (alternative !== undefined) {
+      if (alternative?.includes(es.esercizioId)) {
+        throw new ErroreValidazione(t('schedeSchema.alternativaUguale'));
+      }
+      await verificaAlternativeScheda([{ esercizioId: es.esercizioId, alternative }]);
+    }
+
+    const aggiornato = await prisma.$transaction(async (tx) => {
+      if (alternative !== undefined) {
+        await tx.alternativaEsercizioScheda.deleteMany({ where: { esercizioSchedaId: esId } });
+        if (alternative?.length) {
+          await tx.alternativaEsercizioScheda.createMany({
+            data: alternative.map((esercizioId, ordine) => ({ esercizioSchedaId: esId, esercizioId, ordine }))
+          });
+        }
+      }
+      return tx.esercizioScheda.update({
+        where: { id: esId },
+        data: { serieTarget, repTarget, recuperoSecondi, ordineEsecuzione },
+        include: { alternative: INCLUDI_ALTERNATIVE }
+      });
     });
 
     res.json({ successo: true, dati: aggiornato });
@@ -355,7 +419,10 @@ export async function rimuoviEsercizio(req, res, next) {
 const INCLUDI_PER_DOCX = {
   creatore: { select: { id: true, nome: true } },
   esercizi: {
-    include: { esercizio: { include: { attrezzatura: { select: { nome: true } } } } },
+    include: {
+      esercizio: { include: { attrezzatura: { select: { nome: true } } } },
+      alternative: INCLUDI_ALTERNATIVE
+    },
     orderBy: { ordineEsecuzione: 'asc' }
   }
 };

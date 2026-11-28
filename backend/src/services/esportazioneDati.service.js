@@ -85,7 +85,13 @@ export async function esportaDatiUtente(utenteId) {
       orderBy: { creatoIl: 'asc' },
       include: {
         assegnataDaPT: SOLO_NOME,
-        esercizi: { orderBy: { ordineEsecuzione: 'asc' }, include: { esercizio: ESERCIZIO } }
+        esercizi: {
+          orderBy: { ordineEsecuzione: 'asc' },
+          include: {
+            esercizio: ESERCIZIO,
+            alternative: { orderBy: { ordine: 'asc' }, include: { esercizio: ESERCIZIO } }
+          }
+        }
       }
     }),
     prisma.sessioneAllenamento.findMany({
@@ -93,7 +99,10 @@ export async function esportaDatiUtente(utenteId) {
       orderBy: { dataInizio: 'asc' },
       include: {
         scheda: { select: { titolo: true } },
-        logSerie: { orderBy: [{ esercizioId: 'asc' }, { serieNumero: 'asc' }], include: { esercizio: ESERCIZIO } }
+        logSerie: {
+          orderBy: [{ esercizioId: 'asc' }, { serieNumero: 'asc' }],
+          include: { esercizio: ESERCIZIO, esercizioPrevisto: ESERCIZIO }
+        }
       }
     }),
     prisma.recordPersonale.findMany({ ...doveUtente, orderBy: { dataRecord: 'asc' }, include: { esercizio: ESERCIZIO } }),

@@ -1,0 +1,5 @@
+{
+  "alternativaNonTrovata": "Esercizio alternativo {id} non trovato",
+  "cardioSenzaAlternative": "Gli esercizi cardio non possono avere alternative",
+  "alternativaCardio": "Un esercizio cardio non può essere scelto come alternativa"
+}

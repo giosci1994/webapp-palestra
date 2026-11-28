@@ -1,0 +1,5 @@
+{
+  "alternativaNonTrovata": "Backup exercise {id} not found",
+  "cardioSenzaAlternative": "Cardio exercises cannot have backup exercises",
+  "alternativaCardio": "A cardio exercise cannot be chosen as a backup exercise"
+}

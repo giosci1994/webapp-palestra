@@ -53,5 +53,6 @@
   },
   "allenamentoInCorso": "You already have a workout in progress",
   "riaperturaScadutaGiorno": "A workout closed automatically can only be resumed on the same day",
-  "allenamentoLibero": "Free workout"
+  "allenamentoLibero": "Free workout",
+  "esercizioPrevistoNonValido": "The planned exercise is not valid"
 }

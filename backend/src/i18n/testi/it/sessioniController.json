@@ -53,5 +53,6 @@
   },
   "allenamentoInCorso": "Hai già un allenamento in corso",
   "riaperturaScadutaGiorno": "Un allenamento chiuso in automatico si può riprendere solo entro la giornata",
-  "allenamentoLibero": "Allenamento libero"
+  "allenamentoLibero": "Allenamento libero",
+  "esercizioPrevistoNonValido": "L'esercizio previsto non è valido"
 }

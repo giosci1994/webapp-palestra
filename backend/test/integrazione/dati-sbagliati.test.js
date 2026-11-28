@@ -35,7 +35,8 @@ const CAMPI = [
   'preferenzeVisibilita', 'gamificationAttiva', 'tipoAccount', 'anniEsperienza', 'specializzazioni',
   'certificazioni', 'contattoPubblico', 'tariffaIndicativa', 'accettaToS', 'accettaPrivacy', 'lingua',
   'conferma', 'vecchiaPassword', 'nuovaPassword', 'notePT', 'pesoEffettivo', 'repEffettive', 'serieNumero',
-  'visibilita', 'ids', 'subscription', 'endpoint', 'domanda', 'conversazioneId'
+  'visibilita', 'ids', 'subscription', 'endpoint', 'domanda', 'conversazioneId',
+  'alternative', 'esercizioPrevistoId'
 ];
 const VALORI = ['abc', { x: 1 }, -5, 99999, ['a'], 'a\u0000b', 99999999999];
 const QUERY = '?giorni=abc&da=abc&a=abc&clienteId=abc&stato=abc&ruolo=abc&pagina=abc&limite=abc' +

@@ -34,5 +34,6 @@
   "superset": "Superset con {altri}",
   "circuito": "Circuito con {altri}",
   "giri_one": "{count} giro",
-  "giri_other": "{count} giri"
+  "giri_other": "{count} giri",
+  "riserva": "Riserva: {nomi}"
 }

@@ -56,17 +56,36 @@ const COLONNE = [LARGHEZZA_COLONNA, LARGHEZZA_COLONNA, LARGHEZZA_COLONNA, LARGHE
 const bordoSottile = { style: BorderStyle.SINGLE, size: 1, color: C.bordo };
 const BORDI = { top: bordoSottile, bottom: bordoSottile, left: bordoSottile, right: bordoSottile };
 
-function cella(testo, { grassetto = false, sfondo = 'FFFFFF', colore = C.cellaNormale, dimensione = 18 } = {}) {
+function cella(testo, { grassetto = false, sfondo = 'FFFFFF', colore = C.cellaNormale, dimensione = 18, sottotitolo = null } = {}) {
+  const paragrafi = [
+    new Paragraph({
+      spacing: { before: 0, after: sottotitolo ? 30 : 0 },
+      children: [new TextRun({ text: String(testo ?? ''), bold: grassetto, color: colore, size: dimensione, font: FONT })]
+    })
+  ];
+  if (sottotitolo) {
+    paragrafi.push(new Paragraph({
+      spacing: { before: 0, after: 0 },
+      children: [new TextRun({ text: sottotitolo, italics: true, color: C.sottotitolo, size: 15, font: FONT })]
+    }));
+  }
   return new TableCell({
     borders: BORDI,
     width: { size: LARGHEZZA_COLONNA, type: WidthType.DXA },
     shading: { type: ShadingType.CLEAR, color: 'auto', fill: sfondo },
     margins: { top: 70, bottom: 70, left: 110, right: 110 },
-    children: [new Paragraph({
-      spacing: { before: 0, after: 0 },
-      children: [new TextRun({ text: String(testo ?? ''), bold: grassetto, color: colore, size: dimensione, font: FONT })]
-    })]
+    children: paragrafi
   });
+}
+
+/** Backup exercises line under the exercise name, in the document's language */
+function notaAlternative(voce) {
+  if (!voce.alternative?.length) return null;
+  const nomi = [...voce.alternative]
+    .sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0))
+    .map(a => nomeEsercizio(a.esercizio))
+    .filter(Boolean);
+  return nomi.length ? t('schedaDocxService.riserva', { nomi: nomi.join(', ') }) : null;
 }
 
 /** "4 x 8-10", or the description of the cardio entry, which has no sets. */
@@ -165,7 +184,11 @@ function tabellaEsercizi(esercizi) {
       const nome = nomeEsercizio(voce.esercizio);
       return new TableRow({
         children: [
-          cella(posti[i] ? `${posti[i].etichetta} · ${nome}` : nome, { grassetto: true, colore: C.cellaForte }),
+          cella(posti[i] ? `${posti[i].etichetta} · ${nome}` : nome, {
+            grassetto: true,
+            colore: C.cellaForte,
+            sottotitolo: notaAlternative(voce)
+          }),
           cella(serieEReps(voce)),
           cella(recupero(voce, posti[i])),
           cella(note(voce, notaGruppo(posti[i], esercizi)))

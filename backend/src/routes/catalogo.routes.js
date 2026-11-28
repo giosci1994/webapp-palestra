@@ -10,6 +10,7 @@ import { ErroreNonTrovato, ErroreValidazione } from '../utils/errori.js';
 import { idNumerico } from '../middleware/validazione.js';
 import { t } from '../i18n/index.js';
 import { FUSO_ORARIO, orarioLocale } from '../utils/date.js';
+import { alternativeDi, eCardio } from '../services/esercizi.service.js';
 
 const router = Router();
 // Ids in the URL are positive integers (middleware/validazione.js)
@@ -51,6 +52,56 @@ router.get('/esercizi', verificaToken, async (req, res, next) => {
     res.json({ successo: true, dati: esercizi });
   } catch (errore) { next(errore); }
 });
+
+// --- Backup Exercise Proposals from the Catalogue ---
+async function proposteAlternative(req, res, next) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const esercizio = await prisma.esercizio.findUnique({
+      where: { id },
+      include: { attrezzatura: { select: { id: true, nome: true, categoria: true } } }
+    });
+    if (!esercizio) throw new ErroreNonTrovato(t('catalogoRoutes.esercizioNonTrovato'));
+    if (eCardio(esercizio)) return res.json({ successo: true, dati: [] });
+
+    const utenteId = req.utente.id;
+    const [candidati, preferitiRighe, fattiRighe, utente] = await Promise.all([
+      prisma.esercizio.findMany({
+        where: { gruppoMuscoloPrimario: esercizio.gruppoMuscoloPrimario, id: { not: id } },
+        include: { attrezzatura: { select: { id: true, nome: true, categoria: true } } }
+      }),
+      prisma.esercizioPreferito.findMany({
+        where: { utenteId },
+        select: { esercizioId: true }
+      }),
+      prisma.logSerie.findMany({
+        where: { completato: true, sessione: { utenteId } },
+        distinct: ['esercizioId'],
+        select: { esercizioId: true }
+      }),
+      prisma.utente.findUnique({
+        where: { id: utenteId },
+        select: {
+          palestra: {
+            select: {
+              attrezzature: { select: { attrezzaturaId: true } }
+            }
+          }
+        }
+      })
+    ]);
+
+    const dati = alternativeDi(esercizio, candidati, {
+      preferiti: new Set(preferitiRighe.map(p => p.esercizioId)),
+      giaFatti: new Set(fattiRighe.map(l => l.esercizioId)),
+      attrezzaturePalestra: new Set((utente?.palestra?.attrezzature || []).map(a => a.attrezzaturaId))
+    });
+
+    res.json({ successo: true, dati });
+  } catch (errore) { next(errore); }
+}
+
+router.get('/esercizi/:id/alternative', verificaToken, proposteAlternative);
 
 // --- Favourite exercises: the star, for each user ---
 

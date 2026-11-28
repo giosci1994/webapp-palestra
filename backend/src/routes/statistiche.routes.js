@@ -313,7 +313,8 @@ router.delete('/record/:id', async (req, res, next) => {
 // One point per day: the best set (weight, then reps on a tie), the best
 // estimated max of the day and the true max, if any (1-rep set). For
 // bodyweight exercises the set with the most reps counts, for cardio the
-// minutes.
+// minutes. Each point also marks whether the best set was logged as a backup
+// (`comeRiserva` and `esercizioPrevisto`).
 router.get('/progressione/:esercizioId', async (req, res, next) => {
   try {
     const esercizioId = parseInt(req.params.esercizioId);
@@ -329,6 +330,8 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
       },
       select: {
         pesoEffettivo: true, repEffettive: true, durataMinuti: true,
+        esercizioPrevistoId: true,
+        esercizioPrevisto: { select: { id: true, nome: true, nomeIt: true } },
         sessione: { select: { dataInizio: true } }
       },
       orderBy: { sessione: { dataInizio: 'asc' } }
@@ -358,7 +361,9 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
         rip: p.migliore.repEffettive,
         minuti: p.migliore.durataMinuti,
         stimato: p.stimato,
-        massimale: p.massimale
+        massimale: p.massimale,
+        comeRiserva: Boolean(p.migliore.esercizioPrevistoId),
+        esercizioPrevisto: p.migliore.esercizioPrevisto ?? null
       }))
     });
   } catch (errore) { next(errore); }

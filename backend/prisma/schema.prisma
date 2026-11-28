@@ -415,12 +415,14 @@ model Esercizio {
   forceType               String? @map("force_type")                // Push, Pull, Other
   classification          String?                                   // Bodybuilding, Calisthenics, Postural, etc.
 
-  attrezzatura    Attrezzatura?    @relation(fields: [attrezzaturaRichiestaId], references: [id])
-  recordPersonali RecordPersonale[]
-  eserciziScheda  EsercizioScheda[]
-  logSerie        LogSerie[]
-  suggerimenti    SuggerimentoEsercizio[]
-  preferitoDa      EsercizioPreferito[]
+  attrezzatura      Attrezzatura?                @relation(fields: [attrezzaturaRichiestaId], references: [id])
+  recordPersonali   RecordPersonale[]
+  eserciziScheda    EsercizioScheda[]
+  comeAlternativaIn AlternativaEsercizioScheda[]
+  logSerie          LogSerie[]                   @relation("SerieFatte")
+  serieSostituite   LogSerie[]                   @relation("SerieAlPostoDi")
+  suggerimenti      SuggerimentoEsercizio[]
+  preferitoDa       EsercizioPreferito[]
 
   // Created by the 20260922_nome_italiano_esercizi migration: search uses
   // the Italian name too
@@ -475,10 +477,26 @@ model EsercizioScheda {
   livelloResistenza Int?    @map("livello_resistenza")
   distanzaKm        Float?  @map("distanza_km")
 
-  scheda    SchedaAllenamento @relation(fields: [schedaId], references: [id], onDelete: Cascade)
-  esercizio Esercizio         @relation(fields: [esercizioId], references: [id])
+  scheda      SchedaAllenamento            @relation(fields: [schedaId], references: [id], onDelete: Cascade)
+  esercizio   Esercizio                    @relation(fields: [esercizioId], references: [id])
+  alternative AlternativaEsercizioScheda[]
 
   @@map("esercizi_scheda")
+}
+
+// Backup exercises chosen for an exercise in a plan (up to 3, ordered):
+// when the machine is busy during a workout, one tap swaps to one of them
+model AlternativaEsercizioScheda {
+  id                Int @id @default(autoincrement())
+  esercizioSchedaId Int @map("esercizio_scheda_id")
+  esercizioId       Int @map("esercizio_id")
+  ordine            Int @default(0)
+
+  esercizioScheda EsercizioScheda @relation(fields: [esercizioSchedaId], references: [id], onDelete: Cascade)
+  esercizio       Esercizio       @relation(fields: [esercizioId], references: [id], onDelete: Cascade)
+
+  @@unique([esercizioSchedaId, esercizioId])
+  @@map("alternative_esercizio_scheda")
 }
 
 // ============================================
@@ -544,6 +562,10 @@ model LogSerie {
   // history shows it even after the plan changes. Empty outside a group, in
   // a free workout and for sets logged before this column existed
   gruppo               Int?      @map("gruppo")
+  // When a set is done with a backup exercise, the planned exercise it
+  // replaced (the performed exercise stays in `esercizioId`). Empty for
+  // regular sets and sets logged before this column existed
+  esercizioPrevistoId  Int?      @map("esercizio_previsto_id")
 
   // Optional fields for CARDIO
   distanzaKm           Float?  @map("distanza_km")
@@ -552,8 +574,9 @@ model LogSerie {
   velocitaKmh          Float?  @map("velocita_kmh")
   inclinazione         Float?  @map("inclinazione")
 
-  sessione  SessioneAllenamento @relation(fields: [sessioneId], references: [id], onDelete: Cascade)
-  esercizio Esercizio            @relation(fields: [esercizioId], references: [id])
+  sessione          SessioneAllenamento @relation(fields: [sessioneId], references: [id], onDelete: Cascade)
+  esercizio         Esercizio           @relation("SerieFatte", fields: [esercizioId], references: [id])
+  esercizioPrevisto Esercizio?          @relation("SerieAlPostoDi", fields: [esercizioPrevistoId], references: [id], onDelete: SetNull)
 
   @@unique([sessioneId, idClient])
   @@map("log_serie")

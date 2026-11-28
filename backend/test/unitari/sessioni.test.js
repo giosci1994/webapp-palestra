@@ -174,7 +174,8 @@ describe('formattaPerStorico', () => {
     assert.deepEqual(esercizi[0].serie.map(s => s.id), [10, 11]);
     assert.deepEqual(esercizi[1].serie[0], {
       id: 12, serieNumero: 1, tipo: 'LAVORO', pesoEffettivo: 20, repEffettive: 12,
-      rpe: null, durataMinuti: null, livelloResistenza: null, distanzaKm: null, velocitaKmh: null
+      rpe: null, durataMinuti: null, livelloResistenza: null, distanzaKm: null, velocitaKmh: null,
+      esercizioPrevistoId: null, esercizioPrevisto: null
     });
   });
 
@@ -248,5 +249,28 @@ describe('eserciziDaSessione', () => {
   it('le serie a zero ripetizioni non allargano la forbice', () => {
     const [esercizio] = eserciziDaSessione([serie(1, 10), serie(1, 0), serie(1, 8)]);
     assert.deepEqual([esercizio.serieTarget, esercizio.repTarget, esercizio.durataMinuti], [3, '8-10', null]);
+  });
+
+  it('raggruppa le serie fatte con una riserva sotto l\'esercizio previsto tenendo note, recupero e riserve', () => {
+    const esercizi = eserciziDaSessione([
+      serie(1, 10),
+      serie(9, 8, { esercizioPrevistoId: 1 }),
+      serie(9, 6, { esercizioPrevistoId: 1 })
+    ], [{
+      esercizioId: 1,
+      recuperoSecondi: 120,
+      note: 'Fermo al petto',
+      riscaldamento: false,
+      alternative: [{ esercizioId: 9, ordine: 0 }, { esercizioId: 12, ordine: 1 }]
+    }]);
+    assert.equal(esercizi.length, 1);
+    assert.deepEqual([
+      esercizi[0].esercizioId, esercizi[0].serieTarget, esercizi[0].repTarget,
+      esercizi[0].recuperoSecondi, esercizi[0].note
+    ], [1, 3, '6-10', 120, 'Fermo al petto']);
+    assert.deepEqual(esercizi[0].alternative.create, [
+      { esercizioId: 9, ordine: 0 },
+      { esercizioId: 12, ordine: 1 }
+    ]);
   });
 });
