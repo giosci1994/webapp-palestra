@@ -6,7 +6,7 @@
 import { Router } from 'express';
 import { verificaToken } from '../middleware/autenticazione.js';
 import prisma from '../config/database.js';
-import { idNumerico } from '../middleware/validazione.js';
+import { idNumerico, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 import { t } from '../i18n/index.js';
 import { ErroreValidazione } from '../utils/errori.js';
 
@@ -32,7 +32,6 @@ const LIMITI = {
   bmr: { massimo: 20000, intero: true },
   etaMetabolica: { massimo: 150, intero: true }
 };
-const NOTE_MAX = 2000;
 const DATA_MINIMA = new Date('1900-01-01T00:00:00Z');
 const UN_GIORNO_MS = 24 * 60 * 60 * 1000;
 
@@ -76,7 +75,7 @@ function leggiNote(valore) {
   if (vuoto(valore)) return null;
   // A NUL character cannot be stored by the database
   if (typeof valore !== 'string' || valore.includes('\u0000')) throw new ErroreValidazione(t('misurazioniRoutes.noteNonValide'));
-  if (valore.length > NOTE_MAX) throw new ErroreValidazione(t('misurazioniRoutes.noteTroppoLunghe', { max: NOTE_MAX }));
+  if (valore.length > TESTO_LIBERO_MASSIMO) throw new ErroreValidazione(t('misurazioniRoutes.noteTroppoLunghe', { max: TESTO_LIBERO_MASSIMO }));
   return valore;
 }
 

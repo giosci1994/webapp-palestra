@@ -15,7 +15,7 @@ import { titoloAllenamento } from '../utils/titoloAllenamento.js';
 import { avvisaSeDiUnAltro } from '../services/allenamentiDaControllare.service.js';
 import { SOLO_LAVORO, diLavoro, volumeDi, leggiTipo, ordineSerie } from '../utils/tipiSerie.js';
 import { annullaFineRecupero } from '../services/push.service.js';
-import { ID_MASSIMO } from '../middleware/validazione.js';
+import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 import { gruppiPerEsercizio, normalizzaGruppi } from '../utils/superset.js';
 
 /**
@@ -485,6 +485,7 @@ export async function completaSessione(req, res, next) {
     const id = parseInt(req.params.id);
     const { noteFinali, conclusaIl, fine } = req.body;
     if (noteFinali != null && typeof noteFinali !== 'string') throw erroreCampo('noteFinali');
+    if (noteFinali) controllaLunghezza(noteFinali, 'noteFinali');
 
     const sessione = await prisma.sessioneAllenamento.findUnique({ where: { id } });
     if (!sessione) throw new ErroreNonTrovato(t('sessioniController.sessioneNonTrovata'));
@@ -672,11 +673,25 @@ function leggiNumero(grezzo, campo, { intero = false, n } = {}) {
   return v;
 }
 
-/** The text of a set or a workout (notes, why it was skipped): empty means none; something else than text is a 400 */
+/**
+ * The text of a set or a workout (notes, why it was skipped): empty means
+ * none; something else than text, or a text longer than TESTO_LIBERO_MASSIMO,
+ * is a 400
+ */
 function leggiTesto(grezzo, campo, n) {
   if (!grezzo) return null;
   if (typeof grezzo !== 'string') throw erroreCampo(campo, n);
+  controllaLunghezza(grezzo, campo, n);
   return grezzo;
+}
+
+/** 400 for a text longer than TESTO_LIBERO_MASSIMO; with `n`, the message says which set */
+function controllaLunghezza(testo, campo, n) {
+  if (testo.length <= TESTO_LIBERO_MASSIMO) return;
+  const variabili = { campo, n, max: TESTO_LIBERO_MASSIMO };
+  throw new ErroreValidazione(n === undefined
+    ? t('sessioniController.testoTroppoLungo', variabili)
+    : t('sessioniController.serie.testoTroppoLungo', variabili));
 }
 
 /** 400 for a field that is not valid; with `n`, the message says which set */
@@ -1239,6 +1254,7 @@ export async function modificaSessione(req, res, next) {
 
     if (noteFinali !== undefined) {
       dati.noteFinali = typeof noteFinali === 'string' && noteFinali.trim() ? noteFinali.trim() : null;
+      if (dati.noteFinali) controllaLunghezza(dati.noteFinali, 'noteFinali');
     }
 
     // The received sets are compared with the done sets already recorded

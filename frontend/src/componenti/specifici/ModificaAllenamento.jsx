@@ -10,7 +10,7 @@ import { api } from '../../config/api.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import Testo from '../../i18n/Testo.jsx';
 import { nomeEsercizio, formattaDurata, aStringaData, aStringaOra, eCardioNelloStorico, titoloAllenamento } from '../../utils/formattatori.js';
-import { DURATA_SOSPETTA_MINUTI } from '../../utils/costanti.js';
+import { DURATA_SOSPETTA_MINUTI, TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
 
 // The type of a set (utils/tipiSerie.js) changes by tapping its number:
 // working set → warm-up → drop set → working set again
@@ -270,7 +270,7 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato }) {
 
           <label className="flex flex-col gap-1.5">
             <span className={ETICHETTA}>{t('modificaAllenamento.note')}</span>
-            <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} placeholder={t('modificaAllenamento.facoltative')} className="campo-input resize-y" />
+            <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={TESTO_LIBERO_MASSIMO} rows={2} placeholder={t('modificaAllenamento.facoltative')} className="campo-input resize-y" />
           </label>
 
           <div className="flex flex-col gap-3">

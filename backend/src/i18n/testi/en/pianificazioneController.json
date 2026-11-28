@@ -22,5 +22,7 @@
   "statoNonValido": "Invalid status",
   "nessunCampoDaAggiornare": "No field to update",
   "schedaGiaInCalendario": "This plan is already in the calendar on that day",
-  "pianificatoRimosso": "Workout removed from the calendar"
+  "pianificatoRimosso": "Workout removed from the calendar",
+  "noteNonValide": "The notes must be text",
+  "noteTroppoLunghe": "The notes can't be longer than {max} characters"
 }

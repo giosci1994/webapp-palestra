@@ -9,6 +9,7 @@ import { nomeEsercizio, aStringaData } from '../../utils/formattatori.js';
 import { motion } from 'framer-motion';
 import { X, Save, Dumbbell } from 'lucide-react';
 import { api } from '../../config/api.js';
+import { TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
 
 /** First number of a target like "8-12", used as a placeholder. */
 function repIniziali(repTarget) {
@@ -159,7 +160,7 @@ export default function AggiungiAllenamentoPassato({ schede, onChiudi, onSalvato
 
           <label className="flex flex-col gap-1.5">
             <span className="text-xs font-bold text-[var(--testo-terziario)] uppercase tracking-wide">{t('aggiungiAllenamentoPassato.note')}</span>
-            <input type="text" value={note} onChange={e => setNote(e.target.value)} placeholder={t('aggiungiAllenamentoPassato.notePlaceholder')} className="campo-input" />
+            <input type="text" value={note} onChange={e => setNote(e.target.value)} maxLength={TESTO_LIBERO_MASSIMO} placeholder={t('aggiungiAllenamentoPassato.notePlaceholder')} className="campo-input" />
           </label>
 
           {/* The loads are optional: with just the watch summary you log the

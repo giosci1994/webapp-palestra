@@ -22,5 +22,7 @@
   "statoNonValido": "Stato non valido",
   "nessunCampoDaAggiornare": "Nessun campo da aggiornare",
   "schedaGiaInCalendario": "Questa scheda è già in calendario in quel giorno",
-  "pianificatoRimosso": "Allenamento rimosso dal calendario"
+  "pianificatoRimosso": "Allenamento rimosso dal calendario",
+  "noteNonValide": "Le note devono essere un testo",
+  "noteTroppoLunghe": "Le note non possono superare {max} caratteri"
 }
