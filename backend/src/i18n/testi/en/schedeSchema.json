@@ -21,5 +21,6 @@
   "gruppoNonValido": "The superset group is not valid",
   "repTargetTroppoLungo": "The reps are too long (at most 30 characters, for example 8-12)",
   "titoloTroppoLungo": "The title is too long (at most 100 characters)",
+  "descrizioneTroppoLunga": "The description is too long (at most 2000 characters)",
   "noteTroppoLunghe": "The exercise notes are too long (at most 500 characters)"
 }

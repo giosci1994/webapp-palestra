@@ -11,7 +11,7 @@ import { useLingua } from '../hooks/useLingua.js';
 import Testo from '../i18n/Testo.jsx';
 import { localeCorrente } from '../i18n/index.js';
 import { indicizzaEsercizi, cerca } from '../utils/ricerca.js';
-import { LIVELLI, GRUPPI_MUSCOLARI, RIPETIZIONI_MASSIME, TITOLO_MASSIMO } from '../utils/costanti.js';
+import { LIVELLI, GRUPPI_MUSCOLARI, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, TESTO_LIBERO_MASSIMO } from '../utils/costanti.js';
 import { formattaPeso, formattaNumero, formattaDurata, formattaDataRelativa, nomeEsercizio, nomeGruppo, titoloAllenamento, istanteDaCampoLocale, giornoLocaleDi } from '../utils/formattatori.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -395,8 +395,8 @@ export default function DashboardPT() {
             </div>
             {mostraFormAnnuncio && (
               <div className="mb-4 p-4 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] flex flex-col gap-2">
-                <input type="text" value={formAnnuncio.titolo} onChange={e => setFormAnnuncio(p => ({...p, titolo: e.target.value}))} className="campo-input" placeholder={t('dashboardPT.titoloAnnuncio')} />
-                <textarea value={formAnnuncio.contenuto} onChange={e => setFormAnnuncio(p => ({...p, contenuto: e.target.value}))} className="campo-input min-h-[60px] resize-none" placeholder={t('dashboardPT.contenuto')} rows="2" />
+                <input type="text" value={formAnnuncio.titolo} onChange={e => setFormAnnuncio(p => ({...p, titolo: e.target.value}))} maxLength={TITOLO_MASSIMO} className="campo-input" placeholder={t('dashboardPT.titoloAnnuncio')} />
+                <textarea value={formAnnuncio.contenuto} onChange={e => setFormAnnuncio(p => ({...p, contenuto: e.target.value}))} maxLength={TESTO_LIBERO_MASSIMO} className="campo-input min-h-[60px] resize-none" placeholder={t('dashboardPT.contenuto')} rows="2" />
                 <div className="grid grid-cols-2 gap-2">
                   <select value={formAnnuncio.priorita} onChange={e => setFormAnnuncio(p => ({...p, priorita: e.target.value}))} className="campo-input text-xs">
                     <option value="normale">{t('dashboardPT.priorita.normale')}</option>
@@ -634,7 +634,7 @@ export default function DashboardPT() {
               <h3 className="font-bold text-lg mb-4">{t('dashboardPT.creaNuovaScheda')}</h3>
               <div className="flex flex-col gap-3">
                 <input type="text" value={formScheda.titolo} onChange={e => setFormScheda(p => ({...p, titolo: e.target.value}))} maxLength={TITOLO_MASSIMO} className="campo-input" placeholder={t('dashboardPT.titoloScheda')} />
-                <textarea value={formScheda.descrizione} onChange={e => setFormScheda(p => ({...p, descrizione: e.target.value}))} className="campo-input min-h-[50px] resize-none" placeholder={t('dashboardPT.descrizioneOpzionale')} rows="2" />
+                <textarea value={formScheda.descrizione} onChange={e => setFormScheda(p => ({...p, descrizione: e.target.value}))} maxLength={TESTO_LIBERO_MASSIMO} className="campo-input min-h-[50px] resize-none" placeholder={t('dashboardPT.descrizioneOpzionale')} rows="2" />
                 <select value={formScheda.livello} onChange={e => setFormScheda(p => ({...p, livello: e.target.value}))} className="campo-input">
                   <option value="BASE">{t(LIVELLI.BASE.label)}</option>
                   <option value="INTERMEDIO">{t(LIVELLI.INTERMEDIO.label)}</option>
@@ -903,10 +903,10 @@ export default function DashboardPT() {
                   <option value="">{t('dashboardPT.selezionaCliente')}</option>
                   {clienti.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
-                <input type="text" value={formApp.titolo} onChange={e => setFormApp(p => ({ ...p, titolo: e.target.value }))} className="campo-input" placeholder={t('dashboardPT.titoloAppuntamento')} />
+                <input type="text" value={formApp.titolo} onChange={e => setFormApp(p => ({ ...p, titolo: e.target.value }))} maxLength={TITOLO_MASSIMO} className="campo-input" placeholder={t('dashboardPT.titoloAppuntamento')} />
                 <input type="datetime-local" value={formApp.dataOra} onChange={e => setFormApp(p => ({ ...p, dataOra: e.target.value }))} className="campo-input" />
                 <input type="number" value={formApp.durataMinuti} onChange={e => setFormApp(p => ({ ...p, durataMinuti: parseInt(e.target.value) }))} className="campo-input" placeholder={t('dashboardPT.durataMinuti')} min="15" step="15" />
-                <textarea value={formApp.descrizione} onChange={e => setFormApp(p => ({ ...p, descrizione: e.target.value }))} className="campo-input min-h-[60px] resize-none" placeholder={t('dashboardPT.descrizioneOpzionale')} rows="2" />
+                <textarea value={formApp.descrizione} onChange={e => setFormApp(p => ({ ...p, descrizione: e.target.value }))} maxLength={TESTO_LIBERO_MASSIMO} className="campo-input min-h-[60px] resize-none" placeholder={t('dashboardPT.descrizioneOpzionale')} rows="2" />
                 <div className="flex gap-2">
                   <button onClick={() => setMostraNuovoApp(false)} className="flex-1 btn-secondario">{t('comune.annulla')}</button>
                   <button onClick={creaAppuntamento} disabled={!formApp.clienteId || !formApp.titolo || !formApp.dataOra} className="flex-1 btn-primario disabled:opacity-50">{t('dashboardPT.crea')}</button>

@@ -27,17 +27,25 @@ export const GRUPPI_MUSCOLARI = {
   'Tutto il corpo': { emoji: '🏋️', colore: '#6B7280' },
 };
 
-/** The longest title of a plan: the server refuses longer ones (schede.schema.js) */
+/** The longest title of a plan, PT appointment or PT announcement: the server refuses longer ones (schede.schema.js, pt.schema.js) */
 export const TITOLO_MASSIMO = 100;
 
 /** The longest note of an exercise in a plan: the server refuses longer ones (schede.schema.js) */
 export const NOTE_MASSIME = 500;
 
 /**
- * The longest free-text note (a workout's final notes, body measurements, PT
- * appointments and the like): the server refuses longer ones (middleware/validazione.js)
+ * The longest free-text note or description (a workout's final notes, body
+ * measurements, plan and PT appointment descriptions, PT appointment notes,
+ * PT announcement content, chat messages and the like): the server refuses
+ * longer ones (middleware/validazione.js)
  */
 export const TESTO_LIBERO_MASSIMO = 2000;
+
+/** The longest user bio (Profile and PT onboarding): the server refuses longer ones (utenti.schema.js, utenti.service.js) */
+export const BIO_MASSIMA = 200;
+
+/** The longest message to the AI assistant: the server refuses longer ones (services/assistente.service.js) */
+export const MESSAGGIO_AI_MASSIMO = 1000;
 
 /** The longest reps text in a plan ("8-12", "10-8-6-4"): the server refuses longer ones (schede.schema.js) */
 export const RIPETIZIONI_MASSIME = 30;

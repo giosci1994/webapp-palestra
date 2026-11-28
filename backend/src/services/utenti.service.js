@@ -13,6 +13,7 @@ import { leggiLingua } from '../utils/lingue.js';
 import { leggiTema } from '../utils/temi.js';
 import { eliminaAccount } from './eliminazioneAccount.service.js';
 import { scollegaSessioni } from '../socket/sessioni.js';
+import { BIO_MASSIMA } from '../validators/utenti.schema.js';
 
 /**
  * Gets the list of all users (SuperAdmin only).
@@ -217,8 +218,8 @@ export async function aggiornaProfilo(utenteId, dati) {
     if (!palestra) throw new ErroreNonTrovato(t('utentiService.palestraNonTrovata'));
   }
 
-  // Bio validation (max 200 characters)
-  if (datiAggiornamento.bio && datiAggiornamento.bio.length > 200) {
+  // Bio validation (max BIO_MASSIMA characters)
+  if (datiAggiornamento.bio && datiAggiornamento.bio.length > BIO_MASSIMA) {
     throw new ErroreValidazione(t('utentiService.bioTroppoLunga'));
   }
 

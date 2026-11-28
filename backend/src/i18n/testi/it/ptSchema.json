@@ -25,6 +25,8 @@
   "gruppoNonValido": "Il gruppo del superset non è valido",
   "repTargetTroppoLungo": "Le ripetizioni sono troppo lunghe: al massimo 30 caratteri, ad esempio \"8-12\"",
   "titoloTroppoLungo": "Il titolo è troppo lungo: al massimo 100 caratteri",
+  "descrizioneTroppoLunga": "La descrizione è troppo lunga: al massimo 2000 caratteri",
+  "contenutoTroppoLungo": "Il contenuto è troppo lungo: al massimo 2000 caratteri",
   "noteTroppoLunghe": "Le note sono troppo lunghe: al massimo 2000 caratteri",
   "notePTTroppoLunghe": "Le note del trainer sono troppo lunghe: al massimo 2000 caratteri"
 }

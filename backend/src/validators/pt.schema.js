@@ -56,12 +56,16 @@ const idIntero = chiave => z.custom(valore => eIntero(valore, 1, ID_MASSIMO), ch
 /** A text; the empty one is allowed (the handlers treat it as "not given") */
 const testo = chiave => z.custom(eTesto, chiave);
 
-/** A free-text note, at most TESTO_LIBERO_MASSIMO characters; the empty one is allowed */
+/** A free-text note, description or announcement body, at most TESTO_LIBERO_MASSIMO characters; the empty one is allowed */
 const nota = (chiave, chiaveTroppoLunga) => testo(chiave)
   .refine(valore => valore.length <= TESTO_LIBERO_MASSIMO, chiaveTroppoLunga);
 
 /** A text with something written in it */
 const testoNonVuoto = chiave => z.custom(valore => eTesto(valore) && valore.trim().length > 0, chiave);
+
+/** A required appointment title, at most TITOLO_MASSIMO characters */
+const titoloAppuntamento = () => testoNonVuoto('ptSchema.titoloObbligatorio')
+  .refine(valore => valore.length <= TITOLO_MASSIMO, 'ptSchema.titoloTroppoLungo');
 
 /** A date and time; the query string can leave it empty */
 const istante = chiave => z.custom(eIstante, chiave);
@@ -88,8 +92,8 @@ export const schemaListaAppuntamenti = z.object({
 /** Body of POST /pt/appuntamenti */
 export const schemaNuovoAppuntamento = z.object({
   clienteId: idIntero('ptSchema.clienteIdNonValido'),
-  titolo: testoNonVuoto('ptSchema.titoloObbligatorio'),
-  descrizione: testo('ptSchema.descrizioneNonValida').nullish(),
+  titolo: titoloAppuntamento(),
+  descrizione: nota('ptSchema.descrizioneNonValida', 'ptSchema.descrizioneTroppoLunga').nullish(),
   dataOra: istante('ptSchema.dataOraNonValida'),
   // Without it, an hour
   durataMinuti: durata().nullish(),
@@ -98,8 +102,8 @@ export const schemaNuovoAppuntamento = z.object({
 
 /** Body of PATCH /pt/appuntamenti/:id: only the fields sent change (null clears description and notes) */
 export const schemaModificaAppuntamento = z.object({
-  titolo: testoNonVuoto('ptSchema.titoloObbligatorio').optional(),
-  descrizione: testo('ptSchema.descrizioneNonValida').nullish(),
+  titolo: titoloAppuntamento().optional(),
+  descrizione: nota('ptSchema.descrizioneNonValida', 'ptSchema.descrizioneTroppoLunga').nullish(),
   dataOra: istante('ptSchema.dataOraNonValida').optional(),
   durataMinuti: durata().optional(),
   completato: z.boolean({ error: 'ptSchema.completatoNonValido' }).optional(),
@@ -129,7 +133,7 @@ export const schemaNuovaScheda = z.object({
   titolo: testo('ptSchema.titoloNonValido')
     .refine(valore => valore.length <= TITOLO_MASSIMO, 'ptSchema.titoloTroppoLungo')
     .nullish(),
-  descrizione: testo('ptSchema.descrizioneNonValida').nullish(),
+  descrizione: nota('ptSchema.descrizioneNonValida', 'ptSchema.descrizioneTroppoLunga').nullish(),
   livello: unoDi(LIVELLI, 'ptSchema.livelloNonValido').nullish(),
   esercizi: z.array(schemaEsercizioScheda, { error: 'ptSchema.eserciziNonValidi' })
     .max(ESERCIZI_MASSIMI, 'ptSchema.eserciziTroppi').nullish()
@@ -152,8 +156,10 @@ export const schemaAccettaRichiesta = z.object({
  * says so with its own message. Without a recipient, it goes to all the clients.
  */
 export const schemaNuovoAnnuncio = z.object({
-  titolo: testo('ptSchema.titoloNonValido').nullish(),
-  contenuto: testo('ptSchema.contenutoNonValido').nullish(),
+  titolo: testo('ptSchema.titoloNonValido')
+    .refine(valore => valore.length <= TITOLO_MASSIMO, 'ptSchema.titoloTroppoLungo')
+    .nullish(),
+  contenuto: nota('ptSchema.contenutoNonValido', 'ptSchema.contenutoTroppoLungo').nullish(),
   priorita: unoDi(PRIORITA, 'ptSchema.prioritaNonValida').nullish(),
   destinatarioId: idOVuoto('ptSchema.destinatarioIdNonValido').nullish()
 });

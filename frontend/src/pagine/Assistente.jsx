@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from 'react';
 import { api } from '../config/api.js';
 import { formattaDataRelativa } from '../utils/formattatori.js';
 import { formattaRisposta } from '../utils/rispostaAssistente.js';
+import { MESSAGGIO_AI_MASSIMO } from '../utils/costanti.js';
 import { useLingua } from '../hooks/useLingua.js';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -284,6 +285,7 @@ export default function Assistente() {
             value={testo}
             onChange={(e) => setTesto(e.target.value)}
             onKeyDown={gestisciTasto}
+            maxLength={MESSAGGIO_AI_MASSIMO}
             placeholder={t('assistente.chiedi')}
             rows={1}
             className="campo-input flex-1 resize-none min-h-[44px] max-h-[120px]"

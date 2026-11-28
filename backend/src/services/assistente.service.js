@@ -12,6 +12,12 @@ import { fusoCorrente } from '../utils/date.js';
 import { ID_MASSIMO } from '../middleware/validazione.js';
 import { titoloAllenamento } from '../utils/titoloAllenamento.js';
 
+/**
+ * The longest message to the AI assistant. The frontend has the same constant
+ * (utils/costanti.js).
+ */
+export const MESSAGGIO_AI_MASSIMO = 1000;
+
 // Initializes the Gemini client (lazily)
 let clientAI = null;
 
@@ -48,7 +54,7 @@ export async function chiediAssistente(utenteId, messaggio, conversazioneAiId = 
     throw new ErroreValidazione(t('assistenteService.messaggioVuoto'));
   }
 
-  if (messaggio.length > 1000) {
+  if (messaggio.length > MESSAGGIO_AI_MASSIMO) {
     throw new ErroreValidazione(t('assistenteService.messaggioTroppoLungo'));
   }
 

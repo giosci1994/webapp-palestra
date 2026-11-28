@@ -11,7 +11,7 @@ import { nomeEsercizio, nomeGruppo, nomeAttrezzatura, formattaNumero } from '../
 import { useLingua } from '../../hooks/useLingua.js';
 import Testo from '../../i18n/Testo.jsx';
 import { api } from '../../config/api.js';
-import { GRUPPI_MUSCOLARI, LIVELLI, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, NOTE_MASSIME } from '../../utils/costanti.js';
+import { GRUPPI_MUSCOLARI, LIVELLI, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, NOTE_MASSIME, TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   normalizzaGruppi, gruppiDi, blocchiDi, puoUnire, unisci, separa, impostaGiri, giriDi, ultimoDelGruppo,
@@ -256,7 +256,7 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
               <div>
                 <label className="block text-sm font-medium mb-2 text-[var(--testo-secondario)]">{t('creaScheda.descrizione')}</label>
                 <textarea value={form.descrizione} onChange={e => setForm(p => ({...p, descrizione: e.target.value}))}
-                          className="campo-input" rows={2} placeholder={t('creaScheda.descrizionePlaceholder')} />
+                          maxLength={TESTO_LIBERO_MASSIMO} className="campo-input" rows={2} placeholder={t('creaScheda.descrizionePlaceholder')} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
