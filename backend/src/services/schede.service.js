@@ -5,6 +5,73 @@
 import prisma from '../config/database.js';
 import { chiudiAperta } from './conclusioneSessione.service.js';
 import { normalizzaGruppi } from '../utils/superset.js';
+import { ErroreValidazione } from '../utils/errori.js';
+import { t } from '../i18n/index.js';
+import { SELEZIONE_CARDIO } from '../utils/macchineCardio.js';
+import { eCardio } from './esercizi.service.js';
+
+/** Reusable Prisma include for a plan exercise's ordered backup exercises */
+export const INCLUDI_ALTERNATIVE = {
+  orderBy: { ordine: 'asc' },
+  include: {
+    esercizio: {
+      select: {
+        id: true,
+        nome: true,
+        nomeIt: true,
+        gruppoMuscoloPrimario: true,
+        attrezzatura: { select: { id: true, nome: true, categoria: true } }
+      }
+    }
+  }
+};
+
+/**
+ * Validates domain rules for backup exercises attached to plan entries:
+ * every backup id must exist, and neither the main exercise nor any backup
+ * can be cardio.
+ *
+ * @param {Array<{ esercizioId: number, alternative?: number[] | null }>} esercizi
+ */
+export async function verificaAlternativeScheda(esercizi = []) {
+  const conAlternative = esercizi.filter(e => e.alternative?.length);
+  if (conAlternative.length === 0) return;
+
+  const altIds = [...new Set(conAlternative.flatMap(e => e.alternative))];
+  const tuttiIds = [...new Set([...altIds, ...conAlternative.map(e => e.esercizioId)])];
+  const righe = await prisma.esercizio.findMany({
+    where: { id: { in: tuttiIds } },
+    select: { id: true, ...SELEZIONE_CARDIO }
+  });
+  const mappa = new Map(righe.map(e => [e.id, e]));
+
+  for (const id of altIds) {
+    if (!mappa.has(id)) {
+      throw new ErroreValidazione(t('schedeService.alternativaNonTrovata', { id }));
+    }
+  }
+  for (const voce of conAlternative) {
+    if (eCardio(mappa.get(voce.esercizioId))) {
+      throw new ErroreValidazione(t('schedeService.cardioSenzaAlternative'));
+    }
+    for (const id of voce.alternative) {
+      if (eCardio(mappa.get(id))) {
+        throw new ErroreValidazione(t('schedeService.alternativaCardio'));
+      }
+    }
+  }
+}
+
+/** Nested Prisma create data for an exercise's backup list, keeping order */
+export function mappaAlternative(alternative) {
+  if (!alternative?.length) return undefined;
+  return {
+    create: alternative.map((valore, ordine) => ({
+      esercizioId: typeof valore === 'number' ? valore : valore.esercizioId,
+      ordine
+    }))
+  };
+}
 
 /**
  * Deletes a plan and keeps the workouts done with it: they become free
@@ -30,9 +97,10 @@ export async function eliminaScheda(id) {
 }
 
 // Maps an exercise entry (from the client) to EsercizioScheda data, keeping
-// the cardio fields (duration/speed/incline/resistance/distance + warm-up)
-// and the superset group, already passed through normalizzaGruppi.
+// the cardio fields (duration/speed/incline/resistance/distance + warm-up),
+// the superset group (already passed through normalizzaGruppi) and backups.
 export function mappaEsercizioScheda(e, ordine) {
+  const alternative = mappaAlternative(e.alternative);
   return {
     esercizioId: e.esercizioId,
     serieTarget: e.serieTarget != null ? e.serieTarget : 3,
@@ -46,18 +114,26 @@ export function mappaEsercizioScheda(e, ordine) {
     velocitaKmh: e.velocitaKmh != null ? e.velocitaKmh : null,
     inclinazione: e.inclinazione != null ? e.inclinazione : null,
     livelloResistenza: e.livelloResistenza != null ? e.livelloResistenza : null,
-    distanzaKm: e.distanzaKm != null ? e.distanzaKm : null
+    distanzaKm: e.distanzaKm != null ? e.distanzaKm : null,
+    ...(alternative ? { alternative } : {})
   };
 }
 
 /**
  * The exercises of an existing plan as create data for a copy: same order
- * (renumbered from 1), superset groups, notes, warm-up and cardio targets.
- * Used both when a user clones a plan and when a trainer assigns one to a
- * client, so the two copies cannot drift apart again (the assigned copy used
- * to lose the notes and the cardio fields).
+ * (renumbered from 1), superset groups, notes, warm-up, cardio targets and
+ * backup exercises. Used both when a user clones a plan and when a trainer
+ * assigns one to a client, so the two copies cannot drift apart again (the
+ * assigned copy used to lose the notes and the cardio fields).
  */
 export function copiaEserciziScheda(esercizi) {
   const ordinati = [...esercizi].sort((a, b) => a.ordineEsecuzione - b.ordineEsecuzione);
-  return normalizzaGruppi(ordinati).map((e, i) => mappaEsercizioScheda(e, i + 1));
+  return normalizzaGruppi(ordinati).map((e, i) => mappaEsercizioScheda({
+    ...e,
+    alternative: e.alternative
+      ? [...e.alternative]
+          .sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0))
+          .map(a => (typeof a === 'number' ? a : a.esercizioId))
+      : undefined
+  }, i + 1));
 }

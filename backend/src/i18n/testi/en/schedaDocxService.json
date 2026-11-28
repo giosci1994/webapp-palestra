@@ -34,5 +34,6 @@
   "superset": "Superset with {altri}",
   "circuito": "Circuit with {altri}",
   "giri_one": "{count} round",
-  "giri_other": "{count} rounds"
+  "giri_other": "{count} rounds",
+  "riserva": "Backup: {nomi}"
 }

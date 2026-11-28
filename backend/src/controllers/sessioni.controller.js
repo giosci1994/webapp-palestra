@@ -17,6 +17,53 @@ import { SOLO_LAVORO, diLavoro, volumeDi, leggiTipo, ordineSerie } from '../util
 import { annullaFineRecupero } from '../services/push.service.js';
 import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 import { gruppiPerEsercizio, normalizzaGruppi } from '../utils/superset.js';
+import { INCLUDI_ALTERNATIVE, mappaAlternative } from '../services/schede.service.js';
+
+const SELEZIONE_ESERCIZIO_PREVISTO = { id: true, nome: true, nomeIt: true };
+
+const INCLUDI_SCHEDA_SESSIONE = {
+  include: {
+    esercizi: {
+      include: {
+        esercizio: {
+          include: { attrezzatura: { select: { id: true, nome: true, categoria: true } } }
+        },
+        alternative: INCLUDI_ALTERNATIVE
+      },
+      orderBy: { ordineEsecuzione: 'asc' }
+    }
+  }
+};
+
+function parseIdFacoltativo(valore) {
+  if (valore === undefined || valore === null) return null;
+  if (typeof valore === 'string' && !/^\d+$/.test(valore)) return NaN;
+  if (typeof valore !== 'number' && typeof valore !== 'string') return NaN;
+  const id = Number(valore);
+  return Number.isInteger(id) && id >= 1 && id <= ID_MASSIMO ? id : NaN;
+}
+
+/** Validates optional `esercizioPrevistoId` shape and guarantees it differs from `esercizioId`. */
+function leggiEsercizioPrevistoId(valore, esercizioId) {
+  const id = parseIdFacoltativo(valore);
+  if (Number.isNaN(id) || (id !== null && id === esercizioId)) {
+    throw new ErroreValidazione(t('sessioniController.esercizioPrevistoNonValido'));
+  }
+  return id;
+}
+
+/** Verifies every non-null `esercizioPrevistoId` exists in `Esercizio`. */
+async function verificaEserciziPrevistiEsistenti(ids) {
+  const richiesti = [...new Set(ids.filter(id => id != null))];
+  if (richiesti.length === 0) return;
+  const esistenti = new Set((await prisma.esercizio.findMany({
+    where: { id: { in: richiesti } },
+    select: { id: true }
+  })).map(e => e.id));
+  if (richiesti.some(id => !esistenti.has(id))) {
+    throw new ErroreValidazione(t('sessioniController.esercizioPrevistoNonValido'));
+  }
+}
 
 /**
  * The superset group of each exercise of a workout's plan, as it is now:
@@ -73,6 +120,9 @@ export const INCLUDI_STORICO = {
     include: {
       esercizio: {
         select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true }
+      },
+      esercizioPrevisto: {
+        select: SELEZIONE_ESERCIZIO_PREVISTO
       }
     },
     orderBy: [{ esercizioId: 'asc' }, { serieNumero: 'asc' }]
@@ -104,7 +154,9 @@ export function formattaPerStorico(s) {
       durataMinuti: log.durataMinuti,
       livelloResistenza: log.livelloResistenza,
       distanzaKm: log.distanzaKm,
-      velocitaKmh: log.velocitaKmh
+      velocitaKmh: log.velocitaKmh,
+      esercizioPrevistoId: log.esercizioPrevistoId ?? null,
+      esercizioPrevisto: log.esercizioPrevisto ?? null
     });
   });
   // Warm-up, then each working set with its drop sets
@@ -195,6 +247,9 @@ export async function ultimaSessioneScheda(req, res, next) {
           include: {
             esercizio: {
               select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true }
+            },
+            esercizioPrevisto: {
+              select: SELEZIONE_ESERCIZIO_PREVISTO
             }
           },
           orderBy: [{ esercizioId: 'asc' }, { serieNumero: 'asc' }]
@@ -222,7 +277,9 @@ export async function ultimaSessioneScheda(req, res, next) {
         repEffettive: log.repEffettive,
         rpe: log.rpe,
         durataMinuti: log.durataMinuti,
-        livelloResistenza: log.livelloResistenza
+        livelloResistenza: log.livelloResistenza,
+        esercizioPrevistoId: log.esercizioPrevistoId ?? null,
+        esercizioPrevisto: log.esercizioPrevisto ?? null
       });
     });
 
@@ -390,18 +447,7 @@ export async function avviaSessione(req, res, next) {
         minutiRiscaldamento: minutiRiscaldamento || null
       },
       include: {
-        scheda: {
-          include: {
-            esercizi: {
-              include: {
-                esercizio: {
-                  include: { attrezzatura: { select: { id: true, nome: true, categoria: true } } }
-                }
-              },
-              orderBy: { ordineEsecuzione: 'asc' }
-            }
-          }
-        }
+        scheda: INCLUDI_SCHEDA_SESSIONE
       }
     });
 
@@ -416,18 +462,7 @@ export async function dettaglioSessione(req, res, next) {
     const sessione = await prisma.sessioneAllenamento.findUnique({
       where: { id: parseInt(req.params.id) },
       include: {
-        scheda: {
-          include: {
-            esercizi: {
-              include: {
-                esercizio: {
-                  include: { attrezzatura: { select: { id: true, nome: true, categoria: true } } }
-                }
-              },
-              orderBy: { ordineEsecuzione: 'asc' }
-            }
-          }
-        },
+        scheda: INCLUDI_SCHEDA_SESSIONE,
         logSerie: {
           include: {
             esercizio: {
@@ -435,6 +470,9 @@ export async function dettaglioSessione(req, res, next) {
                 id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true,
                 attrezzatura: { select: { id: true, nome: true, categoria: true } }
               }
+            },
+            esercizioPrevisto: {
+              select: SELEZIONE_ESERCIZIO_PREVISTO
             }
           },
           orderBy: [{ esercizioId: 'asc' }, { serieNumero: 'asc' }]
@@ -520,11 +558,12 @@ export async function completaSessione(req, res, next) {
 /**
  * The exercises of a new plan taken from a finished workout: those with at
  * least one completed set, in the order you started them, with the sets done
- * and the reps (a number, or "min-max" if they changed). Rest, notes and
- * warm-up come from the plan followed, if the exercise was in it; for the
- * exercises without reps (cardio), the values of the last set. The supersets
- * are the ones done that day (the sets' group), kept when their exercises
- * are still next to each other.
+ * and the reps (a number, or "min-max" if they changed). Sets done on a backup
+ * exercise (esercizioPrevistoId) are grouped under the planned exercise they
+ * replaced, so rest, notes, warm-up and backups keep coming from that entry in
+ * the plan followed. For exercises without reps (cardio), the values of the
+ * last set. The supersets are the ones done that day (the sets' group), kept
+ * when their exercises are still next to each other.
  */
 export function eserciziDaSessione(logSerie, eserciziScheda = []) {
   const dallaScheda = new Map(eserciziScheda.map(e => [e.esercizioId, e]));
@@ -532,8 +571,9 @@ export function eserciziDaSessione(logSerie, eserciziScheda = []) {
   for (const serie of [...logSerie].sort((a, b) => a.id - b.id)) {
     // The new plan has the working sets: warm-up and drop sets stay out
     if (!serie.completato || !diLavoro(serie)) continue;
-    if (!perEsercizio.has(serie.esercizioId)) perEsercizio.set(serie.esercizioId, []);
-    perEsercizio.get(serie.esercizioId).push(serie);
+    const esercizioId = serie.esercizioPrevistoId ?? serie.esercizioId;
+    if (!perEsercizio.has(esercizioId)) perEsercizio.set(esercizioId, []);
+    perEsercizio.get(esercizioId).push(serie);
   }
 
   return normalizzaGruppi([...perEsercizio].map(([esercizioId, serie], i) => {
@@ -543,6 +583,11 @@ export function eserciziDaSessione(logSerie, eserciziScheda = []) {
     const minimo = Math.min(...rep);
     const massimo = Math.max(...rep);
     const ultima = serie.at(-1);
+    const alternative = mappaAlternative(
+      origine?.alternative
+        ?.map(a => (typeof a === 'number' ? a : a.esercizioId))
+        .filter(id => id != null && id !== esercizioId)
+    );
     return {
       esercizioId,
       serieTarget: serie.length,
@@ -556,7 +601,8 @@ export function eserciziDaSessione(logSerie, eserciziScheda = []) {
       inclinazione: senzaRep ? ultima.inclinazione : null,
       livelloResistenza: senzaRep ? ultima.livelloResistenza : null,
       distanzaKm: senzaRep ? ultima.distanzaKm : null,
-      gruppo: gruppoDaSerie(serie)
+      gruppo: gruppoDaSerie(serie),
+      ...(alternative ? { alternative } : {})
     };
   }));
 }
@@ -584,7 +630,16 @@ export async function salvaComeScheda(req, res, next) {
       where: { id },
       include: {
         logSerie: true,
-        scheda: { select: { titolo: true, livello: true, esercizi: true } }
+        scheda: {
+          select: {
+            titolo: true,
+            livello: true,
+            esercizi: {
+              include: { alternative: { orderBy: { ordine: 'asc' } } },
+              orderBy: { ordineEsecuzione: 'asc' }
+            }
+          }
+        }
       }
     });
     if (!sessione) throw new ErroreNonTrovato(t('sessioniController.sessioneNonTrovata'));
@@ -729,7 +784,7 @@ export async function logSerie(req, res, next) {
   try {
     const sessioneId = parseInt(req.params.id);
     const {
-      esercizioId, serieNumero, pesoEffettivo, repEffettive, rpe, completato, motivoSaltoEsercizio, noteSerie,
+      esercizioId, esercizioPrevistoId, serieNumero, pesoEffettivo, repEffettive, rpe, completato, motivoSaltoEsercizio, noteSerie,
       distanzaKm, durataMinuti, livelloResistenza, velocitaKmh, inclinazione, idClient, registrataIl, tipo
     } = req.body;
 
@@ -740,6 +795,7 @@ export async function logSerie(req, res, next) {
     const numeroSerie = leggiNumero(serieNumero, 'serieNumero', { intero: true });
     if (!(idEsercizio >= 1)) throw erroreCampo('esercizioId');
     if (!(numeroSerie >= 1)) throw erroreCampo('serieNumero');
+    const idPrevisto = leggiEsercizioPrevistoId(esercizioPrevistoId, idEsercizio);
     // What the database stores, read before anything is written
     const valori = {
       pesoEffettivo: leggiNumero(pesoEffettivo, 'pesoEffettivo') ?? 0,
@@ -765,7 +821,10 @@ export async function logSerie(req, res, next) {
       throw new ErroreNonAutorizzato(t('sessioniController.nonPuoiRegistrareSerie'));
     }
 
-    const includi = { esercizio: { include: { attrezzatura: { select: { categoria: true } } } } };
+    const includi = {
+      esercizio: { include: { attrezzatura: { select: { categoria: true } } } },
+      esercizioPrevisto: { select: SELEZIONE_ESERCIZIO_PREVISTO }
+    };
     const giaArrivata = () => prisma.logSerie.findUnique({
       where: { sessioneId_idClient: { sessioneId, idClient } },
       include: includi
@@ -775,13 +834,16 @@ export async function logSerie(req, res, next) {
       if (arrivata) return res.json({ successo: true, dati: arrivata });
     }
 
-    const gruppo = (await gruppiDellaScheda(sessione.schedaId)).get(idEsercizio) ?? null;
+    await verificaEserciziPrevistiEsistenti([idPrevisto]);
+
+    const gruppo = (await gruppiDellaScheda(sessione.schedaId)).get(idPrevisto ?? idEsercizio) ?? null;
     let log;
     try {
       log = await prisma.logSerie.create({
         data: {
           sessioneId,
           esercizioId: idEsercizio,
+          esercizioPrevistoId: idPrevisto,
           serieNumero: numeroSerie,
           tipo: tipoSerie,
           gruppo,
@@ -1031,10 +1093,12 @@ export async function registraSessionePassata(req, res, next) {
       if (!Number.isFinite(peso)) throw new ErroreValidazione(t('sessioniController.serie.pesoNonValido', { n }));
       if (Number.isNaN(rep) || Math.abs(rep) > ID_MASSIMO) throw new ErroreValidazione(t('sessioniController.serie.ripetizioniNonValide', { n }));
       if (peso < 0 || rep < 0) throw new ErroreValidazione(t('sessioniController.serie.negativi', { n }));
+      const esercizioPrevistoId = leggiEsercizioPrevistoId(r.esercizioPrevistoId, esercizioId);
       // The optional numbers: empty or not a number means none
       const opzionale = (campo, intero) => (r[campo] != null ? leggiNumero(r[campo], campo, { intero, n }) : null);
       return {
         esercizioId,
+        esercizioPrevistoId,
         serieNumero,
         tipo: leggiTipo(r.tipo, prefissoSerie(n)),
         pesoEffettivo: peso,
@@ -1058,12 +1122,13 @@ export async function registraSessionePassata(req, res, next) {
       })).map(e => e.id));
       const mancante = preparate.findIndex(r => !esistenti.has(r.esercizioId));
       if (mancante !== -1) throw new ErroreValidazione(t('sessioniController.serie.esercizioNonTrovato', { n: mancante + 1 }));
+      await verificaEserciziPrevistiEsistenti(preparate.map(r => r.esercizioPrevistoId));
     }
 
     // The superset of each set, from the plan (the phone's queue recreates
     // here a workout done without a network)
     const gruppi = await gruppiDellaScheda(idScheda);
-    for (const r of preparate) r.gruppo = gruppi.get(r.esercizioId) ?? null;
+    for (const r of preparate) r.gruppo = gruppi.get(r.esercizioPrevistoId ?? r.esercizioId) ?? null;
 
     const volume = volumeDi(preparate);
 
@@ -1281,8 +1346,13 @@ export async function modificaSessione(req, res, next) {
         if (!esistente && !eserciziSessione.has(esercizioId)) {
           throw new ErroreValidazione(t('sessioniController.serie.soloEserciziPresenti', { n }));
         }
-        return { esistente, esercizioId, valori: leggiValoriSerie(riga, n) };
+        const valori = leggiValoriSerie(riga, n);
+        if (riga.esercizioPrevistoId !== undefined) {
+          valori.esercizioPrevistoId = leggiEsercizioPrevistoId(riga.esercizioPrevistoId, esercizioId);
+        }
+        return { esistente, esercizioId, valori };
       });
+      await verificaEserciziPrevistiEsistenti(righe.map(r => r.valori.esercizioPrevistoId));
     }
 
     const { aggiornata, recordPersonali } = await prisma.$transaction(async (tx) => {
@@ -1323,10 +1393,18 @@ export async function modificaSessione(req, res, next) {
               tocca(r.esercizioId);
             }
           } else {
-            // A set added from the history joins the exercise's superset of that day
-            const gruppo = gruppoDaSerie(sessione.logSerie.filter(l => l.esercizioId === r.esercizioId));
+            // A set added from the history joins the exercise's superset and backup link of that day
+            const esistentiDelGiorno = sessione.logSerie.filter(l => l.esercizioId === r.esercizioId);
+            const gruppo = gruppoDaSerie(esistentiDelGiorno);
+            const previsti = new Set(esistentiDelGiorno.map(l => l.esercizioPrevistoId ?? null));
+            const esercizioPrevistoId = valori.esercizioPrevistoId !== undefined
+              ? valori.esercizioPrevistoId
+              : (previsti.size === 1 ? [...previsti][0] : null);
             await tx.logSerie.create({
-              data: { pesoEffettivo: 0, repEffettive: 0, ...valori, sessioneId: id, esercizioId: r.esercizioId, completato: true, gruppo }
+              data: {
+                pesoEffettivo: 0, repEffettive: 0, ...valori,
+                esercizioPrevistoId, sessioneId: id, esercizioId: r.esercizioId, completato: true, gruppo
+              }
             });
             tocca(r.esercizioId);
           }

@@ -108,6 +108,32 @@ const unoDi = (valori, messaggio, { vuotoAmmesso }) => {
   return vuotoAmmesso ? z.preprocess(v => (v === null || v === '' ? undefined : v), scelta) : scelta;
 };
 
+/** Maximum number of backup exercises that can be attached to a plan exercise */
+export const ALTERNATIVE_MASSIME = 3;
+
+const alternativaId = numero('schedeSchema.alternativaNonValida', {
+  min: 1,
+  obbligatorio: 'schedeSchema.alternativaNonValida'
+});
+
+/**
+ * Optional list of backup exercise ids: up to ALTERNATIVE_MASSIME distinct
+ * positive integers, or null/undefined (none / leave untouched).
+ */
+export const alternativeFacoltative = z
+  .array(alternativaId, { error: 'schedeSchema.alternativeNonValide' })
+  .max(ALTERNATIVE_MASSIME, { error: 'schedeSchema.alternativeTroppe' })
+  .refine(elenco => new Set(elenco).size === elenco.length, { error: 'schedeSchema.alternativeDuplicate' })
+  .nullable()
+  .optional();
+
+/** Rejects a backup list that includes the exercise itself */
+export function controllaAlternativaDiversa(valore, ctx) {
+  if (valore.alternative?.includes(valore.esercizioId)) {
+    ctx.addIssue({ code: 'custom', path: ['alternative'], message: 'schedeSchema.alternativaUguale' });
+  }
+}
+
 /**
  * An exercise inside a plan, as the plan editor sends it (cardio fields
  * included). The bot checks its entries with the same fields (bot.schema.js).
@@ -122,6 +148,8 @@ export const schemaEsercizioInScheda = z.object({
   // Superset or circuit (utils/superset.js): a group left with one member,
   // or not next to its others, is fixed by the handler, not refused
   gruppo: numeroFacoltativo('schedeSchema.gruppoNonValido', { min: 1, max: 1000 }),
+  // Backup exercises used when the machine is busy during a workout
+  alternative: alternativeFacoltative,
   // Any value: the handler only asks whether it is truthy
   riscaldamento: z.unknown().optional(),
   durataMinuti: numeroFacoltativo('schedeSchema.durataMinutiNonValida', { max: 1440 }),
@@ -129,7 +157,7 @@ export const schemaEsercizioInScheda = z.object({
   inclinazione: numeroFacoltativo('schedeSchema.inclinazioneNonValida', { min: -100, max: 100, intero: false }),
   livelloResistenza: numeroFacoltativo('schedeSchema.livelloResistenzaNonValido', { max: 1000 }),
   distanzaKm: numeroFacoltativo('schedeSchema.distanzaKmNonValida', { max: 10000, intero: false })
-}, { error: 'schedeSchema.esercizioNonValido' });
+}, { error: 'schedeSchema.esercizioNonValido' }).superRefine(controllaAlternativaDiversa);
 
 const elencoEsercizi = z
   .array(schemaEsercizioInScheda, { error: 'schedeSchema.eserciziNonValidi' })
@@ -164,8 +192,9 @@ export const schemaAggiungiEsercizio = z.object({
   esercizioId: numero('schedeSchema.esercizioIdNonValido', { min: 1, obbligatorio: 'schedeSchema.esercizioIdObbligatorio' }),
   serieTarget: numeroFacoltativo('schedeSchema.serieTargetNonValido', { max: 1000 }),
   repTarget: ripetizioniFacoltative(),
-  recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 })
-}, CORPO_NON_VALIDO);
+  recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
+  alternative: alternativeFacoltative
+}, CORPO_NON_VALIDO).superRefine(controllaAlternativaDiversa);
 
 /** Schema for PUT /schede/:id/esercizi/:esercizioSchedaId */
 export const schemaAggiornaEsercizioScheda = z.object({
@@ -173,5 +202,6 @@ export const schemaAggiornaEsercizioScheda = z.object({
   repTarget: ripetizioniFacoltative(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
   // The column cannot be empty: no null here
-  ordineEsecuzione: numero('schedeSchema.ordineEsecuzioneNonValido', { max: 10000 }).optional()
+  ordineEsecuzione: numero('schedeSchema.ordineEsecuzioneNonValido', { max: 10000 }).optional(),
+  alternative: alternativeFacoltative
 }, CORPO_NON_VALIDO);

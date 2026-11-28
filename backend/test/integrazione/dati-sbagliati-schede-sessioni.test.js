@@ -61,7 +61,12 @@ describe('POST /schede', () => {
       [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, repTarget: 12 }] }, 'esercizi.0.repTarget'],
       [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, note: ['a'] }] }, 'esercizi.0.note'],
       [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, velocitaKmh: { x: 1 } }] }, 'esercizi.0.velocitaKmh'],
-      [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, durataMinuti: 2147483648 }] }, 'esercizi.0.durataMinuti']
+      [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, durataMinuti: 2147483648 }] }, 'esercizi.0.durataMinuti'],
+      [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, alternative: 'abc' }] }, 'esercizi.0.alternative'],
+      [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, alternative: [0] }] }, 'esercizi.0.alternative.0'],
+      [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, alternative: [panca.id] }] }, 'esercizi.0.alternative'],
+      [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, alternative: [squat.id, squat.id] }] }, 'esercizi.0.alternative'],
+      [{ titolo: 'x', esercizi: [{ esercizioId: panca.id, alternative: [1, 2, 3, 4] }] }, 'esercizi.0.alternative']
     ];
     for (const [corpo, campo] of prove) {
       const risposta = await chiedi('POST', '/schede', corpo);
@@ -506,7 +511,8 @@ describe('logging sets and past workouts', () => {
   });
 
   it('POST /sessioni/:id/serie: values the database cannot hold are a 400', async () => {
-    for (const corpo of [{ esercizioId: 'abc' }, { esercizioId: -5 }, { serieNumero: 'abc' }, { serieNumero: 99999999999 }, { repEffettive: 99999999999 },
+    for (const corpo of [{ esercizioId: 'abc' }, { esercizioId: -5 }, { esercizioPrevistoId: 'abc' }, { esercizioPrevistoId: panca.id },
+      { serieNumero: 'abc' }, { serieNumero: 99999999999 }, { repEffettive: 99999999999 },
       { pesoEffettivo: '1e999' }, { rpe: 99999999999 }, { noteSerie: { x: 1 } }, { motivoSaltoEsercizio: ['a'] }, { durataMinuti: 2147483648 }]) {
       assert.equal((await serie(corpo)).stato, 400, JSON.stringify(corpo));
     }

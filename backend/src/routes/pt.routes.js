@@ -20,7 +20,9 @@ import { fusoDiUtenteId, linguaDiUtenteId } from '../i18n/destinatario.js';
 import { creaNotifica } from '../services/notifiche.service.js';
 import { chiaveGiorno, fusoDi, inizioGiorno } from '../utils/date.js';
 import { creaEsercizio } from '../services/esercizi.service.js';
-import { eliminaScheda, copiaEserciziScheda } from '../services/schede.service.js';
+import {
+  eliminaScheda, copiaEserciziScheda, INCLUDI_ALTERNATIVE, verificaAlternativeScheda, mappaAlternative
+} from '../services/schede.service.js';
 import { normalizzaGruppi } from '../utils/superset.js';
 import { tagliaTitolo } from '../validators/schede.schema.js';
 
@@ -149,7 +151,13 @@ router.get('/clienti/:id', async (req, res, next) => {
       prisma.schedaAllenamento.findMany({
         where: { creatoreId: clienteId, assegnataDaPTId: trainerId },
         include: {
-          esercizi: { include: { esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } } }, orderBy: { ordineEsecuzione: 'asc' } },
+          esercizi: {
+            include: {
+              esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+              alternative: INCLUDI_ALTERNATIVE
+            },
+            orderBy: { ordineEsecuzione: 'asc' }
+          },
           _count: { select: { sessioni: true } }
         },
         orderBy: { creatoIl: 'desc' }
@@ -488,7 +496,10 @@ router.get('/schede', async (req, res, next) => {
       include: {
         creatore: { select: { id: true, nome: true } },
         esercizi: {
-          include: { esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } } },
+          include: {
+            esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            alternative: INCLUDI_ALTERNATIVE
+          },
           orderBy: { ordineEsecuzione: 'asc' }
         },
         _count: { select: { sessioni: true } }
@@ -509,9 +520,15 @@ router.post('/schede', valida({ body: schemaNuovaScheda }), async (req, res, nex
     }
 
     // An exercise that does not exist would break the foreign key
-    const idEsercizi = [...new Set(esercizi.map(e => parseInt(e.esercizioId)))];
+    const normalizzati = esercizi.map(e => ({
+      ...e,
+      esercizioId: parseInt(e.esercizioId),
+      gruppo: e.gruppo != null ? parseInt(e.gruppo) : null
+    }));
+    const idEsercizi = [...new Set(normalizzati.map(e => e.esercizioId))];
     const trovati = await prisma.esercizio.count({ where: { id: { in: idEsercizi } } });
     if (trovati !== idEsercizi.length) throw new ErroreNonTrovato(t('ptRoutes.esercizioNonTrovato'));
+    await verificaAlternativeScheda(normalizzati);
 
     const scheda = await prisma.schedaAllenamento.create({
       data: {
@@ -521,19 +538,29 @@ router.post('/schede', valida({ body: schemaNuovaScheda }), async (req, res, nex
         livello: livello || 'BASE',
         visibilita: 'PERSONALE',
         esercizi: {
-          create: normalizzaGruppi(esercizi.map(e => ({ ...e, gruppo: e.gruppo != null ? parseInt(e.gruppo) : null }))).map((e, i) => ({
-            esercizioId: parseInt(e.esercizioId),
-            serieTarget: parseInt(e.serieTarget) || 3,
-            repTarget: e.repTarget || '8-12',
-            // 0 is a valid pause between the members of a superset
-            recuperoSecondi: e.recuperoSecondi != null ? parseInt(e.recuperoSecondi) : 90,
-            ordineEsecuzione: i + 1,
-            gruppo: e.gruppo
-          }))
+          create: normalizzaGruppi(normalizzati).map((e, i) => {
+            const alternative = mappaAlternative(e.alternative);
+            return {
+              esercizioId: e.esercizioId,
+              serieTarget: parseInt(e.serieTarget) || 3,
+              repTarget: e.repTarget || '8-12',
+              // 0 is a valid pause between the members of a superset
+              recuperoSecondi: e.recuperoSecondi != null ? parseInt(e.recuperoSecondi) : 90,
+              ordineEsecuzione: i + 1,
+              gruppo: e.gruppo,
+              ...(alternative ? { alternative } : {})
+            };
+          })
         }
       },
       include: {
-        esercizi: { include: { esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } } } },
+        esercizi: {
+          include: {
+            esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            alternative: INCLUDI_ALTERNATIVE
+          },
+          orderBy: { ordineEsecuzione: 'asc' }
+        },
         _count: { select: { sessioni: true } }
       }
     });
@@ -559,10 +586,15 @@ router.post('/clienti/:id/assegna-scheda', valida({ body: schemaAssegnaScheda })
       return res.status(403).json({ successo: false, messaggio: t('ptRoutes.nonEUnTuoCliente') });
     }
 
-    // Fetch the original plan with its exercises
+    // Fetch the original plan with its exercises and backup exercises
     const schedaOriginale = await prisma.schedaAllenamento.findUnique({
       where: { id: parseInt(schedaId) },
-      include: { esercizi: true }
+      include: {
+        esercizi: {
+          include: { alternative: { orderBy: { ordine: 'asc' } } },
+          orderBy: { ordineEsecuzione: 'asc' }
+        }
+      }
     });
 
     if (!schedaOriginale) {
@@ -585,7 +617,13 @@ router.post('/clienti/:id/assegna-scheda', valida({ body: schemaAssegnaScheda })
         }
       },
       include: {
-        esercizi: { include: { esercizio: { select: { nome: true, nomeIt: true } } } }
+        esercizi: {
+          include: {
+            esercizio: { select: { nome: true, nomeIt: true } },
+            alternative: INCLUDI_ALTERNATIVE
+          },
+          orderBy: { ordineEsecuzione: 'asc' }
+        }
       }
     });
 

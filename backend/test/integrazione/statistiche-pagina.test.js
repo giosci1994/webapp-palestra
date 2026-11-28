@@ -160,8 +160,8 @@ describe('muscles and exercises', () => {
     assert.equal(risposta.stato, 200);
     assert.deepEqual(risposta.corpo.dati, [
       // The heaviest set of the day; the best estimate comes from 80 × 8
-      { data: giorno(a.dataInizio), peso: 100, rip: 1, minuti: null, stimato: 101.5, massimale: 100 },
-      { data: giorno(b.dataInizio), peso: 82, rip: 8, minuti: null, stimato: 104, massimale: null }
+      { data: giorno(a.dataInizio), peso: 100, rip: 1, minuti: null, stimato: 101.5, massimale: 100, comeRiserva: false, esercizioPrevisto: null },
+      { data: giorno(b.dataInizio), peso: 82, rip: 8, minuti: null, stimato: 104, massimale: null, comeRiserva: false, esercizioPrevisto: null }
     ]);
 
     // Since the statistics reset only

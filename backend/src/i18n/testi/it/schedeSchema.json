@@ -22,5 +22,10 @@
   "repTargetTroppoLungo": "Le ripetizioni sono troppo lunghe (al massimo 30 caratteri, ad esempio 8-12)",
   "titoloTroppoLungo": "Il titolo è troppo lungo (al massimo 100 caratteri)",
   "descrizioneTroppoLunga": "La descrizione è troppo lunga (al massimo 2000 caratteri)",
-  "noteTroppoLunghe": "Le note dell'esercizio sono troppo lunghe (al massimo 500 caratteri)"
+  "noteTroppoLunghe": "Le note dell'esercizio sono troppo lunghe (al massimo 500 caratteri)",
+  "alternativeNonValide": "Le alternative devono essere un elenco",
+  "alternativaNonValida": "Ogni alternativa deve essere un ID esercizio valido",
+  "alternativeTroppe": "Ogni esercizio può avere al massimo 3 alternative",
+  "alternativeDuplicate": "Le alternative non possono contenere duplicati",
+  "alternativaUguale": "Un esercizio non può essere alternativa di sé stesso"
 }

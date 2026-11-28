@@ -14,7 +14,7 @@
 
 import { z } from 'zod';
 import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
-import { RIPETIZIONI_MASSIME, TITOLO_MASSIMO } from './schede.schema.js';
+import { RIPETIZIONI_MASSIME, TITOLO_MASSIMO, alternativeFacoltative } from './schede.schema.js';
 
 // Appointments are instants; PostgreSQL (through Prisma) takes four-digit years
 const ANNO_MINIMO = 1900;
@@ -122,8 +122,14 @@ const schemaEsercizioScheda = z.object({
   // 0: no pause, between the members of a superset
   recuperoSecondi: z.custom(valore => eIntero(valore, 0, RECUPERO_MASSIMO_SECONDI), 'ptSchema.recuperoNonValido').nullish(),
   // Superset or circuit (utils/superset.js)
-  gruppo: z.custom(valore => eIntero(valore, 1, GRUPPO_MASSIMO), 'ptSchema.gruppoNonValido').nullish()
-}, { error: 'ptSchema.esercizioNonValido' });
+  gruppo: z.custom(valore => eIntero(valore, 1, GRUPPO_MASSIMO), 'ptSchema.gruppoNonValido').nullish(),
+  alternative: alternativeFacoltative
+}, { error: 'ptSchema.esercizioNonValido' }).superRefine((valore, ctx) => {
+  const esercizioId = typeof valore.esercizioId === 'string' ? Number(valore.esercizioId) : valore.esercizioId;
+  if (valore.alternative?.includes(esercizioId)) {
+    ctx.addIssue({ code: 'custom', path: ['alternative'], message: 'schedeSchema.alternativaUguale' });
+  }
+});
 
 /**
  * Body of POST /pt/schede. The title and the exercises are required, but the

@@ -104,4 +104,21 @@ describe('Word export of a plan', () => {
     const testo = await genera('it');
     assert.ok(!/A1 ·|Superset|dopo il giro/.test(testo));
   });
+
+  it('prints backup exercises in the document language when present', async () => {
+    const conRiserva = {
+      ...scheda,
+      esercizi: [{
+        ...voce,
+        alternative: [
+          { ordine: 0, esercizio: { nome: 'Chest Press Machine', nomeIt: 'Chest Press' } },
+          { ordine: 1, esercizio: { nome: 'Dumbbell Bench Press', nomeIt: 'Panca Manubri' } }
+        ]
+      }]
+    };
+    const it = await genera('it', [conRiserva]);
+    assert.ok(it.includes('Riserva: Chest Press, Panca Manubri'), it);
+    const en = await genera('en', [conRiserva]);
+    assert.ok(en.includes('Backup: Chest Press Machine, Dumbbell Bench Press'), en);
+  });
 });
