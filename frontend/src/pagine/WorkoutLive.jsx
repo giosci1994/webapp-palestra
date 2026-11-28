@@ -24,6 +24,7 @@ import { bilanciereDi, dischiPerLato, descriviDischi } from '../utils/dischi.js'
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { useTimer, formattaTempo } from '../hooks/useTimer.js';
 import { leggiRecupero, salvaRecupero, togliRecupero } from '../utils/recupero.js';
+import { mostraNotificaFine, avvisoPerRecupero } from '../utils/segnaleFine.js';
 import { passoDopoSerie, giroDi, gruppiDi, eCardioOriscaldamento } from '../utils/superset.js';
 import { ATTESA_ANNULLA_MS, rinumera, copiaDi, serieOggiDopoCopia, suggerimentoDaMostrare, segnaSuggerimentoVisto } from '../utils/scorriSerie.js';
 import { RPE_LABELS, RIAPERTURA_MAX_MINUTI } from '../utils/costanti.js';
@@ -60,7 +61,21 @@ export default function WorkoutLive() {
   // that passed meanwhile (utils/recupero.js)
   const [recuperoSalvato] = useState(() => leggiRecupero(id, Date.now()));
   const recuperoRef = useRef(recuperoSalvato);
-  const timer = useTimer(recuperoSalvato?.fine ?? null);
+  // The end of the rest when the beep cannot play (hooks/useTimer.js): the
+  // notification from the page, or without permission a notice on screen
+  const [fineSenzaSuono, setFineSenzaSuono] = useState(null);
+  const avvisaFineSenzaSuono = (modo) => {
+    const prossimo = recuperoRef.current?.prossimo;
+    const contenuto = {
+      titolo: t('workoutLive.recupero.fineTitolo'),
+      messaggio: prossimo ? t('workoutLive.recupero.fineMessaggio', { prossimo }) : t('workoutLive.recupero.fineMessaggioSenza'),
+      percorso: `/allenamento/${id}`
+    };
+    const avvisoVisivo = `${contenuto.titolo} · ${contenuto.messaggio}`;
+    if (avvisoPerRecupero(modo, recuperoRef.current?.tipo) !== 'notifica') return setFineSenzaSuono(avvisoVisivo);
+    mostraNotificaFine(contenuto).then(mostrata => { if (!mostrata) setFineSenzaSuono(avvisoVisivo); });
+  };
+  const timer = useTimer(recuperoSalvato?.fine ?? null, { senzaSuono: avvisaFineSenzaSuono });
   // With push notifications on, the end of the rest arrives even with the screen locked
   const push = usePushNotifiche();
   const avvisoRecuperoRef = useRef(recuperoSalvato?.avvisato ?? false);
@@ -805,6 +820,7 @@ export default function WorkoutLive() {
   const avviaRecupero = (secondi, inCima, prossimo, esercizio, { tipo = null, avvisa = true } = {}) => {
     const fine = adesso() + secondi * 1000;
     timer.avvia(secondi, { fine });
+    setFineSenzaSuono(null);
     setDurataRecupero(secondi);
     setRecuperoAvviato(true);
     setRecuperoInCima(inCima);
@@ -821,7 +837,7 @@ export default function WorkoutLive() {
       annullaAvvisoRecupero();
     }
     // Kept on the phone: closed and reopened, the app finds the rest where the clock says
-    recuperoRef.current = { fine, durata: secondi, inCima, avvisato: avvisoRecuperoRef.current, esercizio, tipo };
+    recuperoRef.current = { fine, durata: secondi, inCima, avvisato: avvisoRecuperoRef.current, esercizio, tipo, prossimo };
     salvaRecupero(id, recuperoRef.current);
   };
 
@@ -1387,6 +1403,19 @@ export default function WorkoutLive() {
             </AnimatePresence>
           </div>
         )}
+
+        {/* The end of the rest when the beep could not play and no notification could be shown */}
+        <div role="alert" className="fixed inset-x-4 z-50 flex justify-center pointer-events-none"
+             style={{ top: 'calc(var(--safe-top) + 16px)' }}>
+          {fineSenzaSuono && (
+            <div className="pointer-events-auto flex items-center gap-3 w-full max-w-md px-4 py-3 rounded-[var(--raggio-md)] border border-[var(--accent)] bg-[var(--bg-secondario)] shadow-[var(--ombra-modale)]">
+              <span className="flex-1 text-sm font-semibold text-[var(--testo-primario)]">{fineSenzaSuono}</span>
+              <button type="button" onClick={() => setFineSenzaSuono(null)} className="shrink-0 text-sm font-semibold text-[var(--accent)]">
+                {t('workoutLive.recupero.fineChiudi')}
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* The notice after a set deleted or copied, with "Undo" (always in the page, so screen readers hear it) */}
         <div aria-live="polite" className="fixed inset-x-4 z-50 flex justify-center pointer-events-none"

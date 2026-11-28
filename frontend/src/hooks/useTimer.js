@@ -5,6 +5,7 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { secondiAllaFine, statoRecupero } from '../utils/recupero.js';
+import { attivaAudio, puoSuonare, sceltaSegnale, alPrimoGesto } from '../utils/segnaleFine.js';
 
 /**
  * The end-of-rest signal: three beeps generated with the Web Audio API. It
@@ -29,6 +30,20 @@ function suonaFine(contesto) {
   } catch { /* audio not available: the vibration remains */ }
 }
 
+/**
+ * Creates the AudioContext if missing and tries to get it running: true if
+ * it plays, or if this browser has no Web Audio (nothing to wait for).
+ * Called from a user gesture, the only moment a browser lets audio start.
+ */
+function preparaAudio(audioRef) {
+  try {
+    audioRef.current ??= new (window.AudioContext || window.webkitAudioContext)();
+  } catch {
+    return true;
+  }
+  return attivaAudio(audioRef.current);
+}
+
 /** How often the countdown is updated: a few times a second, so a new second shows on time */
 const AGGIORNAMENTO_MS = 250;
 
@@ -41,15 +56,24 @@ const AGGIORNAMENTO_MS = 250;
  * instead of going on from where it had stopped. A beep and a vibration
  * right at the end; back in the app later, the rest is simply over.
  *
+ * A rest picked up after the page was reloaded (Android closes it in the
+ * background) has no audio yet: it is prepared at the user's first gesture.
+ * If at the end the beep still cannot play and the app is in front (where
+ * the service worker shows no push), `senzaSuono` is called with how to tell
+ * the user instead: 'notifica' (notifications allowed) or 'visivo'.
+ *
  * @param {number | null} [fineIniziale] - the end of a rest that was already
  *   running (kept on the phone while the app was closed), in milliseconds
+ * @param {{ senzaSuono?: (modo: 'notifica' | 'visivo') => void }} [opzioni]
  * @returns {{ secondiRimasti, inCorso, avvia, pausa, resetta, percentuale }}
  */
-export function useTimer(fineIniziale = null) {
+export function useTimer(fineIniziale = null, { senzaSuono } = {}) {
   const [fineRecupero, setFineRecupero] = useState(fineIniziale);
   const [secondiRimasti, setSecondiRimasti] = useState(() => (fineIniziale ? secondiAllaFine(fineIniziale, Date.now()) : 0));
   const inCorso = fineRecupero != null;
   const audioRef = useRef(null);
+  const senzaSuonoRef = useRef(senzaSuono);
+  useEffect(() => { senzaSuonoRef.current = senzaSuono; });
 
   useEffect(() => () => {
     audioRef.current?.close().catch(() => {});
@@ -64,10 +88,16 @@ export function useTimer(fineIniziale = null) {
       setSecondiRimasti(secondi);
       if (!finito) return;
       setFineRecupero(null);
-      if (segnale) {
-        suonaFine(audioRef.current);
-        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      }
+      if (!segnale) return;
+      // Without a recent gesture the vibration may be blocked too: tried anyway
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      const contesto = audioRef.current;
+      attivaAudio(contesto).then(suona => {
+        if (suona) return suonaFine(contesto);
+        // In the background the end-of-rest push takes care of it
+        if (document.visibilityState !== 'visible') return;
+        senzaSuonoRef.current?.(sceltaSegnale({ suona, permesso: globalThis.Notification?.permission }));
+      });
     };
     const intervallo = setInterval(aggiorna, AGGIORNAMENTO_MS);
     const tornato = () => { if (document.visibilityState === 'visible') aggiorna(); };
@@ -82,6 +112,13 @@ export function useTimer(fineIniziale = null) {
     };
   }, [fineRecupero]);
 
+  // A rest without running audio (picked up after a reload): the audio is
+  // prepared at the first tap or key, then the listeners go away
+  useEffect(() => {
+    if (fineRecupero == null || puoSuonare(audioRef.current)) return;
+    return alPrimoGesto(window, () => preparaAudio(audioRef));
+  }, [fineRecupero]);
+
   /**
    * @param {number} secondi
    * @param {{ fine?: number }} [opzioni] - fine: the end in milliseconds, if already known
@@ -90,10 +127,7 @@ export function useTimer(fineIniziale = null) {
     // The audio is prepared here, at start, which always comes from a tap
     // ("Serie completata"): without a user gesture browsers do not let it
     // start, and at the end of the rest there is no gesture
-    try {
-      audioRef.current ??= new (window.AudioContext || window.webkitAudioContext)();
-      if (audioRef.current.state === 'suspended') audioRef.current.resume().catch(() => {});
-    } catch { /* audio not available */ }
+    preparaAudio(audioRef);
 
     const quando = fine ?? Date.now() + secondi * 1000;
     setSecondiRimasti(secondiAllaFine(quando, Date.now()));

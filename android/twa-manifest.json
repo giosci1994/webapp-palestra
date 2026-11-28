@@ -27,6 +27,7 @@
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://gymmaster.casadm.uk/manifest.webmanifest",
   "fallbackType": "customtabs",
+  "launchHandlerClientMode": "focus-existing",
   "features": {},
   "alphaDependencies": {
     "enabled": false
