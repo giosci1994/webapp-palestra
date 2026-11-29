@@ -249,7 +249,8 @@ describe('crowd endpoints and workout reminder integration', () => {
     assert.ok(Date.parse(affluenza.ultimoAggiornamento) > VECCHIA.getTime());
     assert.equal(affluenza.graficoGiornata.find(d => d.ora === ora).livello, 85);
 
-    const migliori = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari`)).corpo.dati;
+    // The whole day: the cell is at the current hour, which can be outside the default 6-22 window
+    const migliori = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari?da=0&a=23`)).corpo.dati;
     assert.equal(migliori.fonte, 'misto');
     assert.equal(migliori.segnalazioni, 15);
     assert.ok(Date.parse(migliori.ultimoAggiornamento) > VECCHIA.getTime());
@@ -366,7 +367,8 @@ describe('crowd endpoints and workout reminder integration', () => {
     assert.ok(Date.parse(affluenza.ultimoAggiornamento) > VECCHIA.getTime());
     assert.equal(affluenza.ultimoAggiornamentoGoogle, VECCHIA.toISOString());
 
-    const migliori = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari`)).corpo.dati;
+    // The whole day: the cell is at the current hour, which can be outside the default 6-22 window
+    const migliori = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari?da=0&a=23`)).corpo.dati;
     assert.ok(Date.parse(migliori.ultimoAggiornamento) > VECCHIA.getTime());
     assert.equal(migliori.ultimoAggiornamentoGoogle, VECCHIA.toISOString());
   });
