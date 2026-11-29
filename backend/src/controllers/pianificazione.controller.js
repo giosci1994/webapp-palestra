@@ -10,9 +10,8 @@ import { creaNotifica } from '../services/notifiche.service.js';
 import { gruppiDellaScheda } from '../services/consiglio.service.js';
 import { FUSO_ORARIO, giornoLocale, orarioLocale } from '../utils/date.js';
 import { t } from '../i18n/index.js';
+import { celleInCache, liveInCache } from '../utils/cacheAffluenza.js';
 import {
-  celleNostre,
-  liveSegnalato,
   risolviLive,
   uniscifonti,
   riepilogoFonti
@@ -176,8 +175,8 @@ async function orarioConsigliato(utenteId, palestraId, adesso) {
       orderBy: { dataInizio: 'desc' },
       take: 10
     }),
-    celleNostre(palestraId, adesso),
-    liveSegnalato(palestraId, adesso)
+    celleInCache(palestraId, adesso),
+    liveInCache(palestraId, adesso)
   ]);
 
   const righe = uniscifonti(righeGoogle, celle.filter(c => c.giornoSettimana === giornoSettimana));

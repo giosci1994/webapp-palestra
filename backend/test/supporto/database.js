@@ -7,6 +7,7 @@
 // test/esegui.js starts the throwaway one.
 
 import prisma from '../../src/config/database.js';
+import { svuotaCacheAffluenza } from '../../src/utils/cacheAffluenza.js';
 
 const nome = new URL(process.env.DATABASE_URL || 'postgresql://localhost/').pathname.slice(1);
 if (!nome.endsWith('_test')) {
@@ -15,7 +16,7 @@ if (!nome.endsWith('_test')) {
 
 export { prisma };
 
-/** Empties every table and restarts the ids from 1 */
+/** Empties every table and restarts the ids from 1, and the in-memory crowd cache with them */
 export async function svuotaDatabase() {
   const tabelle = await prisma.$queryRaw`
     SELECT tablename FROM pg_tables
@@ -23,4 +24,5 @@ export async function svuotaDatabase() {
   await prisma.$executeRawUnsafe(
     `TRUNCATE ${tabelle.map(t => `"${t.tablename}"`).join(', ')} RESTART IDENTITY CASCADE`
   );
+  svuotaCacheAffluenza();
 }

@@ -9,7 +9,7 @@ import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useAllenamentoInCorso } from '../contesti/AllenamentoInCorsoContesto.jsx';
 import { api } from '../config/api.js';
 import { formattaData, formattaDataRelativa, aStringaData, lunediDi, titoloAllenamento } from '../utils/formattatori.js';
-import { datiFermi, datiRecenti, testoFonte, testoLiveFonte } from '../utils/affluenza.js';
+import { dataDatiFermi, datiFermi, datiRecenti, testoFonte, testoLiveFonte } from '../utils/affluenza.js';
 import { marcatoriCalendario, COLORI_CALENDARIO } from '../utils/marcatoriCalendario.js';
 import { motion, AnimatePresence, MotionConfig, useMotionValue } from 'framer-motion';
 import { 
@@ -514,13 +514,18 @@ export default function Dashboard() {
                       <div className="flex justify-center py-6" role="status" aria-busy="true">
                         <div className="w-6 h-6 border-2 border-[var(--bg-terziario)] border-t-[var(--accent)] rounded-full anima-ruota" />
                       </div>
-                    ) : affluenza?.graficoGiornata?.length > 0 ? (
+                    ) : affluenza?.graficoGiornata?.length > 0 || testoLiveFonte(affluenza, t) ? (
                       <>
-                        {/* Crowd level chart — "popular times" style */}
-                        {(() => {
+                        {/* Crowd level chart — "popular times" style. Only real hours come
+                            from the server: the users' live value, when the current hour has
+                            no row, is drawn from the live fields; with no rows at all only
+                            the live box below shows */}
+                        {affluenza.graficoGiornata?.length > 0 && (() => {
+                          const liveUtenti = affluenza.liveFonte === 'utenti' ? affluenza.liveLivello : null;
                           const ore = Array.from({ length: 24 }, (_, ora) => {
                             const dato = affluenza.graficoGiornata.find(d => d.ora === ora);
-                            return { ora, livello: dato?.live ?? dato?.livello ?? 0, isOra: ora === affluenza.oraCorrente };
+                            const isOra = ora === affluenza.oraCorrente;
+                            return { ora, livello: dato?.live ?? dato?.livello ?? (isOra ? liveUtenti : null) ?? 0, isOra };
                           });
                           const maxLivello = Math.max(1, ...ore.map(o => o.livello));
                           const livelloBarra = (liv) => liv <= 30 ? 'basso' : liv <= 60 ? 'medio' : 'alto';
@@ -595,15 +600,18 @@ export default function Dashboard() {
                         )}
                         {/* Source / update timestamp: user-reported cells show their
                             report count; Google-only keeps the update time or stale notice */}
-                        {testoFonte(affluenza, t) ? (
+                        {testoFonte(affluenza, t) && (
                           <p className="text-xs text-[var(--testo-terziario)] mt-3">
                             {testoFonte(affluenza, t)}
                           </p>
-                        ) : datiFermi(affluenza.ultimoAggiornamento) ? (
-                          <p className="text-xs text-[var(--testo-terziario)] mt-3">
-                            {t('dashboard.affluenza.datiFermi', { data: formattaData(affluenza.ultimoAggiornamento) })}
+                        )}
+                        {/* Stale notice: with user cells too it follows Google's own
+                            date, so recent reports do not hide a stopped scraper */}
+                        {dataDatiFermi(affluenza) ? (
+                          <p className={`text-xs text-[var(--testo-terziario)] ${testoFonte(affluenza, t) ? 'mt-1' : 'mt-3'}`}>
+                            {t('dashboard.affluenza.datiFermi', { data: formattaData(dataDatiFermi(affluenza)) })}
                           </p>
-                        ) : affluenza.aggiornatoIl && (
+                        ) : !testoFonte(affluenza, t) && affluenza.aggiornatoIl && (
                           <p className="text-xs text-[var(--testo-terziario)] mt-3 text-right tabular-nums">
                             {datiRecenti(affluenza.aggiornatoIl)
                               ? t('dashboard.affluenza.aggiornato', { ora: new Date(affluenza.aggiornatoIl).toLocaleTimeString(localeCorrente(), { hour: '2-digit', minute: '2-digit' }) })
