@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { datiFermi, datiRecenti, chiaveAdessoMeno, testoFonte, testoLiveFonte } from './affluenza.js';
+import { datiFermi, dataDatiFermi, datiRecenti, chiaveAdessoMeno, testoFonte, testoLiveFonte } from './affluenza.js';
 import { scegli } from '../i18n/index.js';
 
 const ADESSO = Date.parse('2026-11-11T17:00:00Z');
@@ -19,6 +19,36 @@ describe('datiFermi', () => {
   it('without a date there is nothing to say', () => {
     expect(datiFermi(null, ADESSO)).toBe(false);
     expect(datiFermi(undefined, ADESSO)).toBe(false);
+  });
+});
+
+describe('dataDatiFermi', () => {
+  const VECCHIA = '2026-10-12T18:30:19Z';
+  const RECENTE = '2026-11-11T16:30:00Z';
+
+  it('Google only: the same rule as before, on ultimoAggiornamento', () => {
+    expect(dataDatiFermi({ fonte: 'google', segnalazioni: 0, ultimoAggiornamento: VECCHIA, ultimoAggiornamentoGoogle: VECCHIA }, ADESSO)).toBe(VECCHIA);
+    expect(dataDatiFermi({ fonte: 'google', segnalazioni: 0, ultimoAggiornamento: RECENTE, ultimoAggiornamentoGoogle: RECENTE }, ADESSO)).toBeNull();
+    // An older server without the new field
+    expect(dataDatiFermi({ fonte: 'google', segnalazioni: 0, ultimoAggiornamento: VECCHIA }, ADESSO)).toBe(VECCHIA);
+  });
+
+  it('with user cells, recent reports do not hide a stopped Google scraper', () => {
+    for (const fonte of ['utenti', 'misto']) {
+      expect(dataDatiFermi({ fonte, segnalazioni: 15, ultimoAggiornamento: RECENTE, ultimoAggiornamentoGoogle: VECCHIA }, ADESSO)).toBe(VECCHIA);
+      expect(dataDatiFermi({ fonte, segnalazioni: 15, ultimoAggiornamento: RECENTE, ultimoAggiornamentoGoogle: RECENTE }, ADESSO)).toBeNull();
+    }
+  });
+
+  it('with user cells and no Google date (no Google data, or an older server) there is no line', () => {
+    expect(dataDatiFermi({ fonte: 'utenti', segnalazioni: 16, ultimoAggiornamento: VECCHIA, ultimoAggiornamentoGoogle: null }, ADESSO)).toBeNull();
+    expect(dataDatiFermi({ fonte: 'misto', segnalazioni: 15, ultimoAggiornamento: VECCHIA }, ADESSO)).toBeNull();
+  });
+
+  it('nothing to say without data', () => {
+    expect(dataDatiFermi(null, ADESSO)).toBeNull();
+    expect(dataDatiFermi(undefined, ADESSO)).toBeNull();
+    expect(dataDatiFermi({}, ADESSO)).toBeNull();
   });
 });
 

@@ -11,7 +11,7 @@ import Testo from '../../i18n/Testo.jsx';
 import { localeCorrente } from '../../i18n/index.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import { formattaData, lunediDi } from '../../utils/formattatori.js';
-import { datiFermi, testoFonte } from '../../utils/affluenza.js';
+import { dataDatiFermi, testoFonte } from '../../utils/affluenza.js';
 
 /** Name of a weekday in the current language, with Monday = 0 */
 function nomeGiorno(indice) {
@@ -101,11 +101,13 @@ export default function MiglioriOrari({ palestraId }) {
         <p className="text-[10px] text-[var(--testo-terziario)] mt-3">
           {t('miglioriOrari.rilevazioni', { count: dati.rilevazioni, da: dati.fascia.da, a: dati.fascia.a })}
         </p>
-        {fonteTesto ? (
+        {fonteTesto && (
           <p className="text-[10px] text-[var(--testo-terziario)] mt-1">{fonteTesto}</p>
-        ) : datiFermi(dati.ultimoAggiornamento) && (
+        )}
+        {/* With user cells too it follows Google's own date (utils/affluenza.js) */}
+        {dataDatiFermi(dati) && (
           <p className="text-[10px] text-[var(--testo-terziario)] mt-1">
-            {t('miglioriOrari.datiFermi', { data: formattaData(dati.ultimoAggiornamento) })}
+            {t('miglioriOrari.datiFermi', { data: formattaData(dataDatiFermi(dati)) })}
           </p>
         )}
       </div>

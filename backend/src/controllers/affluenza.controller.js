@@ -8,6 +8,7 @@ import { ErroreNonTrovato, ErroreValidazione, ErroreNonAutorizzato, ErroreConfli
 import { FUSO_ORARIO, orarioLocale } from '../utils/date.js';
 import { t } from '../i18n/index.js';
 import { ORE_MASSIME_SESSIONE, MINUTI_TRA_SEGNALAZIONI } from '../utils/affluenzaSegnalata.js';
+import { invalidaAffluenza } from '../utils/cacheAffluenza.js';
 
 const giaSegnalata = () => new ErroreConflitto(t('affluenzaController.giaSegnalata'), { codice: 'GIA_SEGNALATA' });
 
@@ -53,6 +54,8 @@ export async function segnalaAffluenza(req, res, next) {
       if (errore.code === 'P2002') throw giaSegnalata();
       throw errore;
     }
+    // The gym's cached aggregates are dropped: the reporter sees the effect at once
+    invalidaAffluenza(palestraId);
 
     res.status(201).json({ successo: true, dati: { affluenzaSegnalata: true } });
   } catch (errore) { next(errore); }
