@@ -22,6 +22,7 @@
     "disattivate": "This device no longer receives notifications.",
     "provaInviata": "Test notification sent: it should arrive in a moment.",
     "provaNessunDispositivo": "No device reached: try turning notifications off and on again.",
+    "iscrizioneRifiutata": "Your phone rejected the notification subscription. Check that notifications for the GymMaster app (or for your browser) are on in Android's settings, then turn them back on here.",
     "erroreGenerico": "Operation failed"
   }
 }

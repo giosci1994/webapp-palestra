@@ -5,7 +5,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '../config/api.js';
 import { traduci } from '../i18n/index.js';
-import { chiaveInByte, supportoPush, iscrizioneAttuale, disiscriviDispositivo, entro } from '../utils/push.js';
+import { chiaveInByte, supportoPush, iscrizioneAttuale, disiscriviDispositivo, provaDispositivo, entro } from '../utils/push.js';
 
 const permessoAttuale = () => (typeof Notification === 'undefined' ? 'default' : Notification.permission);
 
@@ -64,8 +64,17 @@ export function usePushNotifiche() {
     setStato(s => ({ ...s, iscritto: false }));
   }, []);
 
-  /** A test notification to all the user's devices: how many it reaches */
-  const prova = useCallback(() => api.post('/notifiche/push/prova').then(r => r.dati?.raggiunti ?? 0), []);
+  /**
+   * A test notification to all the user's devices: how many it reaches, and
+   * whether this device's subscription was rejected. If it was, this device
+   * is no longer subscribed: the "Turn on" button comes back right away.
+   */
+  const prova = useCallback(async () => {
+    const attuale = await iscrizioneAttuale(1000);
+    const esito = await provaDispositivo(api, attuale?.iscrizione ?? null);
+    if (esito.rifiutata) setStato(s => ({ ...s, iscritto: false }));
+    return esito;
+  }, []);
 
   return {
     ...stato,

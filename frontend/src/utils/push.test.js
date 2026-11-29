@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chiaveInByte, supportoPush, entro, chiudiNotificheRecupero } from './push.js';
+import { chiaveInByte, supportoPush, entro, chiudiNotificheRecupero, provaDispositivo } from './push.js';
 
 describe('chiaveInByte', () => {
   it('decodifica il base64url senza padding delle chiavi VAPID', () => {
@@ -64,5 +64,40 @@ describe('chiudiNotificheRecupero', () => {
     await expect(chiudiNotificheRecupero({ navigator: {} })).resolves.toBeUndefined();
     await expect(chiudiNotificheRecupero(ambiente(undefined))).resolves.toBeUndefined();
     await expect(chiudiNotificheRecupero(ambiente({ getNotifications: async () => { throw new Error('no'); } }))).resolves.toBeUndefined();
+  });
+});
+
+describe('provaDispositivo', () => {
+  const finte = (dati) => {
+    const chiamate = [];
+    const api = { post: async (percorso, corpo) => { chiamate.push([percorso, corpo]); return { successo: true, dati }; } };
+    const iscrizione = { endpoint: 'https://fcm.googleapis.com/fcm/send/questo', tolte: 0, unsubscribe: async () => { iscrizione.tolte++; return true; } };
+    return { api, iscrizione, chiamate };
+  };
+
+  it('sends this device\'s endpoint and, if it reaches it, keeps the subscription', async () => {
+    const { api, iscrizione, chiamate } = finte({ raggiunti: 2, revocate: 0, revocataQuesta: false });
+    expect(await provaDispositivo(api, iscrizione)).toEqual({ raggiunti: 2, rifiutata: false });
+    expect(chiamate).toEqual([['/notifiche/push/prova', { endpoint: iscrizione.endpoint }]]);
+    expect(iscrizione.tolte).toBe(0);
+  });
+
+  it('a subscription rejected by the phone is removed from the browser too', async () => {
+    const { api, iscrizione } = finte({ raggiunti: 0, revocate: 1, revocataQuesta: true });
+    expect(await provaDispositivo(api, iscrizione)).toEqual({ raggiunti: 0, rifiutata: true });
+    expect(iscrizione.tolte).toBe(1);
+  });
+
+  it('another device\'s rejected subscription is not this one\'s; an older server answers only raggiunti', async () => {
+    const { api, iscrizione } = finte({ raggiunti: 1, revocate: 1, revocataQuesta: false });
+    expect(await provaDispositivo(api, iscrizione)).toEqual({ raggiunti: 1, rifiutata: false });
+    expect(await provaDispositivo(finte({ raggiunti: 0 }).api, iscrizione)).toEqual({ raggiunti: 0, rifiutata: false });
+    expect(iscrizione.tolte).toBe(0);
+  });
+
+  it('without a subscription in the browser it sends no endpoint', async () => {
+    const { api, chiamate } = finte({ raggiunti: 0, revocate: 0, revocataQuesta: false });
+    expect(await provaDispositivo(api, null)).toEqual({ raggiunti: 0, rifiutata: false });
+    expect(chiamate[0][1]).toBeUndefined();
   });
 });

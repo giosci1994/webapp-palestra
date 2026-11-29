@@ -113,10 +113,17 @@ export async function disiscriviPush(req, res, next) {
   } catch (errore) { next(errore); }
 }
 
-/** POST /api/v1/notifiche/push/prova — A test notification to all of the user's devices */
+/**
+ * POST /api/v1/notifiche/push/prova — A test notification to all of the user's
+ * devices (body: { endpoint? }, the subscription of the device asking).
+ * revocate: how many subscriptions the push services rejected, now deleted;
+ * revocataQuesta: whether one of them is the asking device's, which must
+ * subscribe again.
+ */
 export async function provaPush(req, res, next) {
   try {
-    const raggiunti = await pushService.inviaPush(req.utente.id, {
+    const endpoint = req.body?.endpoint != null ? leggiEndpoint(req.body.endpoint) : null;
+    const { raggiunti, revocate } = await pushService.inviaPushConEsito(req.utente.id, {
       // Translation keys: push.service translates them in the language of the device's owner
       titolo: 'notificheController.provaTitolo',
       messaggio: 'notificheController.provaMessaggio',
@@ -125,7 +132,7 @@ export async function provaPush(req, res, next) {
       // The test is sent from the profile, with the app open: it must show anyway
       sempre: true
     });
-    res.json({ successo: true, dati: { raggiunti } });
+    res.json({ successo: true, dati: { raggiunti, revocate: revocate.length, revocataQuesta: endpoint != null && revocate.includes(endpoint) } });
   } catch (errore) { next(errore); }
 }
 

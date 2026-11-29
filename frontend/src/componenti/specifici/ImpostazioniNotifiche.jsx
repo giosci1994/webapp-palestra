@@ -37,7 +37,12 @@ export default function ImpostazioniNotifiche() {
 
   const attiva = () => esegui(push.attiva, ok => ok ? t('impostazioniNotifiche.esito.attivate') : '');
   const disattiva = () => esegui(push.disattiva, () => t('impostazioniNotifiche.esito.disattivate'));
-  const prova = () => esegui(push.prova, n => n
+  const prova = () => esegui(async () => {
+    const esito = await push.prova();
+    // The phone rejected this device's subscription: an error, with what to check
+    if (esito.rifiutata) throw new Error(t('impostazioniNotifiche.esito.iscrizioneRifiutata'));
+    return esito.raggiunti;
+  }, n => n
     ? t('impostazioniNotifiche.esito.provaInviata')
     : t('impostazioniNotifiche.esito.provaNessunDispositivo'));
 
