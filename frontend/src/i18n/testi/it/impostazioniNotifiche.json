@@ -22,6 +22,7 @@
     "disattivate": "Questo dispositivo non riceve più notifiche.",
     "provaInviata": "Notifica di prova inviata: dovrebbe arrivare fra un attimo.",
     "provaNessunDispositivo": "Nessun dispositivo raggiunto: prova a disattivare e riattivare.",
+    "iscrizioneRifiutata": "Il telefono ha rifiutato l'iscrizione alle notifiche. Controlla che le notifiche dell'app GymMaster (o del browser) siano attive nelle impostazioni di Android, poi riattivale qui.",
     "erroreGenerico": "Operazione non riuscita"
   }
 }

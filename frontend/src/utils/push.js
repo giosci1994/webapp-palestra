@@ -48,6 +48,24 @@ export async function disiscriviDispositivo(api) {
   await iscrizione.unsubscribe().catch(() => {});
 }
 
+/**
+ * Sends the test notification and says whether the push service rejected this
+ * device's subscription (404/410: notifications turned off for the app or the
+ * browser in Android's settings). The server has already deleted it; here it
+ * is removed from the browser too, so that turning notifications back on
+ * creates a new one instead of re-sending the rejected one.
+ * @param {object} api
+ * @param {PushSubscription | null} iscrizione this browser's subscription
+ * @returns {Promise<{ raggiunti: number, rifiutata: boolean }>}
+ */
+export async function provaDispositivo(api, iscrizione) {
+  const risposta = await api.post('/notifiche/push/prova', iscrizione ? { endpoint: iscrizione.endpoint } : undefined);
+  const raggiunti = risposta?.dati?.raggiunti ?? 0;
+  const rifiutata = risposta?.dati?.revocataQuesta === true;
+  if (rifiutata) await iscrizione?.unsubscribe().catch(() => {});
+  return { raggiunti, rifiutata };
+}
+
 /** The promise, or an error with `messaggio` if it does not settle within `ms` */
 export function entro(promessa, ms, messaggio) {
   let timer;

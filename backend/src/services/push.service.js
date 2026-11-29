@@ -83,11 +83,22 @@ export function contaIscrizioni(utenteId) {
  *   durataSecondi: past this, if the phone was unreachable, it must no longer be delivered
  * @returns {Promise<number>} the devices reached
  */
-export async function inviaPush(utenteId, { titolo, messaggio = '', percorso = '/', tag, urgente = false, durataSecondi = 24 * 3600, sempre = false, variabili = {} }) {
-  if (!configura()) return 0;
+export async function inviaPush(utenteId, notifica) {
+  return (await inviaPushConEsito(utenteId, notifica)).raggiunti;
+}
+
+/**
+ * Like inviaPush, but it also says which subscriptions the push services
+ * rejected (404/410) and were therefore deleted: the test notification uses it
+ * to tell the device that its subscription is no longer valid.
+ * @returns {Promise<{ raggiunti: number, revocate: string[] }>} the devices reached and the endpoints deleted
+ */
+export async function inviaPushConEsito(utenteId, { titolo, messaggio = '', percorso = '/', tag, urgente = false, durataSecondi = 24 * 3600, sempre = false, variabili = {} }) {
+  const revocate = [];
+  if (!configura()) return { raggiunti: 0, revocate };
   try {
     const iscrizioni = await prisma.iscrizionePush.findMany({ where: { utenteId } });
-    if (iscrizioni.length === 0) return 0;
+    if (iscrizioni.length === 0) return { raggiunti: 0, revocate };
     // Title and message may be translation keys: in the recipient's language
     const lingua = await linguaDiUtenteId(utenteId);
     titolo = traduciPer(lingua, titolo, variabili);
@@ -107,16 +118,17 @@ export async function inviaPush(utenteId, { titolo, messaggio = '', percorso = '
         // permission removed). It will not become valid again: delete it.
         if ([404, 410].includes(errore.statusCode)) {
           await prisma.iscrizionePush.deleteMany({ where: { id: iscrizione.id } });
+          revocate.push(iscrizione.endpoint);
           logger.info({ utenteId, stato: errore.statusCode, dispositivo: iscrizione.dispositivo }, 'Iscrizione push revocata dal browser: cancellata');
         } else {
           logger.warn({ utenteId, stato: errore.statusCode, errore: errore.message }, 'Push non consegnata');
         }
       }
     }));
-    return raggiunti;
+    return { raggiunti, revocate };
   } catch (errore) {
     logger.error({ utenteId, errore: errore.message }, 'Invio push fallito');
-    return 0;
+    return { raggiunti: 0, revocate };
   }
 }
 

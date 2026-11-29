@@ -89,6 +89,34 @@ describe('push con le chiavi VAPID', () => {
     assert.equal(await prisma.iscrizionePush.count(), 0);
   });
 
+  it('the test says when the asking device\'s subscription was rejected (410) and deleted', async () => {
+    await chiama('POST', '/iscrizione', iscrizione(1));
+    await chiama('POST', '/iscrizione', iscrizione(2));
+    invii.mock.mockImplementation(async ({ endpoint }) => {
+      if (endpoint === iscrizione(1).endpoint) throw Object.assign(new Error('Gone'), { statusCode: 410 });
+      return { statusCode: 201 };
+    });
+    const risposta = await chiama('POST', '/prova', { endpoint: iscrizione(1).endpoint });
+    assert.deepEqual(risposta.corpo.dati, { raggiunti: 1, revocate: 1, revocataQuesta: true });
+    assert.deepEqual((await prisma.iscrizionePush.findMany()).map(i => i.endpoint), [iscrizione(2).endpoint]);
+  });
+
+  it('another device\'s rejected subscription, or no endpoint sent, is not this device\'s', async () => {
+    await chiama('POST', '/iscrizione', iscrizione(1));
+    await chiama('POST', '/iscrizione', iscrizione(2));
+    invii.mock.mockImplementation(async ({ endpoint }) => {
+      if (endpoint === iscrizione(2).endpoint) throw Object.assign(new Error('Not found'), { statusCode: 404 });
+      return { statusCode: 201 };
+    });
+    assert.deepEqual((await chiama('POST', '/prova', { endpoint: iscrizione(1).endpoint })).corpo.dati, { raggiunti: 1, revocate: 1, revocataQuesta: false });
+    invii.mock.mockImplementation(async () => { throw Object.assign(new Error('Gone'), { statusCode: 410 }); });
+    assert.deepEqual((await chiama('POST', '/prova')).corpo.dati, { raggiunti: 0, revocate: 1, revocataQuesta: false });
+  });
+
+  it('the test with an invalid endpoint: 400', async () => {
+    assert.equal((await chiama('POST', '/prova', { endpoint: 'http://non-sicuro.example/x' })).stato, 400);
+  });
+
   it('le notifiche dell\'app arrivano anche come push', async () => {
     await chiama('POST', '/iscrizione', iscrizione());
     await creaNotifica(null, utente.id, { tipo: 'SISTEMA', titolo: 'Allenamento chiuso', messaggio: 'Prova', percorso: '/storico' });
