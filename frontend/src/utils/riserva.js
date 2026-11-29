@@ -103,12 +103,29 @@ export function serieRimanenti(voce, serieCompletate = []) {
 }
 
 /**
+ * Key of an exercise done in a slot, for the skipped sets kept by the
+ * workout screen (`saltatePerEsercizio`): the slot's original id and the
+ * exercise actually done, so the same exercise in two slots (planned in one,
+ * backup in another) keeps two counts.
+ */
+export const chiaveSlot = (origId, esercizioId) => `${origId}:${esercizioId}`;
+
+/** `chiaveSlot` of the exercise shown in a workout entry */
+export const chiaveSlotDi = voce => chiaveSlot(idOriginaleDi(voce), voce?.esercizioId);
+
+/** `chiaveSlot` of a logged set */
+export const chiaveSlotDiSerie = serie => chiaveSlot(serie.esercizioPrevistoId ?? serie.esercizioId, serie.esercizioId);
+
+/**
  * Set number (`serieNumero`) to send to the server for the currently active
  * exercise in `voce`:
  * - for an untouched planned exercise without backup history in the slot, it
  *   keeps `serieCorrente` (which already accounts for non-grouped skips);
  * - once swapped (or once backup sets exist in the slot), each exercise
- *   numbers its own sets from 1 so the server logs backup set 1, 2… cleanly.
+ *   numbers its own sets in this slot from 1, so the server logs backup set
+ *   1, 2… cleanly even when the same exercise is also planned in another slot.
+ * `saltatePerEsercizio` is keyed by `chiaveSlot`; a plain exercise id key
+ * (progress saved by an older version) is still read.
  */
 export function prossimoNumeroSerie(voce, serieCompletate = [], serieCorrente = 1, saltatePerEsercizio = {}) {
   if (!voce?.esercizioId) return serieCorrente;
@@ -116,8 +133,10 @@ export function prossimoNumeroSerie(voce, serieCompletate = [], serieCorrente = 
   const haRiservaNelSlot = Boolean(voce.esercizioOriginale) ||
     serieCompletate.some(s => s.esercizioPrevistoId === origId);
   if (!haRiservaNelSlot) return serieCorrente;
-  const fatteSuQuesto = serieCompletate.filter(s => s.esercizioId === voce.esercizioId && diLavoro(s)).length;
-  const saltateSuQuesto = saltatePerEsercizio[voce.esercizioId] ?? 0;
+  const fatteSuQuesto = serieCompletate.filter(
+    s => s.esercizioId === voce.esercizioId && diLavoro(s) && appartieneASlot(s, voce)
+  ).length;
+  const saltateSuQuesto = saltatePerEsercizio[chiaveSlotDi(voce)] ?? saltatePerEsercizio[voce.esercizioId] ?? 0;
   return fatteSuQuesto + saltateSuQuesto + 1;
 }
 

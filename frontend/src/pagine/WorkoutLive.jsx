@@ -16,7 +16,7 @@ import { entro, chiudiNotificheRecupero } from '../utils/push.js';
 import { indicizzaEsercizi, cerca, preferitiPrima } from '../utils/ricerca.js';
 import { usePreferiti } from '../hooks/usePreferiti.js';
 import { useAPezzi } from '../hooks/useAPezzi.js';
-import { statoDaSessione, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA } from '../utils/ripresa.js';
+import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA } from '../utils/ripresa.js';
 import { propostaCarico, incrementoPer } from '../utils/progressione.js';
 import { diLavoro, contaDiLavoro, volumeDi, ordinaSerie, rampaRiscaldamento, pesoDrop } from '../utils/tipiSerie.js';
 import { usePushNotifiche } from '../hooks/usePushNotifiche.js';
@@ -42,6 +42,8 @@ import {
   appartieneASlot,
   serieFatteNelSlot,
   prossimoNumeroSerie,
+  chiaveSlotDi,
+  chiaveSlotDiSerie,
   statoRiservaCarico,
   esercizioOriginaleDi,
   alternativeDellaScheda
@@ -300,9 +302,22 @@ export default function WorkoutLive() {
     const stato = statoDaSessione(dati);
     const saltateMap = {};
     for (const s of dati.logSerie ?? []) {
-      if (diLavoro(s) && !s.completato) saltateMap[s.esercizioId] = (saltateMap[s.esercizioId] ?? 0) + 1;
+      if (diLavoro(s) && !s.completato) {
+        const chiave = chiaveSlotDiSerie(s);
+        saltateMap[chiave] = (saltateMap[chiave] ?? 0) + 1;
+      }
     }
     setEserciziLive(stato.eserciziLive);
+    // An extra done only as a backup comes back with just its names: its
+    // muscle group and equipment are looked up by name in the catalog
+    const mancanti = eserciziIncompleti(stato.eserciziLive);
+    if (mancanti.length > 0) {
+      Promise.all(mancanti.map(es =>
+        api.get(`/esercizi?ricerca=${encodeURIComponent(es.nome)}`)
+          .then(r => (r.dati || []).find(x => x.id === es.id) ?? null)
+          .catch(() => null)
+      )).then(trovati => setEserciziLive(prima => completaEsercizi(prima, trovati)));
+    }
     setSerieCompletate(stato.serieCompletate);
     setEsercizioIdx(stato.esercizioIdx);
     setSerieCorrente(stato.serieCorrente);
@@ -687,9 +702,10 @@ export default function WorkoutLive() {
       completato: false,
       motivoSaltoEsercizio: 'Saltata'
     });
+    const chiaveSaltate = chiaveSlotDi(esercizioAttuale);
     const nuoveSaltatePerEsercizio = {
       ...saltatePerEsercizio,
-      [esercizioAttuale.esercizioId]: (saltatePerEsercizio[esercizioAttuale.esercizioId] ?? 0) + 1
+      [chiaveSaltate]: (saltatePerEsercizio[chiaveSaltate] ?? 0) + 1
     };
     setSaltatePerEsercizio(nuoveSaltatePerEsercizio);
     const inGruppo = Boolean(gruppi[esercizioIdx]);

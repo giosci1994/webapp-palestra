@@ -249,7 +249,7 @@ export default function DashboardPT() {
             <SelettoreRiserve
               esercizioId={es.esercizioId}
               esercizioNome={es.nome}
-              alternative={es.alternative || []}
+              alternative={es.alternative}
               catalogo={catalogoEsercizi}
               indiceCatalogo={indiceEsercizi}
               onCambia={alt => aggiornaEsercizioPT(idx, 'alternative', alt)}

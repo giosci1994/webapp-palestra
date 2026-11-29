@@ -49,9 +49,12 @@ export function statoDaSessione(sessione) {
   for (const s of serie) {
     const origId = s.esercizioPrevistoId ?? s.esercizioId;
     if (nellaScheda.has(origId) || extra.some(e => e.esercizioId === origId)) continue;
+    // A backup set carries only the id and names of the exercise it replaced:
+    // a set of that exercise itself also has its muscle group and equipment
+    const propria = serie.find(x => x.esercizioId === origId && x.esercizio);
     extra.push({
       esercizioId: origId,
-      esercizio: s.esercizioPrevisto ?? s.esercizio,
+      esercizio: propria?.esercizio ?? s.esercizioPrevisto ?? s.esercizio,
       ...ESERCIZIO_EXTRA
     });
   }
@@ -93,4 +96,45 @@ export function statoDaSessione(sessione) {
     serieCorrente: attuale ? registrate(attuale) + 1 : 1,
     tempoInizio: new Date(sessione.dataInizio).getTime()
   };
+}
+
+/** Whether an exercise object lacks the data the workout screen shows (muscle group) */
+const incompleto = esercizio => Boolean(esercizio?.id) && esercizio.gruppoMuscoloPrimario == null;
+
+/**
+ * The exercises of the workout (shown or replaced by a backup) that came back
+ * from the server with only their id and names: an extra done only as a
+ * backup, whose own data the sets do not carry.
+ * @returns {{ id: number, nome: string }[]} one per exercise
+ */
+export function eserciziIncompleti(eserciziLive = []) {
+  const perId = new Map();
+  for (const e of eserciziLive) {
+    for (const es of [e.esercizio, e.esercizioOriginale?.esercizio]) {
+      if (incompleto(es) && !perId.has(es.id)) perId.set(es.id, { id: es.id, nome: es.nome });
+    }
+  }
+  return [...perId.values()];
+}
+
+/**
+ * The workout's exercises with the incomplete ones replaced by the full
+ * objects found (catalog entries); everything else stays as it is.
+ * @param {object[]} eserciziLive
+ * @param {object[]} trovati - full exercise objects, null entries ignored
+ */
+export function completaEsercizi(eserciziLive = [], trovati = []) {
+  const perId = new Map(trovati.filter(Boolean).map(es => [es.id, es]));
+  if (perId.size === 0) return eserciziLive;
+  const pieno = es => (incompleto(es) && perId.has(es.id) ? perId.get(es.id) : es);
+  return eserciziLive.map(e => {
+    const esercizio = pieno(e.esercizio);
+    const originale = e.esercizioOriginale && pieno(e.esercizioOriginale.esercizio);
+    if (esercizio === e.esercizio && originale === e.esercizioOriginale?.esercizio) return e;
+    return {
+      ...e,
+      esercizio,
+      ...(e.esercizioOriginale && { esercizioOriginale: { ...e.esercizioOriginale, esercizio: originale } })
+    };
+  });
 }

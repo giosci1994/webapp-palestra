@@ -12,6 +12,10 @@ import { cerca, indicizzaEsercizi } from '../../utils/ricerca.js';
 import { nomeAttrezzatura, nomeEsercizio, nomeGruppo, formattaNumero } from '../../utils/formattatori.js';
 import { MAX_ALTERNATIVE, unisciProposteECatalogo } from '../../utils/riserva.js';
 
+// Stable empty values: a new [] on every render would recompute the memos below
+const NESSUNO = Object.freeze([]);
+const NESSUN_RISULTATO = Object.freeze({ proposte: NESSUNO, resto: NESSUNO, tutti: NESSUNO });
+
 /**
  * Per-exercise backup selector inside plan editors (`CreaScheda` and `DashboardPT`).
  * Loads similar proposals from `GET /esercizi/:id/alternative` on expand and puts
@@ -20,13 +24,14 @@ import { MAX_ALTERNATIVE, unisciProposteECatalogo } from '../../utils/riserva.js
 export default function SelettoreRiserve({
   esercizioId,
   esercizioNome,
-  alternative = [],
-  catalogo = [],
+  alternative: alternativeRicevute,
+  catalogo = NESSUNO,
   indiceCatalogo = null,
   preferiti,
   onCambia
 }) {
   const { t } = useLingua();
+  const alternative = alternativeRicevute ?? NESSUNO;
   const [aperto, setAperto] = useState(false);
   const [ricerca, setRicerca] = useState('');
   const [proposteStato, setProposteStato] = useState({ perId: null, dati: [] });
@@ -74,11 +79,14 @@ export default function SelettoreRiserve({
 
   const indiceProposte = useMemo(() => indicizzaEsercizi(proposte), [proposte]);
 
+  // The catalog has more than 3000 exercises and a plan shows one selector per
+  // exercise: the search runs only while this one is open
   const risultati = useMemo(() => {
+    if (!aperto) return NESSUN_RISULTATO;
     const filtratiCatalogo = cerca(indiceLocale, ricerca);
     const proposteFiltrate = ricerca.trim() ? cerca(indiceProposte, ricerca) : proposte;
     return unisciProposteECatalogo(filtratiCatalogo, proposteFiltrate, { escludiIds, preferiti });
-  }, [indiceLocale, indiceProposte, proposte, ricerca, escludiIds, preferiti]);
+  }, [aperto, indiceLocale, indiceProposte, proposte, ricerca, escludiIds, preferiti]);
 
   const { visibili: restoVisibile, restanti, mostraAltri } = useAPezzi(risultati.resto, 25);
   const proposteIds = useMemo(() => new Set(risultati.proposte.map(p => p.id)), [risultati.proposte]);

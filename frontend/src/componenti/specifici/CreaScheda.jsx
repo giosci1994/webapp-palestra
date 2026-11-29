@@ -183,7 +183,7 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
             <SelettoreRiserve
               esercizioId={es.esercizioId}
               esercizioNome={es.nome}
-              alternative={es.alternative || []}
+              alternative={es.alternative}
               catalogo={eserciziCatalogo}
               indiceCatalogo={indiceRicerca}
               preferiti={preferiti}
