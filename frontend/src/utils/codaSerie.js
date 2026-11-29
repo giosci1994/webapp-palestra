@@ -84,8 +84,8 @@ export function ascoltaCoda(avvisa) {
  * Queues an entry and returns it with its key and time.
  * @param {number} utenteId
  * @param {{ tipo: 'serie'|'eliminaSerie'|'completa', sessione: { id: number, schedaId: number, dataInizio: string }, dati: object }} voce
- *   serie: the fields of POST /sessioni/:id/serie; eliminaSerie: { idClient } of
- *   the set to delete; completa: { noteFinali, fine }
+ *   serie: the fields of POST /sessioni/:id/serie (including optional `esercizioPrevistoId`);
+ *   eliminaSerie: { idClient } of the set to delete; completa: { noteFinali, fine }
  */
 export function accoda(utenteId, voce, archivio = globalThis.localStorage, adesso = new Date()) {
   const completa = { id: nuovoId(), il: adesso.toISOString(), ...voce };

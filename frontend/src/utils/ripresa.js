@@ -10,6 +10,7 @@
 
 import { diLavoro } from './tipiSerie.js';
 import { normalizzaGruppi, membroDiTurno } from './superset.js';
+import { appartieneASlot, scambiaConRiserva } from './riserva.js';
 
 /** Values for an exercise added during the workout (WorkoutLive uses them too) */
 export const ESERCIZIO_EXTRA = { serieTarget: 3, repTarget: 10, recuperoSecondi: 90 };
@@ -42,31 +43,44 @@ export function statoDaSessione(sessione) {
   const eserciziScheda = sessione.scheda?.esercizi ?? [];
   const serie = [...(sessione.logSerie ?? [])].sort((a, b) => a.id - b.id);
 
-  // The exercises added during the workout: they have sets but are not in the plan
+  // The exercises added during the workout: they have sets (or replaced an extra) and are not in the plan
   const nellaScheda = new Set(eserciziScheda.map(e => e.esercizioId));
   const extra = [];
   for (const s of serie) {
-    if (nellaScheda.has(s.esercizioId) || extra.some(e => e.esercizioId === s.esercizioId)) continue;
-    extra.push({ esercizioId: s.esercizioId, esercizio: s.esercizio, ...ESERCIZIO_EXTRA });
+    const origId = s.esercizioPrevistoId ?? s.esercizioId;
+    if (nellaScheda.has(origId) || extra.some(e => e.esercizioId === origId)) continue;
+    extra.push({
+      esercizioId: origId,
+      esercizio: s.esercizioPrevisto ?? s.esercizio,
+      ...ESERCIZIO_EXTRA
+    });
   }
-  // Skipped sets count as done, as during the workout; warm-up and drop sets do not
-  const registrate = esercizioId => serie.filter(s => s.esercizioId === esercizioId && diLavoro(s)).length;
-  // More sets than the plan: some were added during the workout, and today's
-  // sets are those, not the plan's
-  const tutti = [...eserciziScheda, ...extra];
+  // Backup sets count towards the planned exercise slot they replaced; skipped
+  // sets count as done, warm-up and drop sets do not
+  const tutti = [...eserciziScheda, ...extra].map(e => {
+    const delSlot = serie.filter(s => appartieneASlot(s, e));
+    const ultima = delSlot[delSlot.length - 1];
+    if (ultima?.esercizioPrevistoId != null && ultima.esercizioId !== e.esercizioId && ultima.esercizio) {
+      return scambiaConRiserva(e, ultima.esercizio);
+    }
+    return e;
+  });
+  const registrate = e => serie.filter(s => diLavoro(s) && appartieneASlot(s, e)).length;
   // In a superset or circuit the skipped sets are kept on the member
   // (saltate): the turns go by sets done or skipped, and only the done ones
   // are among the completed sets
   const inGruppo = normalizzaGruppi(tutti).map(e => e.gruppo != null);
-  const saltate = esercizioId => serie.filter(s => s.esercizioId === esercizioId && diLavoro(s) && !s.completato).length;
+  const saltate = e => serie.filter(s => diLavoro(s) && !s.completato && appartieneASlot(s, e)).length;
   const eserciziLive = tutti.map((e, i) => {
-    const conOggi = registrate(e.esercizioId) > (e.serieTarget ?? 0) ? { ...e, serieOggi: registrate(e.esercizioId) } : e;
-    return inGruppo[i] && saltate(e.esercizioId) > 0 ? { ...conOggi, saltate: saltate(e.esercizioId) } : conOggi;
+    const fatteSlot = registrate(e);
+    const conOggi = fatteSlot > (e.serieTarget ?? 0) ? { ...e, serieOggi: fatteSlot } : e;
+    const nSaltate = saltate(e);
+    return inGruppo[i] && nSaltate > 0 ? { ...conOggi, saltate: nSaltate } : conOggi;
   });
 
   // Start again from the first exercise with sets still to do; in a group,
   // from the member whose turn it is (half a round done: the next member)
-  const fatte = eserciziLive.map(e => registrate(e.esercizioId));
+  const fatte = eserciziLive.map(e => registrate(e));
   let esercizioIdx = eserciziLive.findIndex((e, i) => fatte[i] < (serieDiOggi(e) ?? 1));
   if (esercizioIdx === -1) esercizioIdx = Math.max(0, eserciziLive.length - 1);
   else esercizioIdx = membroDiTurno(eserciziLive, fatte, esercizioIdx);
@@ -76,7 +90,7 @@ export function statoDaSessione(sessione) {
     eserciziLive,
     serieCompletate: serie.filter(s => s.completato),
     esercizioIdx,
-    serieCorrente: attuale ? registrate(attuale.esercizioId) + 1 : 1,
+    serieCorrente: attuale ? registrate(attuale) + 1 : 1,
     tempoInizio: new Date(sessione.dataInizio).getTime()
   };
 }

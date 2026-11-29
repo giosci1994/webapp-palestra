@@ -171,5 +171,24 @@
     "nomeSerie": "set {numero}",
     "nomeRiscaldamento": "warm-up set {numero}",
     "nomeDrop": "the drop set of set {numero}"
+  },
+  "riserva": {
+    "pulsante": "Machine busy?",
+    "altra": "Switch backup",
+    "ariaPulsante": "Choose a backup exercise for {nome}",
+    "titolo": "Backup exercise",
+    "sottotitolo": "Instead of {nome}",
+    "dellaScheda": "From this plan",
+    "nessunaDellaScheda": "No backup exercises saved in this plan.",
+    "dalCatalogo": "Similar from catalog",
+    "caricamento": "Looking for similar exercises...",
+    "senzaRete": "Offline: plan backups only",
+    "erroreCatalogo": "Could not load similar exercises.",
+    "riprova": "Try again",
+    "nessunaDalCatalogo": "No similar exercises found in the catalog.",
+    "inUso": "Active",
+    "alPostoDi": "instead of {nome}",
+    "torna": "Back to {nome}",
+    "sullOriginale": "On original: {peso} kg"
   }
 }

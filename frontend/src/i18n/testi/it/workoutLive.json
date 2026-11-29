@@ -171,5 +171,24 @@
     "nomeSerie": "la serie {numero}",
     "nomeRiscaldamento": "il riscaldamento {numero}",
     "nomeDrop": "il drop della serie {numero}"
+  },
+  "riserva": {
+    "pulsante": "Macchina occupata?",
+    "altra": "Cambia riserva",
+    "ariaPulsante": "Scegli un esercizio di riserva per {nome}",
+    "titolo": "Esercizio di riserva",
+    "sottotitolo": "Al posto di {nome}",
+    "dellaScheda": "Dalla scheda",
+    "nessunaDellaScheda": "Nessuna riserva salvata nella scheda.",
+    "dalCatalogo": "Simili dal catalogo",
+    "caricamento": "Cerco esercizi simili...",
+    "senzaRete": "Senza rete: solo le riserve della scheda",
+    "erroreCatalogo": "Impossibile caricare gli esercizi simili.",
+    "riprova": "Riprova",
+    "nessunaDalCatalogo": "Nessuna proposta simile trovata nel catalogo.",
+    "inUso": "In uso",
+    "alPostoDi": "al posto di {nome}",
+    "torna": "Torna a {nome}",
+    "sullOriginale": "Sull'originale: {peso} kg"
   }
 }

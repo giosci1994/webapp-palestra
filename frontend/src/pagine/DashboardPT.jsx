@@ -20,9 +20,11 @@ import {
 } from 'recharts';
 import ComposizioneCorporea from '../componenti/specifici/ComposizioneCorporea.jsx';
 import { RiquadroGruppo, PulsanteUnisci, PulsanteSepara } from '../componenti/specifici/SupersetEditor.jsx';
+import SelettoreRiserve from '../componenti/specifici/SelettoreRiserve.jsx';
+import { eCardioEsercizio } from '../utils/riserva.js';
 import {
   normalizzaGruppi, gruppiDi, blocchiDi, puoUnire, unisci, separa, impostaGiri, giriDi, ultimoDelGruppo,
-  leggiSecondi, letteraGruppo
+  leggiSecondi, letteraGruppo, eCardioOriscaldamento
 } from '../utils/superset.js';
 
 const COLORI_GRAFICI = ['#6366F1', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#3B82F6', '#EF4444', '#06B6D4'];
@@ -164,7 +166,20 @@ export default function DashboardPT() {
     if (!formScheda.titolo || formScheda.esercizi.length === 0) return alert(t('dashboardPT.titoloEEsercizioObbligatori'));
     try {
       setCreandoScheda(true);
-      const r = await api.post('/pt/schede', formScheda);
+      const payload = {
+        ...formScheda,
+        esercizi: formScheda.esercizi.map(e => ({
+          esercizioId: e.esercizioId,
+          serieTarget: e.serieTarget,
+          repTarget: e.repTarget,
+          recuperoSecondi: e.recuperoSecondi,
+          gruppo: e.gruppo ?? null,
+          ...(eCardioOriscaldamento(e) || eCardioEsercizio(e.esercizio ?? e)
+            ? {}
+            : { alternative: (e.alternative || []).map(a => a.id ?? a.esercizioId) })
+        }))
+      };
+      const r = await api.post('/pt/schede', payload);
       setSchede(prev => [r.dati, ...prev]);
       setFormScheda({ titolo: '', descrizione: '', livello: 'BASE', esercizi: [] });
       setSubTabSchede('mie');
@@ -173,7 +188,18 @@ export default function DashboardPT() {
   };
 
   const aggiungiEsercizioAScheda = (es) => {
-    setFormScheda(prev => ({ ...prev, esercizi: [...prev.esercizi, { esercizioId: es.id, nome: nomeEsercizio(es), serieTarget: 3, repTarget: '8-12', recuperoSecondi: 90 }] }));
+    setFormScheda(prev => ({
+      ...prev,
+      esercizi: [...prev.esercizi, {
+        esercizioId: es.id,
+        nome: nomeEsercizio(es),
+        esercizio: es,
+        serieTarget: 3,
+        repTarget: '8-12',
+        recuperoSecondi: 90,
+        alternative: []
+      }]
+    }));
     setRicercaEsercizio('');
   };
 
@@ -218,6 +244,18 @@ export default function DashboardPT() {
         {posto && <PulsanteSepara nome={es.nome} onClick={() => cambiaGruppiPT(lista => separa(lista, idx))} />}
         <button onClick={() => rimuoviEsercizioDaScheda(idx)} aria-label={t('dashboardPT.rimuoviEsercizio', { nome: es.nome })}
           className="min-w-11 min-h-11 flex items-center justify-center text-[var(--pericolo)] text-xs opacity-60 hover:opacity-100">✕</button>
+        {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
+          <div className="basis-full">
+            <SelettoreRiserve
+              esercizioId={es.esercizioId}
+              esercizioNome={es.nome}
+              alternative={es.alternative || []}
+              catalogo={catalogoEsercizi}
+              indiceCatalogo={indiceEsercizi}
+              onCambia={alt => aggiornaEsercizioPT(idx, 'alternative', alt)}
+            />
+          </div>
+        )}
       </div>
     );
   };

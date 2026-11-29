@@ -37,5 +37,18 @@
   "unisci": "Join with next",
   "unisciAria": "Join {nome} with {prossimo} in a superset",
   "separa": "Split",
-  "separaAria": "Take {nome} out of the group"
+  "separaAria": "Take {nome} out of the group",
+  "riserva": {
+    "etichetta": "Backups",
+    "aggiungi": "+ Backup",
+    "aggiungiAria": "Add a backup exercise for {nome}",
+    "rimuoviAria": "Remove {nome} from backups",
+    "cerca": "Search backup in catalog...",
+    "proposte": "Similar suggestions",
+    "catalogo": "From catalog",
+    "caricamento": "Loading suggestions...",
+    "nessunRisultato": "No exercises available",
+    "simile": "Similar",
+    "chiudi": "Close"
+  }
 }

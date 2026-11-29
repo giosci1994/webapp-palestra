@@ -18,6 +18,8 @@ import {
   sposta, leggiSecondi, letteraGruppo, eCardioOriscaldamento
 } from '../../utils/superset.js';
 import { RiquadroGruppo, PulsanteUnisci, PulsanteSepara } from './SupersetEditor.jsx';
+import SelettoreRiserve from './SelettoreRiserve.jsx';
+import { eCardioEsercizio } from '../../utils/riserva.js';
 
 export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null }) {
   const { t } = useLingua();
@@ -32,12 +34,18 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
       ? normalizzaGruppi(schedaEsistente.esercizi.map(es => ({
           esercizioId: es.esercizioId,
           nome: nomeEsercizio(es.esercizio),
+          esercizio: es.esercizio,
           // Superset or circuit (utils/superset.js)
           gruppo: es.gruppo ?? null,
           serieTarget: es.serieTarget,
           repTarget: es.repTarget,
           recuperoSecondi: es.recuperoSecondi,
           note: es.note || '',
+          alternative: (es.alternative || [])
+            .slice()
+            .sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0))
+            .map(a => a.esercizio ?? a)
+            .filter(e => e && e.id != null),
           // Cardio fields (kept for the entries created by the bot)
           riscaldamento: es.riscaldamento,
           durataMinuti: es.durataMinuti,
@@ -77,11 +85,13 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
       return [...prev, {
         esercizioId: esercizio.id,
         nome: nomeEsercizio(esercizio),
+        esercizio,
         gruppo: null,
         serieTarget: 3,
         repTarget: '8-12',
         recuperoSecondi: 90,
-        note: ''
+        note: '',
+        alternative: []
       }];
     });
   };
@@ -159,16 +169,28 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
           )}
         </div>
 
-        {/* Technique note: posture corrections, tempo,
-            one-sided execution. Optional. */}
-        <input
-          type="text"
-          value={es.note || ''}
-          onChange={e => aggiornaPianoEsercizio(idx, 'note', e.target.value)}
-          maxLength={NOTE_MASSIME}
-          placeholder={t('creaScheda.notaTecnica')}
-          className="w-full mt-2 px-3 py-2 rounded-[var(--raggio-sm)] text-xs bg-[var(--bg-terziario)] text-[var(--testo-primario)] border border-[var(--bordo-light)] focus:border-[var(--accent)] focus:outline-none"
-        />
+        {/* Technique note and backup exercises for non-cardio entries */}
+        <div className="px-3.5 pb-3">
+          <input
+            type="text"
+            value={es.note || ''}
+            onChange={e => aggiornaPianoEsercizio(idx, 'note', e.target.value)}
+            maxLength={NOTE_MASSIME}
+            placeholder={t('creaScheda.notaTecnica')}
+            className="w-full mt-2 px-3 py-2 rounded-[var(--raggio-sm)] text-xs bg-[var(--bg-terziario)] text-[var(--testo-primario)] border border-[var(--bordo-light)] focus:border-[var(--accent)] focus:outline-none"
+          />
+          {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
+            <SelettoreRiserve
+              esercizioId={es.esercizioId}
+              esercizioNome={es.nome}
+              alternative={es.alternative || []}
+              catalogo={eserciziCatalogo}
+              indiceCatalogo={indiceRicerca}
+              preferiti={preferiti}
+              onCambia={alt => aggiornaPianoEsercizio(idx, 'alternative', alt)}
+            />
+          )}
+        </div>
       </div>
     );
   };
@@ -201,7 +223,10 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
             // 0 is a valid rest (no pause before the next member)
             recuperoSecondi: leggiSecondi(e.recuperoSecondi),
             gruppo: e.gruppo ?? null,
-            note: e.note?.trim() || null
+            note: e.note?.trim() || null,
+            ...(eCardioEsercizio(e.esercizio ?? e)
+              ? {}
+              : { alternative: (e.alternative || []).map(a => a.id ?? a.esercizioId) })
           };
         })
       };

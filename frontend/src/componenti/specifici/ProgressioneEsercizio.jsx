@@ -13,10 +13,11 @@ import { api } from '../../config/api.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import Testo from '../../i18n/Testo.jsx';
 import { localeCorrente } from '../../i18n/index.js';
-import { formattaPeso } from '../../utils/formattatori.js';
+import { formattaPeso, nomeEsercizio } from '../../utils/formattatori.js';
 
 const COLORI = {
   carico: 'var(--accent)',
+  riserva: 'var(--accent-alt)',
   stimato: 'var(--grafico-stimato)', // light step of the same hue (index.css)
   massimale: 'var(--avviso)',       // like the trophy next to the max
   superficie: 'var(--vetro)',       // ring around the dots, on the card background
@@ -24,7 +25,7 @@ const COLORI = {
 
 const dataBreve = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(localeCorrente(), { day: 'numeric', month: 'short' });
 
-function Suggerimento({ active, payload, modo }) {
+export function Suggerimento({ active, payload, modo, t }) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   const componenti = { b: <strong className="text-[var(--testo-primario)]" /> };
@@ -36,16 +37,25 @@ function Suggerimento({ active, payload, modo }) {
       {modo === 'peso' && p.massimale != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.massimaleValore" valori={{ valore: `${formattaPeso(p.massimale)} kg` }} componenti={componenti} /></p>}
       {modo === 'rip' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.ripetizioni" valori={{ valore: p.rip }} componenti={componenti} /></p>}
       {modo === 'minuti' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.durata" valori={{ valore: `${p.minuti} min` }} componenti={componenti} /></p>}
+      {p.comeRiserva && (
+        <p className="text-[11px] font-medium mt-1" style={{ color: COLORI.riserva }}>
+          {p.esercizioPrevisto && t
+            ? t('progressioneEsercizio.comeRiservaConNome', { nome: nomeEsercizio(p.esercizioPrevisto) })
+            : t?.('progressioneEsercizio.comeRiserva')}
+        </p>
+      )}
     </div>
   );
 }
 
-function Chiave({ colore, tratteggio, punto, children }) {
+function Chiave({ colore, tratteggio, punto, rombo, children }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      {punto
-        ? <span className="w-2.5 h-2.5 rounded-full" style={{ background: colore }} />
-        : <svg width="16" height="4" aria-hidden="true"><line x1="0" y1="2" x2="16" y2="2" stroke={colore} strokeWidth="2" strokeDasharray={tratteggio ? '3 2' : undefined} /></svg>}
+      {rombo
+        ? <svg width="10" height="10" aria-hidden="true"><polygon points="5,0 10,5 5,10 0,5" fill={colore} /></svg>
+        : punto
+          ? <span className="w-2.5 h-2.5 rounded-full" style={{ background: colore }} />
+          : <svg width="16" height="4" aria-hidden="true"><line x1="0" y1="2" x2="16" y2="2" stroke={colore} strokeWidth="2" strokeDasharray={tratteggio ? '3 2' : undefined} /></svg>}
       {children}
     </span>
   );
@@ -75,16 +85,44 @@ export default function ProgressioneEsercizio({ esercizioId }) {
   const campo = modo === 'peso' ? 'peso' : modo;
   const conStima = modo === 'peso' && punti.some(p => p.stimato != null);
   const conMassimali = modo === 'peso' && punti.some(p => p.massimale != null);
+  const conRiserva = punti.some(p => p.comeRiserva);
   const unita = modo === 'peso' ? 'kg' : modo === 'minuti' ? 'min' : t('progressioneEsercizio.unitaRip');
 
   const anello = (colore) => ({ r: 4, fill: colore, stroke: COLORI.superficie, strokeWidth: 2 });
+  const puntoCarico = (raggioNormale, raggioRombo) => ({ cx, cy, payload, index }) => {
+    if (cx == null || cy == null) return null;
+    if (payload?.comeRiserva) {
+      const puntiRombo = `${cx},${cy - raggioRombo} ${cx + raggioRombo},${cy} ${cx},${cy + raggioRombo} ${cx - raggioRombo},${cy}`;
+      return (
+        <polygon
+          key={`dot-r-${index}`}
+          points={puntiRombo}
+          fill={COLORI.riserva}
+          stroke={COLORI.superficie}
+          strokeWidth={2}
+        />
+      );
+    }
+    return (
+      <circle
+        key={`dot-${index}`}
+        cx={cx}
+        cy={cy}
+        r={raggioNormale}
+        fill={COLORI.carico}
+        stroke={COLORI.superficie}
+        strokeWidth={2}
+      />
+    );
+  };
 
   return (
     <div className="pt-2">
       {/* Legend: with more than one series, identity does not rely on color alone */}
-      {(conStima || conMassimali) && (
+      {(conStima || conMassimali || conRiserva) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--testo-secondario)] mb-2">
           <Chiave colore={COLORI.carico}>{t('progressioneEsercizio.carico')}</Chiave>
+          {conRiserva && <Chiave colore={COLORI.riserva} rombo>{t('progressioneEsercizio.riserva')}</Chiave>}
           {conStima && <Chiave colore={COLORI.stimato} tratteggio>{t('progressioneEsercizio.massimaleStimato')}</Chiave>}
           {conMassimali && <Chiave colore={COLORI.massimale} punto>{t('progressioneEsercizio.massimale')}</Chiave>}
         </div>
@@ -96,9 +134,9 @@ export default function ProgressioneEsercizio({ esercizioId }) {
                  axisLine={false} tickLine={false} minTickGap={16} />
           <YAxis tick={{ fontSize: 10, fill: 'var(--testo-terziario)' }} axisLine={false} tickLine={false}
                  width={52} domain={['auto', 'auto']} allowDecimals={false} unit={` ${unita}`} />
-          <Tooltip content={<Suggerimento modo={modo} />} cursor={{ stroke: 'var(--cursore-grafico)' }} />
+          <Tooltip content={<Suggerimento modo={modo} t={t} />} cursor={{ stroke: 'var(--cursore-grafico)' }} />
           <Line type="linear" dataKey={campo} name={t('progressioneEsercizio.carico')} stroke={COLORI.carico} strokeWidth={2}
-                dot={anello(COLORI.carico)} activeDot={{ ...anello(COLORI.carico), r: 5 }} isAnimationActive={false} />
+                dot={puntoCarico(4, 5.5)} activeDot={puntoCarico(5, 6.5)} isAnimationActive={false} />
           {conStima && (
             <Line type="linear" dataKey="stimato" name={t('progressioneEsercizio.massimaleStimato')} stroke={COLORI.stimato} strokeWidth={2}
                   strokeDasharray="4 3" dot={false} activeDot={false} connectNulls isAnimationActive={false} />

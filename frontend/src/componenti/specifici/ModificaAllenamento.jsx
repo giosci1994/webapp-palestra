@@ -5,7 +5,7 @@
 
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { X, Save, Pencil, Plus, Trash2, AlertTriangle } from 'lucide-react';
+import { X, Save, Pencil, Plus, Trash2, AlertTriangle, Shuffle } from 'lucide-react';
 import { api } from '../../config/api.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import Testo from '../../i18n/Testo.jsx';
@@ -39,6 +39,8 @@ function gruppiDaSessione(sessione) {
     serie: voce.serie.map(s => ({
       chiave: `s${s.id}`,
       id: s.id,
+      esercizioPrevistoId: s.esercizioPrevistoId ?? null,
+      esercizioPrevisto: s.esercizioPrevisto ?? null,
       tipo: s.tipo ?? 'LAVORO',
       peso: campo(s.pesoEffettivo),
       rep: campo(s.repEffettive),
@@ -50,7 +52,7 @@ function gruppiDaSessione(sessione) {
 }
 
 /** Comparable rows, to tell whether the sets have changed. */
-const impronta = (gruppi) => JSON.stringify(gruppi.map(g => g.serie.map(s => [s.id, s.tipo, s.peso, s.rep, s.rpe, s.minuti, s.livello])));
+const impronta = (gruppi) => JSON.stringify(gruppi.map(g => g.serie.map(s => [s.id, s.esercizioPrevistoId, s.tipo, s.peso, s.rep, s.rpe, s.minuti, s.livello])));
 
 /** First problem in the sets, to show before sending; null if all is well. */
 function erroreSerie(gruppi, t) {
@@ -79,6 +81,7 @@ function erroreSerie(gruppi, t) {
 function serieDaInviare(gruppi) {
   return gruppi.flatMap(g => g.serie.map(s => ({
     ...(s.id ? { id: s.id } : { esercizioId: g.esercizio.id }),
+    ...(s.esercizioPrevistoId != null && { esercizioPrevistoId: s.esercizioPrevistoId }),
     tipo: s.tipo,
     ...(g.cardio
       ? { durataMinuti: numero(s.minuti), livelloResistenza: numero(s.livello) }
@@ -198,8 +201,16 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato }) {
     cambiaGruppo(indice, g => {
       const ultima = g.serie[g.serie.length - 1];
       const valori = ultima
-        ? { peso: ultima.peso, rep: ultima.rep, rpe: ultima.rpe, minuti: ultima.minuti, livello: ultima.livello }
-        : { peso: '', rep: '', rpe: '', minuti: '', livello: '' };
+        ? {
+            peso: ultima.peso,
+            rep: ultima.rep,
+            rpe: ultima.rpe,
+            minuti: ultima.minuti,
+            livello: ultima.livello,
+            esercizioPrevistoId: ultima.esercizioPrevistoId ?? null,
+            esercizioPrevisto: ultima.esercizioPrevisto ?? null
+          }
+        : { peso: '', rep: '', rpe: '', minuti: '', livello: '', esercizioPrevistoId: null, esercizioPrevisto: null };
       return { ...g, serie: [...g.serie, { chiave, id: null, tipo: 'LAVORO', ...valori }] };
     });
   };
@@ -285,9 +296,28 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato }) {
             )}
             {gruppi.map((g, gi) => {
               const colonne = g.cardio ? 'grid-cols-[1.5rem_1fr_1fr_2.25rem]' : 'grid-cols-[2rem_1fr_1fr_1fr_2.25rem]';
+              const previstiUnici = [];
+              const vistiPrevisti = new Set();
+              for (const s of g.serie) {
+                if (s.esercizioPrevisto && !vistiPrevisti.has(s.esercizioPrevisto.id)) {
+                  vistiPrevisti.add(s.esercizioPrevisto.id);
+                  previstiUnici.push(s.esercizioPrevisto);
+                }
+              }
+              const previstoComune = g.serie.length > 0 && g.serie.every(s => s.esercizioPrevisto) && previstiUnici.length === 1
+                ? previstiUnici[0]
+                : null;
               return (
                 <div key={g.esercizio.id} className="rounded-[var(--raggio-md)] border border-[var(--bordo-light)] p-3">
-                  <p className="font-semibold text-sm mb-2 truncate">{nomeEsercizio(g.esercizio)}</p>
+                  <div className="mb-2">
+                    <p className="font-semibold text-sm truncate">{nomeEsercizio(g.esercizio)}</p>
+                    {previstoComune && (
+                      <p className="text-[11px] font-medium text-[var(--accent)] flex items-center gap-1 truncate mt-0.5">
+                        <Shuffle size={11} className="shrink-0" aria-hidden="true" />
+                        <span className="truncate">{t('modificaAllenamento.alPostoDi', { nome: nomeEsercizio(previstoComune) })}</span>
+                      </p>
+                    )}
+                  </div>
                   {g.serie.length > 0 && (
                     <div className={`grid ${colonne} gap-2 mb-1 text-[10px] font-semibold uppercase text-[var(--testo-terziario)] text-center`}>
                       <span>{t('modificaAllenamento.colonne.numero')}</span>

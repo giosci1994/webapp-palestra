@@ -49,5 +49,6 @@
   "aggiornato": "Workout updated: your stats and records now reflect the corrections.",
   "registrato": "Workout added to your history.",
   "registratoConRecord_one": "Workout logged — and you have a new personal record!",
-  "registratoConRecord_other": "Workout logged — and you have {count} new personal records!"
+  "registratoConRecord_other": "Workout logged — and you have {count} new personal records!",
+  "alPostoDi": "instead of {nome}"
 }

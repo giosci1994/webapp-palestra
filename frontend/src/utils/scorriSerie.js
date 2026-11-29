@@ -78,6 +78,7 @@ export function copiaDi(serie, { prossimoNumero, riscaldamenti }) {
   if (tipo === 'DROP') return null;
   const base = {
     esercizioId: serie.esercizioId,
+    ...(serie.esercizioPrevistoId != null && { esercizioPrevistoId: serie.esercizioPrevistoId }),
     tipo,
     pesoEffettivo: serie.pesoEffettivo ?? 0,
     repEffettive: serie.repEffettive ?? 0,
