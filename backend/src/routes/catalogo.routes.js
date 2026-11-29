@@ -11,9 +11,8 @@ import { idNumerico } from '../middleware/validazione.js';
 import { t } from '../i18n/index.js';
 import { FUSO_ORARIO, orarioLocale } from '../utils/date.js';
 import { alternativeDi, eCardio } from '../services/esercizi.service.js';
+import { celleInCache, liveInCache } from '../utils/cacheAffluenza.js';
 import {
-  celleNostre,
-  liveSegnalato,
   liveGoogleValido,
   risolviLive,
   uniscifonti,
@@ -189,8 +188,8 @@ router.get('/palestre/:id/affluenza', verificaTokenOpzionale, async (req, res, n
         where: { palestraId, giornoSettimana, ora: { gte: 0, lte: 23 } },
         orderBy: { ora: 'asc' }
       }),
-      celleNostre(palestraId, adesso),
-      liveSegnalato(palestraId, adesso)
+      celleInCache(palestraId, adesso),
+      liveInCache(palestraId, adesso)
     ]);
 
     const datiGiornata = uniscifonti(datiGoogle, celle.filter(c => c.giornoSettimana === giornoSettimana));
@@ -203,6 +202,8 @@ router.get('/palestre/:id/affluenza', verificaTokenOpzionale, async (req, res, n
     const liveUtentiUsato = live.fonte === 'utenti' ? liveUtenti : null;
 
     const ultimoAggiornamento = ultimoAggiornamentoDi(datiGiornata, liveUtentiUsato);
+    // Google's own date, apart: recent user reports must not hide a stopped scraper
+    const ultimoAggiornamentoGoogle = ultimoAggiornamentoDi(datiGoogle);
     // `segnalazioni` counts only the reports inside today's cells used for this day's chart
     const { fonte, segnalazioni } = riepilogoFonti(datiGiornata, liveUtentiUsato);
 
@@ -224,10 +225,8 @@ router.get('/palestre/:id/affluenza', verificaTokenOpzionale, async (req, res, n
         ? live.livelloPercentuale
         : (liveGoogleValido(googlePerOra.get(d.ora), adesso) ? googlePerOra.get(d.ora).liveLivello : null)
     }));
-    if (live.fonte === 'utenti' && !datiGiornata.some(d => d.ora === oraCorrente)) {
-      graficoGiornata.push({ ora: oraCorrente, livello: 0, live: live.livelloPercentuale });
-      graficoGiornata.sort((a, b) => a.ora - b.ora);
-    }
+    // Only real hours in the chart: a users' live value with no row for the
+    // current hour stays in the live fields (liveLivello, liveFonte) and adds no bar
 
     res.json({
       successo: true,
@@ -244,6 +243,7 @@ router.get('/palestre/:id/affluenza', verificaTokenOpzionale, async (req, res, n
         livelloPercentuale: datoOraCorrente?.livelloPercentuale ?? null,
         aggiornatoIl: datoOraCorrente?.aggiornatoIl ?? null,
         ultimoAggiornamento,
+        ultimoAggiornamentoGoogle,
         fonte,
         segnalazioni,
         graficoGiornata
@@ -279,7 +279,7 @@ router.get('/palestre/:id/affluenza/migliori-orari', verificaTokenOpzionale, asy
         select: { giornoSettimana: true, ora: true, livelloPercentuale: true, aggiornatoIl: true },
         orderBy: [{ giornoSettimana: 'asc' }, { ora: 'asc' }]
       }),
-      celleNostre(palestraId, adesso)
+      celleInCache(palestraId, adesso)
     ]);
 
     const righe = uniscifonti(righeGoogle, celle.filter(c => c.ora >= da && c.ora <= a));
@@ -327,6 +327,8 @@ router.get('/palestre/:id/affluenza/migliori-orari', verificaTokenOpzionale, asy
         giornoPiuTranquillo: giornoPiuTranquillo?.giornoSettimana ?? null,
         // When the data was last collected or reported: the app says so when it is old
         ultimoAggiornamento: ultimoAggiornamentoDi(righe),
+        // Google's own date, apart: recent user reports must not hide a stopped scraper
+        ultimoAggiornamentoGoogle: ultimoAggiornamentoDi(righeGoogle),
         fonte,
         segnalazioni,
         perGiorno,

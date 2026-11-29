@@ -249,7 +249,8 @@ describe('crowd endpoints and workout reminder integration', () => {
     assert.ok(Date.parse(affluenza.ultimoAggiornamento) > VECCHIA.getTime());
     assert.equal(affluenza.graficoGiornata.find(d => d.ora === ora).livello, 85);
 
-    const migliori = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari`)).corpo.dati;
+    // The whole day: the cell is at the current hour, which can be outside the default 6-22 window
+    const migliori = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari?da=0&a=23`)).corpo.dati;
     assert.equal(migliori.fonte, 'misto');
     assert.equal(migliori.segnalazioni, 15);
     assert.ok(Date.parse(migliori.ultimoAggiornamento) > VECCHIA.getTime());
@@ -342,5 +343,52 @@ describe('crowd endpoints and workout reminder integration', () => {
     assert.equal(conGoogleLive.liveSegnalazioni, 0);
     assert.equal(conGoogleLive.liveLivello, 85);
     assert.equal(conGoogleLive.liveDescrizione, 'Più affollata del solito');
+  });
+  it('a users\' live value with no row for the current hour adds no bar to the chart', async () => {
+    const { ora, giornoSettimana } = orarioLocale(new Date(), FUSO_ORARIO);
+    const altro = await creaUtente({ palestraId: palestra.id });
+    await creaSegnalazioni(2, { utenti: [utente, altro], giornoSettimana, ora, livello: 0, settimane: 1, istanteBase: new Date(Date.now() - 5 * MINUTO) });
+
+    const affluenza = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza`)).corpo.dati;
+    assert.deepEqual([affluenza.liveFonte, affluenza.liveLivello, affluenza.liveSegnalazioni], ['utenti', 5, 2]);
+    assert.equal(affluenza.fonte, 'utenti');
+    assert.deepEqual(affluenza.graficoGiornata, []);
+    assert.equal(affluenza.ultimoAggiornamentoGoogle, null);
+  });
+
+  it('keeps Google\'s own date apart from the users\' on /affluenza and /migliori-orari', async () => {
+    await popolaGoogle(20);
+    const { ora, giornoSettimana } = orarioLocale(new Date(), FUSO_ORARIO);
+    const altro = await creaUtente({ palestraId: palestra.id });
+    await creaSegnalazioni(15, { utenti: [utente, altro], giornoSettimana, ora, livello: 3 });
+
+    const affluenza = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza`)).corpo.dati;
+    assert.equal(affluenza.fonte, 'misto');
+    assert.ok(Date.parse(affluenza.ultimoAggiornamento) > VECCHIA.getTime());
+    assert.equal(affluenza.ultimoAggiornamentoGoogle, VECCHIA.toISOString());
+
+    // The whole day: the cell is at the current hour, which can be outside the default 6-22 window
+    const migliori = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari?da=0&a=23`)).corpo.dati;
+    assert.ok(Date.parse(migliori.ultimoAggiornamento) > VECCHIA.getTime());
+    assert.equal(migliori.ultimoAggiornamentoGoogle, VECCHIA.toISOString());
+  });
+
+  it('the aggregates are cached per gym, and a new report of the gym drops them at once', async () => {
+    const { ora, giornoSettimana } = orarioLocale(new Date(), FUSO_ORARIO);
+    const altro = await creaUtente({ palestraId: palestra.id });
+    const terzo = await creaUtente({ palestraId: palestra.id });
+    const leggi = async () => (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza`)).corpo.dati;
+    assert.equal((await leggi()).liveFonte, null);
+
+    // Two recent reports from two people, enough for a live value, written
+    // straight into the database: the cached value stays
+    await creaSegnalazioni(2, { utenti: [altro, terzo], giornoSettimana, ora, livello: 0, settimane: 1, istanteBase: new Date(Date.now() - 5 * MINUTO) });
+    assert.equal((await leggi()).liveFonte, null);
+
+    // A report through the app drops the gym's cache: the live value shows at once
+    assert.equal((await segnala(await aperta(), { livello: 0 })).stato, 201);
+    const dopo = await leggi();
+    assert.deepEqual([dopo.liveFonte, dopo.liveSegnalazioni, dopo.liveLivello], ['utenti', 3, 5]);
+    assert.ok(!JSON.stringify(dopo).includes('utenteId'));
   });
 });

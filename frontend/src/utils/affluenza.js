@@ -69,6 +69,24 @@ export function testoFonte(dati, t = traduci) {
 }
 
 /**
+ * The date for the "recorded up to …" line, or null when there is none to show.
+ * Google only (no user cells shown): as before, the stale rule on
+ * `ultimoAggiornamento`. With user cells ('utenti' or 'misto', shown by
+ * `testoFonte`) recent reports must not hide a stopped Google scraper: the
+ * rule then looks at Google's own date, `ultimoAggiornamentoGoogle`; an older
+ * server without that field, or a gym without Google data, shows no line.
+ * @param {{ fonte?: string | null, segnalazioni?: number, ultimoAggiornamento?: string | null,
+ *   ultimoAggiornamentoGoogle?: string | null } | null | undefined} dati
+ * @returns {string | null} ISO instant from the server
+ */
+export function dataDatiFermi(dati, adesso = Date.now()) {
+  if (!dati) return null;
+  const conUtenti = dati.segnalazioni > 0 && (dati.fonte === 'utenti' || dati.fonte === 'misto');
+  const data = conUtenti ? dati.ultimoAggiornamentoGoogle : dati.ultimoAggiornamento;
+  return data && datiFermi(data, adesso) ? data : null;
+}
+
+/**
  * Attribution line for the live crowd reading when it comes from recent
  * user reports ('utenti'); null for Google live or when no live reading exists.
  * @param {{ liveFonte?: string | null, liveSegnalazioni?: number } | null | undefined} dati
