@@ -101,13 +101,13 @@ export default function CaroselloAzioni({ slide = [] }) {
           shadow, the clipping keeps the moving slide from spilling past
           the edge of the screen. */}
       <div className="-mx-2 -my-2 px-2 py-2 overflow-hidden">
-        <div className="grid">
+        <div className="grid grid-cols-1">
           {slide.map((s, i) => {
             const attiva = i === attuale;
             return (
               <motion.div
                 key={s.id}
-                className="col-start-1 row-start-1"
+                className="col-start-1 row-start-1 min-w-0"
                 initial={false}
                 animate={{ opacity: attiva ? 1 : 0, x: attiva ? 0 : (i < attuale ? -16 : 16) }}
                 transition={{ duration: 0.28, ease: 'easeOut' }}
