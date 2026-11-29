@@ -69,7 +69,13 @@
     "datiDel": "Data from {data}",
     "nonDisponibile": "Crowd data not available",
     "aggiornamentoBreve": "It will be updated soon",
-    "datiFermi": "Pattern recorded up to {data}: it is not being updated at the moment"
+    "datiFermi": "Pattern recorded up to {data}: it is not being updated at the moment",
+    "fonteUtenti_one": "Based on {count} report from users",
+    "fonteUtenti_other": "Based on {count} reports from users",
+    "fonteMista_one": "Based on {count} report from users and history",
+    "fonteMista_other": "Based on {count} reports from users and history",
+    "liveUtenti_one": "Right now: {count} report in the last 45 min",
+    "liveUtenti_other": "Right now: {count} reports in the last 45 min"
   },
   "pt": {
     "titolo": "Your personal trainer",

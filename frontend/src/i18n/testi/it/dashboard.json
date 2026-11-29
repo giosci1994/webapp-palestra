@@ -69,7 +69,13 @@
     "datiDel": "Dati del {data}",
     "nonDisponibile": "Dati affluenza non disponibili",
     "aggiornamentoBreve": "Saranno aggiornati a breve",
-    "datiFermi": "Andamento registrato fino al {data}: al momento non si aggiorna"
+    "datiFermi": "Andamento registrato fino al {data}: al momento non si aggiorna",
+    "fonteUtenti_one": "Da {count} segnalazione degli utenti",
+    "fonteUtenti_other": "Da {count} segnalazioni degli utenti",
+    "fonteMista_one": "Da {count} segnalazione degli utenti e storico",
+    "fonteMista_other": "Da {count} segnalazioni degli utenti e storico",
+    "liveUtenti_one": "Adesso: {count} segnalazione negli ultimi 45 min",
+    "liveUtenti_other": "Adesso: {count} segnalazioni negli ultimi 45 min"
   },
   "pt": {
     "titolo": "Il tuo Personal Trainer",

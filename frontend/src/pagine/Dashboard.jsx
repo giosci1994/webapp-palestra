@@ -9,7 +9,7 @@ import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useAllenamentoInCorso } from '../contesti/AllenamentoInCorsoContesto.jsx';
 import { api } from '../config/api.js';
 import { formattaData, formattaDataRelativa, aStringaData, lunediDi, titoloAllenamento } from '../utils/formattatori.js';
-import { datiFermi, datiRecenti } from '../utils/affluenza.js';
+import { datiFermi, datiRecenti, testoFonte, testoLiveFonte } from '../utils/affluenza.js';
 import { marcatoriCalendario, COLORI_CALENDARIO } from '../utils/marcatoriCalendario.js';
 import { motion, AnimatePresence, MotionConfig, useMotionValue } from 'framer-motion';
 import { 
@@ -525,7 +525,7 @@ export default function Dashboard() {
                           const maxLivello = Math.max(1, ...ore.map(o => o.livello));
                           const livelloBarra = (liv) => liv <= 30 ? 'basso' : liv <= 60 ? 'medio' : 'alto';
                           return (
-                            <div className="mb-2" role="img" aria-label={`${t('dashboard.affluenza.titolo')}: ${affluenza.livelloTesto || ''} ${affluenza.liveDescrizione || ''}`.trim()}>
+                            <div className="mb-2" role="img" aria-label={`${t('dashboard.affluenza.titolo')}: ${affluenza.livelloTesto || ''} ${affluenza.liveDescrizione || testoLiveFonte(affluenza, t) || ''}`.trim()}>
                               {/* current hour marker */}
                               <div className="flex gap-[3px] h-3 mb-1">
                                 {ore.map(({ ora, isOra }) => (
@@ -561,10 +561,10 @@ export default function Dashboard() {
                             </div>
                           );
                         })()}
-                        {/* Live description — prominent. The server sends it only for a value
-                            at most 90 minutes old (catalogo.routes.js), so "Live" is true here;
-                            also hidden when the data is stale, like the level badge */}
-                        {affluenza.liveDescrizione && !datiFermi(affluenza.ultimoAggiornamento) && (
+                        {/* Live description — prominent. Comes either from Google (within
+                            90 minutes) or from recent user reports (last 45 minutes); hidden
+                            when the data is stale, like the level badge */}
+                        {(affluenza.liveDescrizione || testoLiveFonte(affluenza, t)) && !datiFermi(affluenza.ultimoAggiornamento) && (
                           <div className={`mt-3 p-3 rounded-xl flex items-center gap-3 border ${
                             affluenza.livelloColore === 'verde' ? 'bg-[var(--livello-basso-dim)] border-[var(--livello-basso-dim)]' :
                             affluenza.livelloColore === 'giallo' ? 'bg-[var(--livello-medio-dim)] border-[var(--livello-medio-dim)]' :
@@ -577,21 +577,29 @@ export default function Dashboard() {
                               affluenza.livelloColore === 'rosso' ? 'bg-[var(--livello-alto)]' :
                               'bg-[var(--testo-terziario)]'
                             }`} />
-                            <div>
+                            <div className="min-w-0">
                               <p className="text-xs text-[var(--testo-secondario)]">{t('dashboard.affluenza.tempoReale')}</p>
                               <p className={`text-sm font-semibold ${
                                 affluenza.livelloColore === 'verde' ? 'text-[var(--livello-basso-testo)]' :
                                 affluenza.livelloColore === 'giallo' ? 'text-[var(--livello-medio-testo)]' :
                                 affluenza.livelloColore === 'rosso' ? 'text-[var(--livello-alto-testo)]' :
                                 'text-[var(--testo-primario)]'
-                              }`}>{affluenza.liveDescrizione}</p>
+                              }`}>
+                                {affluenza.liveDescrizione || (affluenza.liveLivello != null ? `${affluenza.livelloTesto} · ${affluenza.liveLivello}%` : affluenza.livelloTesto)}
+                              </p>
+                              {testoLiveFonte(affluenza, t) && (
+                                <p className="text-xs text-[var(--testo-secondario)] mt-0.5">{testoLiveFonte(affluenza, t)}</p>
+                              )}
                             </div>
                           </div>
                         )}
-                        {/* Update timestamp: the time alone only for the latest scraper
-                            run; older data says the day and time it was collected, and
-                            data stopped for days the day it stopped */}
-                        {datiFermi(affluenza.ultimoAggiornamento) ? (
+                        {/* Source / update timestamp: user-reported cells show their
+                            report count; Google-only keeps the update time or stale notice */}
+                        {testoFonte(affluenza, t) ? (
+                          <p className="text-xs text-[var(--testo-terziario)] mt-3">
+                            {testoFonte(affluenza, t)}
+                          </p>
+                        ) : datiFermi(affluenza.ultimoAggiornamento) ? (
                           <p className="text-xs text-[var(--testo-terziario)] mt-3">
                             {t('dashboard.affluenza.datiFermi', { data: formattaData(affluenza.ultimoAggiornamento) })}
                           </p>

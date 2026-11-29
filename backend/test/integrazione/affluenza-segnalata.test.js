@@ -6,10 +6,11 @@ import assert from 'node:assert/strict';
 import { avviaServer } from '../supporto/server.js';
 import { prisma, svuotaDatabase } from '../supporto/database.js';
 import { creaUtente, tokenPer, creaScheda, creaSessione, MINUTO } from '../supporto/dati.js';
-import { FUSO_ORARIO, orarioLocale } from '../../src/utils/date.js';
+import { FUSO_ORARIO, giornoLocale, orarioLocale } from '../../src/utils/date.js';
 import { limitatoreSegnalazioni } from '../../src/middleware/limitatore.js';
 import { eliminaAccount } from '../../src/services/eliminazioneAccount.service.js';
 import { celleNostre, liveSegnalato, RICHIESTE_SEGNALAZIONE_ORA } from '../../src/utils/affluenzaSegnalata.js';
+import { riepilogoDiOggi } from '../../src/controllers/pianificazione.controller.js';
 
 let server;
 let palestra;
@@ -172,26 +173,174 @@ describe('the aggregates from the database', () => {
   });
 });
 
-describe('what the app shows does not change yet', () => {
-  it('GET /palestre/:id/affluenza and the best times are the same with or without reports', async () => {
-    await prisma.afluenzaPalestra.createMany({
-      data: Array.from({ length: 7 * 24 }, (_, i) => ({ palestraId: palestra.id, giornoSettimana: Math.floor(i / 24), ora: i % 24, livelloPercentuale: (i * 7) % 100 }))
-    });
-    const leggi = async () => [
-      (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza`)).corpo,
-      (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari`)).corpo
-    ];
-    const prima = await leggi();
+describe('crowd endpoints and workout reminder integration', () => {
+  const VECCHIA = new Date('2026-10-12T18:30:00Z');
+  const SETTIMANA = 7 * 24 * 60 * MINUTO;
 
-    const { ora, giornoSettimana } = orarioLocale(new Date(), FUSO_ORARIO);
-    const altri = await Promise.all([1, 2, 3].map(() => creaUtente({ palestraId: palestra.id })));
-    for (let i = 0; i < 20; i++) {
-      const chi = [utente, ...altri][i % 4];
+  const popolaGoogle = (valore = 20, opzioni = {}) => prisma.afluenzaPalestra.createMany({
+    data: Array.from({ length: 7 * 24 }, (_, i) => ({
+      palestraId: palestra.id,
+      giornoSettimana: Math.floor(i / 24),
+      ora: i % 24,
+      livelloPercentuale: typeof valore === 'function' ? valore(Math.floor(i / 24), i % 24) : valore,
+      aggiornatoIl: opzioni.aggiornatoIl ?? VECCHIA,
+      ...(opzioni.liveLivello != null ? { liveLivello: opzioni.liveLivello, liveDescrizione: opzioni.liveDescrizione ?? null } : {})
+    }))
+  });
+
+  const creaSegnalazioni = async (n, { utenti = [utente], giornoSettimana, ora, livello = 3, settimane = 3, istanteBase = new Date(Date.now() - 2 * 60 * MINUTO) } = {}) => {
+    for (let i = 0; i < n; i++) {
+      const chi = utenti[i % utenti.length];
       const sessione = await aperta(chi);
+      const settimana = Math.floor(i / utenti.length) % settimane;
       await prisma.segnalazioneAffluenza.create({
-        data: { utenteId: chi.id, palestraId: palestra.id, sessioneId: sessione.id, livello: 3, giornoSettimana, ora, istante: new Date(Date.now() - i * MINUTO) }
+        data: {
+          utenteId: chi.id,
+          palestraId: palestra.id,
+          sessioneId: sessione.id,
+          livello,
+          giornoSettimana,
+          ora,
+          istante: new Date(istanteBase.getTime() - settimana * SETTIMANA - i * 1000)
+        }
       });
     }
-    assert.deepEqual(await leggi(), prima);
+  };
+
+  it('below threshold leaves existing Google values unchanged on /affluenza, /migliori-orari and /pianificazione/oggi', async () => {
+    await popolaGoogle((g, o) => (g * 24 + o) % 80 + 10);
+    const oggi = giornoLocale(new Date(), FUSO_ORARIO);
+    await prisma.allenamentoPianificato.create({ data: { utenteId: utente.id, schedaId: scheda.id, data: oggi } });
+
+    const leggi = async () => [
+      (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza`)).corpo.dati,
+      (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari`)).corpo.dati,
+      (await server.richiesta('GET', '/pianificazione/oggi', { token: tokenPer(utente) })).corpo.dati.orario
+    ];
+    const [primaAff, primaMig, primaOrario] = await leggi();
+    assert.deepEqual([primaAff.fonte, primaAff.segnalazioni, primaAff.liveFonte, primaAff.liveSegnalazioni], ['google', 0, null, 0]);
+    assert.deepEqual([primaMig.fonte, primaMig.segnalazioni], ['google', 0]);
+    assert.deepEqual([primaOrario.fonte, primaOrario.segnalazioni, primaOrario.adesso.live], ['google', 0, false]);
+
+    // 14 reports over 3 weeks (below MIN_SEGNALAZIONI_CELLA = 15) and older than 45 min (no live)
+    const altro = await creaUtente({ palestraId: palestra.id });
+    const { ora, giornoSettimana } = orarioLocale(new Date(), FUSO_ORARIO);
+    await creaSegnalazioni(14, { utenti: [utente, altro], giornoSettimana, ora, livello: 3 });
+
+    const [dopoAff, dopoMig, dopoOrario] = await leggi();
+    assert.deepEqual(dopoAff, primaAff);
+    assert.deepEqual(dopoMig, primaMig);
+    assert.deepEqual(dopoOrario, primaOrario);
+  });
+
+  it('above cell threshold switches the matching cell to users, updates ultimoAggiornamento, and keeps user ids private', async () => {
+    await popolaGoogle(20);
+    const { ora, giornoSettimana } = orarioLocale(new Date(), FUSO_ORARIO);
+    const altro = await creaUtente({ palestraId: palestra.id });
+    await creaSegnalazioni(15, { utenti: [utente, altro], giornoSettimana, ora, livello: 3 }); // 85%
+
+    const affluenza = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza`)).corpo.dati;
+    assert.equal(affluenza.fonte, 'misto');
+    assert.equal(affluenza.segnalazioni, 15);
+    assert.equal(affluenza.livelloPercentuale, 85);
+    assert.equal(affluenza.livelloColore, 'rosso');
+    assert.equal(affluenza.liveFonte, null);
+    assert.equal(affluenza.liveSegnalazioni, 0);
+    assert.ok(Date.parse(affluenza.ultimoAggiornamento) > VECCHIA.getTime());
+    assert.equal(affluenza.graficoGiornata.find(d => d.ora === ora).livello, 85);
+
+    const migliori = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari`)).corpo.dati;
+    assert.equal(migliori.fonte, 'misto');
+    assert.equal(migliori.segnalazioni, 15);
+    assert.ok(Date.parse(migliori.ultimoAggiornamento) > VECCHIA.getTime());
+
+    // Deterministic noon check on the reminder's time suggestion (isolated from today's test clock)
+    await prisma.segnalazioneAffluenza.deleteMany({ where: { palestraId: palestra.id } });
+    const mezzogiorno = new Date('2026-11-29T11:00:00Z'); // 12:00 in Europe/Copenhagen
+    const { ora: oraMezzogiorno, giornoSettimana: giornoDom } = orarioLocale(mezzogiorno, FUSO_ORARIO);
+    const giornoDomData = new Date(Date.UTC(2026, 10, 29));
+    await prisma.allenamentoPianificato.create({ data: { utenteId: utente.id, schedaId: scheda.id, data: giornoDomData } });
+    // Put 15 quiet (0 -> 5%) user reports at 14:00 and make Google 50% everywhere except 12:00 at 20%
+    await prisma.afluenzaPalestra.updateMany({ where: { palestraId: palestra.id }, data: { livelloPercentuale: 50 } });
+    await prisma.afluenzaPalestra.updateMany({ where: { palestraId: palestra.id, ora: oraMezzogiorno }, data: { livelloPercentuale: 20 } });
+    await creaSegnalazioni(15, {
+      utenti: [utente, altro],
+      giornoSettimana: giornoDom,
+      ora: 14,
+      livello: 0,
+      istanteBase: new Date(mezzogiorno.getTime() - 2 * 60 * MINUTO)
+    });
+    const riepilogo = await riepilogoDiOggi(utente.id, mezzogiorno);
+    assert.equal(riepilogo.orario.fonte, 'misto');
+    assert.equal(riepilogo.orario.segnalazioni, 15);
+    assert.deepEqual(riepilogo.orario.consigliato, { ora: 14, livello: 5 });
+
+    const rispostaTesto = JSON.stringify({ affluenza, migliori, riepilogo });
+    assert.ok(!rispostaTesto.includes('utenteId'));
+    assert.ok(!rispostaTesto.includes('personeCostanti'));
+  });
+
+  it('works with user cells alone (no Google data) and reports source "utenti"', async () => {
+    const { ora, giornoSettimana } = orarioLocale(new Date(), FUSO_ORARIO);
+    const altro = await creaUtente({ palestraId: palestra.id });
+    const oraUsata = ora >= 6 && ora <= 22 ? ora : 10;
+    await creaSegnalazioni(16, { utenti: [utente, altro], giornoSettimana, ora: oraUsata, livello: 1 }); // 25%
+
+    const affluenza = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza`)).corpo.dati;
+    assert.equal(affluenza.fonte, 'utenti');
+    assert.equal(affluenza.segnalazioni, 16);
+    assert.equal(affluenza.graficoGiornata.length, 1);
+    assert.equal(affluenza.graficoGiornata[0].livello, 25);
+
+    const migliori = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza/migliori-orari`)).corpo.dati;
+    assert.equal(migliori.disponibile, true);
+    assert.equal(migliori.fonte, 'utenti');
+    assert.equal(migliori.segnalazioni, 16);
+    assert.deepEqual(migliori.migliori, [{ giornoSettimana, ora: oraUsata, livello: 25 }]);
+  });
+
+  it('user live activates on /affluenza and reminder with >=2 reports from >=2 users in 45 min, unless Google live is fresh', async () => {
+    await popolaGoogle(50);
+    const { ora, giornoSettimana } = orarioLocale(new Date(), FUSO_ORARIO);
+    const altro = await creaUtente({ palestraId: palestra.id });
+    const oggi = giornoLocale(new Date(), FUSO_ORARIO);
+    await prisma.allenamentoPianificato.create({ data: { utenteId: utente.id, schedaId: scheda.id, data: oggi } });
+
+    await creaSegnalazioni(2, {
+      utenti: [utente, altro],
+      giornoSettimana,
+      ora,
+      livello: 0, // 5%
+      settimane: 1,
+      istanteBase: new Date(Date.now() - 5 * MINUTO)
+    });
+
+    const affluenza = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza`)).corpo.dati;
+    assert.equal(affluenza.fonte, 'google');
+    assert.equal(affluenza.segnalazioni, 0);
+    assert.equal(affluenza.liveLivello, 5);
+    assert.equal(affluenza.liveDescrizione, null);
+    assert.equal(affluenza.liveFonte, 'utenti');
+    assert.equal(affluenza.liveSegnalazioni, 2);
+    assert.equal(affluenza.livelloColore, 'verde');
+    assert.equal(affluenza.graficoGiornata.find(d => d.ora === ora).live, 5);
+    assert.ok(Date.now() - Date.parse(affluenza.ultimoAggiornamento) < 15 * MINUTO);
+
+    const orario = (await server.richiesta('GET', '/pianificazione/oggi', { token: tokenPer(utente) })).corpo.dati.orario;
+    assert.equal(orario.adesso.live, true);
+    assert.equal(orario.adesso.livello, 5);
+    assert.equal(orario.adesso.liveFonte, 'utenti');
+    assert.equal(orario.adesso.liveSegnalazioni, 2);
+
+    // When Google live is fresh, Google live wins
+    await prisma.afluenzaPalestra.updateMany({
+      where: { palestraId: palestra.id, giornoSettimana, ora },
+      data: { liveLivello: 85, liveDescrizione: 'Più affollata del solito', aggiornatoIl: new Date() }
+    });
+    const conGoogleLive = (await server.richiesta('GET', `/palestre/${palestra.id}/affluenza`)).corpo.dati;
+    assert.equal(conGoogleLive.liveFonte, 'google');
+    assert.equal(conGoogleLive.liveSegnalazioni, 0);
+    assert.equal(conGoogleLive.liveLivello, 85);
+    assert.equal(conGoogleLive.liveDescrizione, 'Più affollata del solito');
   });
 });

@@ -10,6 +10,13 @@ import { creaNotifica } from '../services/notifiche.service.js';
 import { gruppiDellaScheda } from '../services/consiglio.service.js';
 import { FUSO_ORARIO, giornoLocale, orarioLocale } from '../utils/date.js';
 import { t } from '../i18n/index.js';
+import {
+  celleNostre,
+  liveSegnalato,
+  risolviLive,
+  uniscifonti,
+  riepilogoFonti
+} from '../utils/affluenzaSegnalata.js';
 
 // Days of the week as used across the app: 0 = Monday … 6 = Sunday
 const GIORNI_VALIDI = [0, 1, 2, 3, 4, 5, 6];
@@ -141,9 +148,7 @@ export async function listaPianificazione(req, res, next) {
   }
 }
 
-// Time suggestion: as in the crowd level tab, the live value counts only if
-// it is fresh (the scraper runs every half hour)
-const LIMITE_FRESCHEZZA_LIVE_MS = 90 * 60 * 1000;
+// Time suggestion: uses the same merged crowd levels and live fallback as the Dashboard
 const FASCIA_PREDEFINITA = { da: 7, a: 21 };
 const ORA_ULTIMA = 22;
 const SCARTO_TOLLERATO = 5; // percentage points of crowding
@@ -159,10 +164,10 @@ async function orarioConsigliato(utenteId, palestraId, adesso) {
   // The crowd levels are in the gym's local time, and so are the hours the
   // user trains there: here the gym's time zone, not the request's
   const { ora, giornoSettimana } = orarioLocale(adesso, FUSO_ORARIO);
-  const [righe, sessioni] = await Promise.all([
+  const [righeGoogle, sessioni, celle, liveUtenti] = await Promise.all([
     prisma.afluenzaPalestra.findMany({
       where: { palestraId, giornoSettimana },
-      select: { ora: true, livelloPercentuale: true, liveLivello: true, aggiornatoIl: true },
+      select: { giornoSettimana: true, ora: true, livelloPercentuale: true, liveLivello: true, aggiornatoIl: true },
       orderBy: { ora: 'asc' }
     }),
     prisma.sessioneAllenamento.findMany({
@@ -170,9 +175,13 @@ async function orarioConsigliato(utenteId, palestraId, adesso) {
       select: { dataInizio: true },
       orderBy: { dataInizio: 'desc' },
       take: 10
-    })
+    }),
+    celleNostre(palestraId, adesso),
+    liveSegnalato(palestraId, adesso)
   ]);
-  if (righe.length === 0) return null;
+
+  const righe = uniscifonti(righeGoogle, celle.filter(c => c.giornoSettimana === giornoSettimana));
+  if (righe.length === 0 && !liveUtenti) return null;
 
   const oreAbituali = sessioni.map(s => orarioLocale(s.dataInizio, FUSO_ORARIO).ora).sort((a, b) => a - b);
   const mediana = oreAbituali.length >= 3 ? oreAbituali[Math.floor(oreAbituali.length / 2)] : null;
@@ -196,14 +205,22 @@ async function orarioConsigliato(utenteId, palestraId, adesso) {
     .sort((x, y) => Math.abs(x.ora - riferimento) - Math.abs(y.ora - riferimento) || x.ora - y.ora)[0];
 
   const attuale = righe.find(r => r.ora === ora);
-  const live = attuale?.liveLivello != null && attuale.aggiornatoIl &&
-    adesso - attuale.aggiornatoIl <= LIMITE_FRESCHEZZA_LIVE_MS;
+  const attualeGoogle = righeGoogle.find(r => r.ora === ora);
+  const live = risolviLive(attualeGoogle, liveUtenti, adesso);
+  const liveUtentiUsato = live.fonte === 'utenti' ? liveUtenti : null;
+  const { fonte, segnalazioni } = riepilogoFonti(righe, liveUtentiUsato);
 
   return {
     consigliato: migliore ? { ora: migliore.ora, livello: migliore.livelloPercentuale } : null,
-    adesso: attuale ? { ora, livello: live ? attuale.liveLivello : attuale.livelloPercentuale, live: Boolean(live) } : null,
+    adesso: live.fonte !== null
+      ? { ora, livello: live.livelloPercentuale, live: true, liveFonte: live.fonte, liveSegnalazioni: live.segnalazioni }
+      : attuale
+        ? { ora, livello: attuale.livelloPercentuale, live: false, liveFonte: null, liveSegnalazioni: 0 }
+        : null,
     fascia,
     abitudine: mediana != null,
+    fonte,
+    segnalazioni,
     ore: righe.map(r => ({ ora: r.ora, livello: r.livelloPercentuale }))
   };
 }
@@ -224,7 +241,7 @@ export async function allenamentiDiOggi(req, res, next) {
 }
 
 /** The content of /oggi, with the current instant as a parameter so it can be tested. */
-async function riepilogoDiOggi(utenteId, adesso = new Date()) {
+export async function riepilogoDiOggi(utenteId, adesso = new Date()) {
   const oggi = giornoLocale(adesso);
 
   const piani = await prisma.allenamentoPianificato.findMany({

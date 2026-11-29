@@ -1,7 +1,10 @@
-import { describe, it, expect } from 'vitest';
-import { datiFermi, datiRecenti, chiaveAdessoMeno } from './affluenza.js';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { datiFermi, datiRecenti, chiaveAdessoMeno, testoFonte, testoLiveFonte } from './affluenza.js';
+import { scegli } from '../i18n/index.js';
 
 const ADESSO = Date.parse('2026-11-11T17:00:00Z');
+
+beforeEach(() => scegli('it'));
 
 describe('datiFermi', () => {
   it('data collected today or yesterday is fresh', () => {
@@ -44,5 +47,45 @@ describe('chiaveAdessoMeno', () => {
   it('the historical pattern speaks of how it usually is', () => {
     expect(chiaveAdessoMeno(false)).toBe('promemoriaAllenamento.quando.adessoMenoAbituale');
     expect(chiaveAdessoMeno(undefined)).toBe('promemoriaAllenamento.quando.adessoMenoAbituale');
+  });
+});
+
+describe('testoFonte', () => {
+  it('returns null when source is Google, missing, or has 0 user reports', () => {
+    expect(testoFonte(null)).toBeNull();
+    expect(testoFonte(undefined)).toBeNull();
+    expect(testoFonte({ fonte: 'google', segnalazioni: 0 })).toBeNull();
+    expect(testoFonte({ fonte: 'utenti', segnalazioni: 0 })).toBeNull();
+  });
+
+  it('formats user-only and mixed sources in Italian and English', () => {
+    expect(testoFonte({ fonte: 'utenti', segnalazioni: 1 })).toBe('Da 1 segnalazione degli utenti');
+    expect(testoFonte({ fonte: 'utenti', segnalazioni: 23 })).toBe('Da 23 segnalazioni degli utenti');
+    expect(testoFonte({ fonte: 'misto', segnalazioni: 1 })).toBe('Da 1 segnalazione degli utenti e storico');
+    expect(testoFonte({ fonte: 'misto', segnalazioni: 23 })).toBe('Da 23 segnalazioni degli utenti e storico');
+
+    scegli('en');
+    expect(testoFonte({ fonte: 'utenti', segnalazioni: 1 })).toBe('Based on 1 report from users');
+    expect(testoFonte({ fonte: 'utenti', segnalazioni: 23 })).toBe('Based on 23 reports from users');
+    expect(testoFonte({ fonte: 'misto', segnalazioni: 1 })).toBe('Based on 1 report from users and history');
+    expect(testoFonte({ fonte: 'misto', segnalazioni: 23 })).toBe('Based on 23 reports from users and history');
+  });
+});
+
+describe('testoLiveFonte', () => {
+  it('returns null for Google live or missing live reports', () => {
+    expect(testoLiveFonte(null)).toBeNull();
+    expect(testoLiveFonte({ liveFonte: 'google', liveSegnalazioni: 0 })).toBeNull();
+    expect(testoLiveFonte({ liveFonte: null, liveSegnalazioni: 0 })).toBeNull();
+    expect(testoLiveFonte({ liveFonte: 'utenti', liveSegnalazioni: 0 })).toBeNull();
+  });
+
+  it('formats user live reports in Italian and English', () => {
+    expect(testoLiveFonte({ liveFonte: 'utenti', liveSegnalazioni: 1 })).toBe('Adesso: 1 segnalazione negli ultimi 45 min');
+    expect(testoLiveFonte({ liveFonte: 'utenti', liveSegnalazioni: 3 })).toBe('Adesso: 3 segnalazioni negli ultimi 45 min');
+
+    scegli('en');
+    expect(testoLiveFonte({ liveFonte: 'utenti', liveSegnalazioni: 1 })).toBe('Right now: 1 report in the last 45 min');
+    expect(testoLiveFonte({ liveFonte: 'utenti', liveSegnalazioni: 3 })).toBe('Right now: 3 reports in the last 45 min');
   });
 });
