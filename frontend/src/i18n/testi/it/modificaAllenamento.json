@@ -53,5 +53,6 @@
   "esercizioRimosso": "Nessuna serie: salvando, l'esercizio sparirà da questo allenamento.",
   "aggiungiSerie": "Aggiungi serie",
   "salvo": "Salvo…",
-  "salvaModifiche": "Salva modifiche"
+  "salvaModifiche": "Salva modifiche",
+  "alPostoDi": "al posto di {nome}"
 }

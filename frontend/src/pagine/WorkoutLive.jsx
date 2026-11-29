@@ -30,9 +30,22 @@ import { ATTESA_ANNULLA_MS, rinumera, copiaDi, serieOggiDopoCopia, suggerimentoD
 import { RPE_LABELS, RIAPERTURA_MAX_MINUTI } from '../utils/costanti.js';
 import { formattaPeso, formattaNumero, formattaData, formattaDurata, nomeEsercizio, nomeGruppo, nomeAttrezzatura } from '../utils/formattatori.js';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Shuffle, RotateCcw } from 'lucide-react';
 import FineAllenamento from '../componenti/specifici/FineAllenamento.jsx';
 import RigaSerieScorrevole from '../componenti/specifici/RigaSerieScorrevole.jsx';
 import BannerAffluenza from '../componenti/specifici/BannerAffluenza.jsx';
+import FoglioRiserva from '../componenti/specifici/FoglioRiserva.jsx';
+import {
+  eCardioEsercizio,
+  scambiaConRiserva,
+  ripristinaOriginale,
+  appartieneASlot,
+  serieFatteNelSlot,
+  prossimoNumeroSerie,
+  statoRiservaCarico,
+  esercizioOriginaleDi,
+  alternativeDellaScheda
+} from '../utils/riserva.js';
 
 /** The load proposal by outcome: label (a translation key) and colors of the card */
 const STILE_PROPOSTA = {
@@ -122,6 +135,8 @@ export default function WorkoutLive() {
   const chiusura = useVoceInCoda(utenteId, idChiusura);
   const [mostraSelettoreEsercizi, setMostraSelettoreEsercizi] = useState(false);
   const [mostraRicercaEsercizi, setMostraRicercaEsercizi] = useState(false);
+  const [mostraFoglioRiserva, setMostraFoglioRiserva] = useState(false);
+  const [saltatePerEsercizio, setSaltatePerEsercizio] = useState(() => ss?.saltatePerEsercizio ?? {});
   const [catalogoEsercizi, setCatalogoEsercizi] = useState([]);
   const [ricercaTesto, setRicercaTesto] = useState('');
   // The exercises restored from localStorage, otherwise the plan's ones
@@ -249,7 +264,7 @@ export default function WorkoutLive() {
       // localStorage full or unavailable — ignore silently
     }
   }, [CHIAVE_PROGRESSO]);
-  const statoAttuale = () => ({ esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio });
+  const statoAttuale = () => ({ esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio });
 
   // --- Save progress in localStorage (500ms debounce) ---
   // The delay only avoids writing on every keystroke in the fields. Recorded
@@ -261,12 +276,12 @@ export default function WorkoutLive() {
 
     if (salvaTimeoutRef.current) clearTimeout(salvaTimeoutRef.current);
     salvaTimeoutRef.current = setTimeout(
-      () => salvaProgressi({ esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio }), 500);
+      () => salvaProgressi({ esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio }), 500);
 
     return () => {
       if (salvaTimeoutRef.current) clearTimeout(salvaTimeoutRef.current);
     };
-  }, [esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, id, mostraRiepilogo, giaConclusa, salvaProgressi]);
+  }, [esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio, id, mostraRiepilogo, giaConclusa, salvaProgressi]);
 
   /** Clear the saved progress (completion or abandonment) */
   const pulisciProgressi = useCallback(() => {
@@ -283,11 +298,16 @@ export default function WorkoutLive() {
   /** The point where you were, rebuilt from the sets on the server (utils/ripresa.js) */
   const ricostruisci = useCallback((dati) => {
     const stato = statoDaSessione(dati);
+    const saltateMap = {};
+    for (const s of dati.logSerie ?? []) {
+      if (diLavoro(s) && !s.completato) saltateMap[s.esercizioId] = (saltateMap[s.esercizioId] ?? 0) + 1;
+    }
     setEserciziLive(stato.eserciziLive);
     setSerieCompletate(stato.serieCompletate);
     setEsercizioIdx(stato.esercizioIdx);
     setSerieCorrente(stato.serieCorrente);
     setTempoInizio(stato.tempoInizio);
+    setSaltatePerEsercizio(saltateMap);
   }, []);
 
   // Load the session if it does not come from the state
@@ -333,15 +353,34 @@ export default function WorkoutLive() {
     return () => disattivaWakeLock();
   }, [giaConclusa, attivaWakeLock, disattivaWakeLock]);
 
-  // Last time's loads for each scheduled exercise. Before, we looked only at
-  // the last session of the same plan: with a new plan nothing appeared, even
-  // if the exercise had already been done elsewhere.
-  const idEsercizi = [...new Set(eserciziLive.map(e => e.esercizioId))].sort((a, b) => a - b).join(',');
+  // Last time's loads for each scheduled exercise, active/original swap, and
+  // plan backups (prefetched so plan backups have their history offline too).
+  // Merges responses so an original exercise's load stays available after swapping.
+  const carichiCaricatiRef = useRef({ sessioneId: null, ids: new Set() });
+  const idEsercizi = useMemo(() => {
+    const principali = eserciziLive.flatMap(e => [e.esercizioId, e.esercizioOriginale?.esercizioId]).filter(Boolean);
+    const riserve = eserciziLive.flatMap(e => alternativeDellaScheda(e).map(a => a.id));
+    return [...new Set([...principali, ...riserve])].join(',');
+  }, [eserciziLive]);
+
   useEffect(() => {
     if (!sessione?.id || !idEsercizi) return;
+    if (carichiCaricatiRef.current.sessioneId !== sessione.id) {
+      carichiCaricatiRef.current = { sessioneId: sessione.id, ids: new Set() };
+    }
+    const mancanti = idEsercizi
+      .split(',')
+      .map(Number)
+      .filter(idNum => idNum > 0 && !carichiCaricatiRef.current.ids.has(idNum))
+      .slice(0, 50);
+    if (mancanti.length === 0) return;
     let annullato = false;
-    api.get(`/sessioni/ultimi-carichi?esercizi=${idEsercizi}&escludi=${sessione.id}`)
-      .then(r => { if (!annullato) setUltimiCarichi(r.dati || {}); })
+    api.get(`/sessioni/ultimi-carichi?esercizi=${mancanti.join(',')}&escludi=${sessione.id}`)
+      .then(r => {
+        if (annullato) return;
+        mancanti.forEach(idNum => carichiCaricatiRef.current.ids.add(idNum));
+        setUltimiCarichi(prev => ({ ...prev, ...(r.dati || {}) }));
+      })
       .catch(() => { /* the reference is a help: without it, we carry on */ });
     return () => { annullato = true; };
   }, [sessione?.id, idEsercizi]);
@@ -385,12 +424,13 @@ export default function WorkoutLive() {
   const { visibili: eserciziVisibili, restanti, mostraAltri } = useAPezzi(eserciziFiltrati);
 
   // --- Tracking of completed exercises ---
-  // An exercise is "completed" when it has as many recorded working sets as
-  // planned today (serieDiOggi): warm-up and drop sets do not count (utils/tipiSerie.js)
+  // An exercise slot is "completed" when it has as many recorded working sets
+  // (on the planned exercise or on a backup) as planned today (serieDiOggi):
+  // warm-up and drop sets do not count (utils/tipiSerie.js)
   const contaSeriePerEsercizio = useCallback((idxEsercizio) => {
     const es = esercizi[idxEsercizio];
     if (!es) return 0;
-    return serieCompletate.filter(s => s.esercizioId === es.esercizioId && diLavoro(s)).length;
+    return serieFatteNelSlot(es, serieCompletate).length;
   }, [esercizi, serieCompletate]);
 
   // Sets done or skipped: in a superset or circuit the skipped ones are kept
@@ -451,20 +491,29 @@ export default function WorkoutLive() {
   // they have been waiting for a few seconds (with a network they go right away)
   const codaFerma = coda.quante > 0 && oraAttuale.getTime() - Date.parse(coda.dalle) > CODA_FERMA_MS;
 
-  // Completed sets for the current exercise: warm-up, then each set with its drop sets
-  const serieEsercizio = ordinaSerie(serieCompletate.filter(
-    s => s.esercizioId === esercizioAttuale?.esercizioId
-  ));
+  // Completed sets for the current slot (original + any backup): warm-up, then each set with its drop sets
+  const serieEsercizio = ordinaSerie(
+    esercizioAttuale ? serieCompletate.filter(s => appartieneASlot(s, esercizioAttuale)) : []
+  );
+  const serieEsercizioAttivo = esercizioAttuale
+    ? serieEsercizio.filter(s => s.esercizioId === esercizioAttuale.esercizioId)
+    : [];
 
   // With a barbell, the plates to load per side for the weight entered
   const bilanciere = bilanciereDi(esercizioAttuale?.esercizio);
   const dischi = bilanciere ? dischiPerLato(form.peso, bilanciere.peso) : null;
 
-  const isCardio = esercizioAttuale?.esercizio?.attrezzatura?.categoria === 'CARDIO' || 
-                   esercizioAttuale?.esercizio?.gruppoMuscoloPrimario?.toLowerCase() === 'cardio';
+  const isCardio = eCardioEsercizio(esercizioAttuale?.esercizio);
 
-  // Last time's sets for the current exercise
-  const caricoPrecedente = ultimiCarichi[esercizioAttuale?.esercizioId] || null;
+  // Last time's sets for the current exercise (or reference weight on original if backup has no history)
+  const { carico: caricoPrecedente, pesoOriginale } = isCardio
+    ? { carico: null, pesoOriginale: null }
+    : statoRiservaCarico({
+        voce: esercizioAttuale,
+        ultimiCarichi,
+        serieCompletate,
+        serieCorrente
+      });
   const seriePrecedenti = caricoPrecedente?.serie || [];
   // Reference for the set to do: the same set as last time, or the last one
   // done if fewer were done back then
@@ -484,11 +533,11 @@ export default function WorkoutLive() {
   const usaProposta = () => setForm(p => ({ ...p, peso: String(proposta.peso) }));
 
   // --- Warm-up and drop sets (utils/tipiSerie.js) ---
-  // Before the first working set, the ramp up to today's weight: the one
-  // entered, otherwise the proposal or last time's. The heaviest steps above
-  // the warm-ups already done remain.
-  const lavoroIniziato = serieEsercizio.some(diLavoro);
-  const riscaldamenti = serieEsercizio.filter(s => s.tipo === 'RISCALDAMENTO');
+  // Before the first working set of the active exercise, the ramp up to
+  // today's weight: the one entered, otherwise the proposal or last time's.
+  // The heaviest steps above the warm-ups already done remain.
+  const lavoroIniziato = serieEsercizioAttivo.some(diLavoro);
+  const riscaldamenti = serieEsercizioAttivo.filter(s => s.tipo === 'RISCALDAMENTO');
   const pesoDiLavoro = Number(form.peso) || proposta?.peso || (riferimento && !riferimentoCardio ? riferimento.pesoEffettivo : 0);
   const pesoScaldato = Math.max(0, ...riscaldamenti.map(s => s.pesoEffettivo));
   const rampa = isCardio || lavoroIniziato
@@ -512,11 +561,15 @@ export default function WorkoutLive() {
    * A warm-up set: it shows among the sets done but does not count among
    * the plan's sets and does not start the rest. true if recorded.
    */
+  const esercizioPrevistoCorrente = esercizioAttuale?.esercizioOriginale?.esercizioId ?? null;
+  const numeroSerieAttivo = prossimoNumeroSerie(esercizioAttuale, serieCompletate, serieCorrente, saltatePerEsercizio);
+
   const registraRiscaldamento = (peso, ripetizioni) => {
     if (inviandoRef.current || !(peso >= 0) || !(ripetizioni > 0)) return false;
     riposaUnAttimo();
     const dati = {
       esercizioId: esercizioAttuale.esercizioId,
+      ...(esercizioPrevistoCorrente != null && { esercizioPrevistoId: esercizioPrevistoCorrente }),
       serieNumero: riscaldamenti.length + 1,
       tipo: 'RISCALDAMENTO',
       pesoEffettivo: peso,
@@ -538,7 +591,8 @@ export default function WorkoutLive() {
 
     const datiSerie = {
       esercizioId: esercizioAttuale.esercizioId,
-      serieNumero: serieCorrente,
+      ...(esercizioPrevistoCorrente != null && { esercizioPrevistoId: esercizioPrevistoCorrente }),
+      serieNumero: numeroSerieAttivo,
       tipo: 'LAVORO',
       pesoEffettivo: isCardio ? 0 : parseFloat(form.peso),
       repEffettive: isCardio ? 0 : parseInt(form.rep),
@@ -553,7 +607,8 @@ export default function WorkoutLive() {
     // The drop sets done with this set: same number, right after it
     const dropFatti = isCardio ? [] : drop.filter(d => d.peso !== '' && d.rep !== '').map(d => ({
       esercizioId: esercizioAttuale.esercizioId,
-      serieNumero: serieCorrente,
+      ...(esercizioPrevistoCorrente != null && { esercizioPrevistoId: esercizioPrevistoCorrente }),
+      serieNumero: numeroSerieAttivo,
       tipo: 'DROP',
       pesoEffettivo: parseFloat(d.peso),
       repEffettive: parseInt(d.rep),
@@ -625,12 +680,18 @@ export default function WorkoutLive() {
     riposaUnAttimo();
     registraSerie({
       esercizioId: esercizioAttuale.esercizioId,
-      serieNumero: serieCorrente,
+      ...(esercizioPrevistoCorrente != null && { esercizioPrevistoId: esercizioPrevistoCorrente }),
+      serieNumero: numeroSerieAttivo,
       pesoEffettivo: 0,
       repEffettive: 0,
       completato: false,
       motivoSaltoEsercizio: 'Saltata'
     });
+    const nuoveSaltatePerEsercizio = {
+      ...saltatePerEsercizio,
+      [esercizioAttuale.esercizioId]: (saltatePerEsercizio[esercizioAttuale.esercizioId] ?? 0) + 1
+    };
+    setSaltatePerEsercizio(nuoveSaltatePerEsercizio);
     const inGruppo = Boolean(gruppi[esercizioIdx]);
     const eserciziDopo = inGruppo
       ? esercizi.map((es, i) => (i === esercizioIdx ? { ...es, saltate: (es.saltate ?? 0) + 1 } : es))
@@ -639,16 +700,21 @@ export default function WorkoutLive() {
     const passo = passoDopoSerie(esercizi, fatteDopoQuesta(), esercizioIdx);
     const verso = passo.prossimoIdx;
     if (verso !== -1 && verso !== esercizioIdx) {
-      salvaProgressi({ ...statoAttuale(), eserciziLive: eserciziDopo, esercizioIdx: verso, ...statoEsercizio(verso, form) });
+      salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, esercizioIdx: verso, ...statoEsercizio(verso, form) });
       cambiaEsercizio(verso);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      salvaProgressi({ ...statoAttuale(), eserciziLive: eserciziDopo, serieCorrente: serieCorrente + 1 });
+      salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, serieCorrente: serieCorrente + 1 });
       setSerieCorrente(serieCorrente + 1);
     }
     if (inGruppo && passo.fineGiro) {
-      const membri = esercizi.filter((_, i) => gruppi[i]?.lettera === gruppi[esercizioIdx].lettera).map(es => es.esercizioId);
-      const qualcunoHaFatto = serieCompletate.some(s => membri.includes(s.esercizioId) && diLavoro(s) && s.serieNumero === serieCorrente);
+      const letteraGruppo = gruppi[esercizioIdx].lettera;
+      const qualcunoHaFatto = esercizi.some((es, i) => {
+        if (i === esercizioIdx || gruppi[i]?.lettera !== letteraGruppo) return false;
+        const fatte = contaSeriePerEsercizio(i);
+        return (!(es.saltate > 0) && fatte >= serieCorrente)
+          || serieCompletate.some(s => appartieneASlot(s, es) && diLavoro(s) && s.serieNumero === serieCorrente);
+      });
       if (qualcunoHaFatto) avviaRecuperoDopo(passo, serieCompletate);
     }
   };
@@ -675,12 +741,15 @@ export default function WorkoutLive() {
    */
   const statoEsercizio = (indice, f, serie = serieCompletate) => {
     const es = esercizi[indice];
-    const fatte = es ? serie.filter(s => s.esercizioId === es.esercizioId && diLavoro(s)) : [];
-    const ultima = fatte[fatte.length - 1];
+    const fatteSlot = es ? serieFatteNelSlot(es, serie) : [];
+    const fatteCorrenti = es
+      ? serie.filter(s => s.esercizioId === es.esercizioId && appartieneASlot(s, es) && diLavoro(s))
+      : [];
+    const ultima = fatteCorrenti[fatteCorrenti.length - 1];
     const nuovo = formPerNuovoEsercizio(f);
     return {
       // Skipped sets of a superset member count too (saltate, see fatteDi)
-      serieCorrente: fatte.length + (es?.saltate ?? 0) + 1,
+      serieCorrente: fatteSlot.length + (es?.saltate ?? 0) + 1,
       form: ultima && ultima.pesoEffettivo > 0 ? { ...nuovo, peso: String(ultima.pesoEffettivo) } : nuovo
     };
   };
@@ -692,7 +761,36 @@ export default function WorkoutLive() {
     setSerieCorrente(stato.serieCorrente);
     setForm(stato.form);
     setMostraSelettoreEsercizi(false);
+    setMostraFoglioRiserva(false);
     setMostraVideo(false);
+  };
+
+  /** Swap current slot with a backup exercise or restore the planned one. */
+  const applicaScambioSlot = (nuovaVoce) => {
+    const eserciziDopo = esercizi.map((es, i) => (i === esercizioIdx ? nuovaVoce : es));
+    const fatteCorrenti = serieCompletate.filter(
+      s => s.esercizioId === nuovaVoce.esercizioId && appartieneASlot(s, nuovaVoce) && diLavoro(s)
+    );
+    const ultima = fatteCorrenti[fatteCorrenti.length - 1];
+    const baseForm = formPerNuovoEsercizio(form);
+    const nuovoForm = ultima && ultima.pesoEffettivo > 0
+      ? { ...baseForm, peso: String(ultima.pesoEffettivo) }
+      : baseForm;
+    setEserciziLive(eserciziDopo);
+    setForm(nuovoForm);
+    setMostraFoglioRiserva(false);
+    setMostraVideo(false);
+    salvaProgressi({ ...statoAttuale(), eserciziLive: eserciziDopo, form: nuovoForm });
+  };
+
+  const scegliRiserva = (nuovaRiserva) => {
+    if (!esercizioAttuale) return;
+    applicaScambioSlot(scambiaConRiserva(esercizioAttuale, nuovaRiserva));
+  };
+
+  const tornaAllOriginale = () => {
+    if (!esercizioAttuale?.esercizioOriginale) return;
+    applicaScambioSlot(ripristinaOriginale(esercizioAttuale));
   };
 
   // --- Sets of today (utils/ripresa.js, serieDiOggi) ---
@@ -737,7 +835,7 @@ export default function WorkoutLive() {
     const { serie: dopo, via } = rinumera(serieCompletate, serie.idClient);
     if (!via.length) return;
     const lavoro = tipoDi(serie) === 'LAVORO';
-    const corrente = serie.esercizioId === esercizioAttuale?.esercizioId;
+    const corrente = Boolean(esercizioAttuale && appartieneASlot(serie, esercizioAttuale));
     const serieDopo = lavoro && corrente ? Math.max(1, serieCorrente - 1) : serieCorrente;
     salvaProgressi({ ...statoAttuale(), serieCompletate: dopo, serieCorrente: serieDopo });
     setSerieCompletate(dopo);
@@ -745,7 +843,15 @@ export default function WorkoutLive() {
     const messaggio = tipoDi(serie) === 'RISCALDAMENTO' ? t('workoutLive.scorri.eliminatoRiscaldamento')
       : tipoDi(serie) === 'DROP' ? t('workoutLive.scorri.eliminatoDrop')
         : t('workoutLive.scorri.eliminata', { numero: serie.serieNumero });
-    mostraAvviso({ genere: 'elimina', idClient: serie.idClient, prima: serieCompletate, esercizioId: serie.esercizioId, lavoro, messaggio });
+    mostraAvviso({
+      genere: 'elimina',
+      idClient: serie.idClient,
+      prima: serieCompletate,
+      esercizioId: serie.esercizioId,
+      esercizioPrevistoId: serie.esercizioPrevistoId ?? null,
+      lavoro,
+      messaggio
+    });
   };
 
   /**
@@ -761,7 +867,7 @@ export default function WorkoutLive() {
     const oggiPrima = esercizioAttuale.serieOggi;
     const oggi = lavoro ? serieOggiDopoCopia(serieDiOggi(esercizioAttuale) ?? 0, fatteDi(esercizioIdx)) : null;
     if (lavoro && oggi == null) return false;
-    const dati = copiaDi(serie, { prossimoNumero: serieCorrente, riscaldamenti: riscaldamenti.length });
+    const dati = copiaDi(serie, { prossimoNumero: numeroSerieAttivo, riscaldamenti: riscaldamenti.length });
     if (!dati) return false;
     vistoSuggerimento();
     riposaUnAttimo();
@@ -777,7 +883,11 @@ export default function WorkoutLive() {
     setSerieCorrente(serieDopo);
     if (alzata) setEserciziLive(eserciziDopo);
     mostraAvviso({
-      genere: 'copia', idClient: voce.id, esercizioId: serie.esercizioId, lavoro,
+      genere: 'copia',
+      idClient: voce.id,
+      esercizioId: serie.esercizioId,
+      esercizioPrevistoId: serie.esercizioPrevistoId ?? null,
+      lavoro,
       ...(alzata && { indice: esercizioIdx, oggiPrima }),
       messaggio: lavoro ? t('workoutLive.scorri.copiata', { numero: dati.serieNumero }) : t('workoutLive.scorri.copiatoRiscaldamento')
     });
@@ -789,7 +899,10 @@ export default function WorkoutLive() {
     const a = avvisoRef.current;
     scartaAvviso();
     if (!a) return;
-    const corrente = a.esercizioId === esercizioAttuale?.esercizioId;
+    const corrente = Boolean(esercizioAttuale && appartieneASlot({
+      esercizioId: a.esercizioId,
+      esercizioPrevistoId: a.esercizioPrevistoId ?? null
+    }, esercizioAttuale));
     if (a.genere === 'elimina') {
       const serieDopo = a.lavoro && corrente ? serieCorrente + 1 : serieCorrente;
       salvaProgressi({ ...statoAttuale(), serieCompletate: a.prima, serieCorrente: serieDopo });
@@ -1276,6 +1389,11 @@ export default function WorkoutLive() {
             </div>
           )}
           <h2 className="text-xl md:text-2xl font-bold">{nomeEsercizio(esercizioAttuale.esercizio)}</h2>
+          {esercizioAttuale.esercizioOriginale && (
+            <p className="text-xs font-medium text-[var(--accent)] mt-0.5">
+              {t('workoutLive.riserva.alPostoDi', { nome: nomeEsercizio(esercizioAttuale.esercizioOriginale.esercizio) })}
+            </p>
+          )}
           <p className="text-sm text-[var(--testo-terziario)] mt-1">
             {nomeGruppo(esercizioAttuale.esercizio.gruppoMuscoloPrimario)}
             {isCardio
@@ -1293,6 +1411,29 @@ export default function WorkoutLive() {
                 ? ` · ${t('workoutLive.esercizio.riepilogoSerieGruppo', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget })}`
                 : ` · ${t('workoutLive.esercizio.riepilogoSerie', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget, secondi: esercizioAttuale.recuperoSecondi })}`}
           </p>
+          {!giaConclusa && !isCardio && !esercizioAttuale.riscaldamento && (
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-2.5">
+              {esercizioAttuale.esercizioOriginale && (
+                <button
+                  type="button"
+                  onClick={tornaAllOriginale}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-dim)] text-[var(--accent)] hover:bg-[var(--accent-pieno)] hover:text-white transition-colors"
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  {t('workoutLive.riserva.torna', { nome: nomeEsercizio(esercizioAttuale.esercizioOriginale.esercizio) })}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setMostraFoglioRiserva(true)}
+                aria-label={t('workoutLive.riserva.ariaPulsante', { nome: nomeEsercizio(esercizioOriginaleDi(esercizioAttuale)) })}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border border-[var(--bordo-light)] bg-[var(--bg-terziario)] text-[var(--testo-secondario)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+              >
+                <Shuffle size={13} aria-hidden="true" />
+                {esercizioAttuale.esercizioOriginale ? t('workoutLive.riserva.altra') : t('workoutLive.riserva.pulsante')}
+              </button>
+            </div>
+          )}
         </motion.div>
 
         {/* Exercise video (YouTube embed) */}
@@ -1373,30 +1514,38 @@ export default function WorkoutLive() {
                         </button>
                       </div>
                     )}
-                    {serieEsercizio.map((s, i) => (
-                      <RigaSerieScorrevole
-                        key={s.idClient ?? s.id ?? i}
-                        attivo={scorriAttivo && Boolean(s.idClient)}
-                        copiabile={s.tipo !== 'DROP'}
-                        onElimina={() => eliminaSerieFatta(s)}
-                        onCopia={() => copiaSerieFatta(s)}
-                        nome={s.tipo === 'RISCALDAMENTO'
-                          ? t('workoutLive.scorri.nomeRiscaldamento', { numero: s.serieNumero })
-                          : s.tipo === 'DROP' ? t('workoutLive.scorri.nomeDrop', { numero: s.serieNumero })
-                            : t('workoutLive.scorri.nomeSerie', { numero: s.serieNumero ?? i + 1 })}
-                        classe={`${s.tipo === 'RISCALDAMENTO' ? 'bg-[var(--bg-terziario)]' : 'bg-[var(--successo-dim)]'} ${s.tipo === 'DROP' ? 'ml-6' : ''}`}
-                        etichetta={
-                          <span className={s.tipo === 'RISCALDAMENTO' ? 'text-[var(--testo-secondario)]' : 'text-[var(--successo)]'}>
-                            {s.tipo === 'RISCALDAMENTO'
-                              ? t('workoutLive.serieFatte.riscaldamento')
-                              : s.tipo === 'DROP' ? t('workoutLive.drop.etichetta') : t('workoutLive.serieFatte.serie', { numero: s.serieNumero ?? i + 1 })}
-                          </span>
-                        }
-                        valore={s.durataMinuti
-                          ? `${s.durataMinuti} min ${s.livelloResistenza ? t('workoutLive.serieFatte.livello', { livello: s.livelloResistenza }) : ''}`
-                          : `${formattaPeso(s.pesoEffettivo)} kg × ${s.repEffettive}`}
-                      />
-                    ))}
+                    {serieEsercizio.map((s, i) => {
+                      const nomeAltro = s.esercizioId !== esercizioAttuale.esercizioId
+                        ? (s.esercizioId === esercizioAttuale.esercizioOriginale?.esercizioId
+                          ? nomeEsercizio(esercizioAttuale.esercizioOriginale.esercizio)
+                          : nomeEsercizio(s.esercizio))
+                        : null;
+                      return (
+                        <RigaSerieScorrevole
+                          key={s.idClient ?? s.id ?? i}
+                          attivo={scorriAttivo && Boolean(s.idClient)}
+                          copiabile={s.tipo !== 'DROP' && s.esercizioId === esercizioAttuale.esercizioId}
+                          onElimina={() => eliminaSerieFatta(s)}
+                          onCopia={() => copiaSerieFatta(s)}
+                          nome={s.tipo === 'RISCALDAMENTO'
+                            ? t('workoutLive.scorri.nomeRiscaldamento', { numero: s.serieNumero })
+                            : s.tipo === 'DROP' ? t('workoutLive.scorri.nomeDrop', { numero: s.serieNumero })
+                              : t('workoutLive.scorri.nomeSerie', { numero: s.serieNumero ?? i + 1 })}
+                          classe={`${s.tipo === 'RISCALDAMENTO' ? 'bg-[var(--bg-terziario)]' : 'bg-[var(--successo-dim)]'} ${s.tipo === 'DROP' ? 'ml-6' : ''}`}
+                          etichetta={
+                            <span className={s.tipo === 'RISCALDAMENTO' ? 'text-[var(--testo-secondario)]' : 'text-[var(--successo)]'}>
+                              {s.tipo === 'RISCALDAMENTO'
+                                ? t('workoutLive.serieFatte.riscaldamento')
+                                : s.tipo === 'DROP' ? t('workoutLive.drop.etichetta') : t('workoutLive.serieFatte.serie', { numero: s.serieNumero ?? i + 1 })}
+                              {nomeAltro && <span className="text-[11px] font-normal text-[var(--testo-terziario)]"> · {nomeAltro}</span>}
+                            </span>
+                          }
+                          valore={s.durataMinuti
+                            ? `${s.durataMinuti} min ${s.livelloResistenza ? t('workoutLive.serieFatte.livello', { livello: s.livelloResistenza }) : ''}`
+                            : `${formattaPeso(s.pesoEffettivo)} kg × ${s.repEffettive}`}
+                        />
+                      );
+                    })}
                   </div>
                 </motion.div>
               )}
@@ -1523,6 +1672,14 @@ export default function WorkoutLive() {
                 </span>
                 <span className="text-xs font-bold text-[var(--accent)] shrink-0">{t('workoutLive.usa')}</span>
               </button>
+            )}
+
+            {/* Backup with no history of its own: show original's load without suggesting a number */}
+            {!proposta && pesoOriginale != null && (
+              <div className="flex items-center justify-center gap-2 px-3 py-2 rounded-[var(--raggio-md)] border border-[var(--bordo-light)] bg-[var(--bg-terziario)] text-xs text-[var(--testo-secondario)]">
+                <Shuffle size={13} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
+                <span>{t('workoutLive.riserva.sullOriginale', { peso: formattaPeso(pesoOriginale) })}</span>
+              </div>
             )}
 
             {/* Before the first set: the warm-up ramp, one tap per step done */}
@@ -1763,6 +1920,11 @@ export default function WorkoutLive() {
                         }`}>
                           {nomeEsercizio(es.esercizio)}
                         </p>
+                        {es.esercizioOriginale && (
+                          <p className="text-[11px] text-[var(--accent)] truncate">
+                            {t('workoutLive.riserva.alPostoDi', { nome: nomeEsercizio(es.esercizioOriginale.esercizio) })}
+                          </p>
+                        )}
                         <p className="text-xs text-[var(--testo-terziario)] mt-0.5">
                           {tutteSeriFatte
                             ? (cardioItem ? t('workoutLive.selettore.completato') : t('workoutLive.selettore.serieComplete', { fatte: seriFatte, count: serieDiOggi(es) ?? 0 }))
@@ -1791,6 +1953,16 @@ export default function WorkoutLive() {
       </AnimatePresence>
 
       {cassettoRicerca}
+
+      <FoglioRiserva
+        aperto={mostraFoglioRiserva}
+        esercizioOriginale={esercizioOriginaleDi(esercizioAttuale)}
+        esercizioCorrenteId={esercizioAttuale?.esercizioId}
+        voceScheda={esercizioAttuale}
+        onScegli={scegliRiserva}
+        onTornaOriginale={tornaAllOriginale}
+        onChiudi={() => setMostraFoglioRiserva(false)}
+      />
 
       <AnimatePresence>
         {chiediFine && (

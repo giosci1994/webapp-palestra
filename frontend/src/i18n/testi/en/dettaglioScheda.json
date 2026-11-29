@@ -22,5 +22,6 @@
   "circuito": "Circuit {lettera} · in turn",
   "recuperoDopoGiro": "{secondi}s rest after round",
   "pausa": "{secondi}s pause",
-  "subitoIlProssimo": "then straight to the next"
+  "subitoIlProssimo": "then straight to the next",
+  "riserva": "Backup: {nomi}"
 }

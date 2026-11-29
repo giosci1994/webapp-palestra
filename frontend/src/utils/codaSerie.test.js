@@ -319,3 +319,30 @@ describe('eliminaSerie: una serie tolta con lo scorrimento', () => {
     expect(sessionePassataDa([uno, elimina('08:11', uno)])).toBeNull();
   });
 });
+
+describe('esercizioPrevistoId (backup sets in offline queue)', () => {
+  it('invia esercizioPrevistoId nella chiamata POST /sessioni/:id/serie', async () => {
+    const riserva = serie('08:10', { esercizioId: 20, esercizioPrevistoId: 10, serieNumero: 1 });
+    const { chiama, chiamate } = serverFinto();
+    expect(await inviaCoda(utente, { chiama, archivio })).toEqual({ inviate: 1, rimaste: 0 });
+    expect(chiamate[0]).toEqual({
+      percorso: '/sessioni/7/serie',
+      metodo: 'POST',
+      body: { ...riserva.dati, esercizioPrevistoId: 10, idClient: riserva.id, registrataIl: riserva.il }
+    });
+  });
+
+  it('conserva esercizioPrevistoId in sessionePassataDa anche dopo eliminazioni e rinumerazioni', () => {
+    const sOrig = serie('08:10', { esercizioId: 10, serieNumero: 1, pesoEffettivo: 80 });
+    const sRiserva1 = serie('08:15', { esercizioId: 20, esercizioPrevistoId: 10, serieNumero: 1, pesoEffettivo: 70 });
+    const sRiserva2 = serie('08:20', { esercizioId: 20, esercizioPrevistoId: 10, serieNumero: 2, pesoEffettivo: 70 });
+    const via1 = accoda(utente, { tipo: 'eliminaSerie', sessione: SESSIONE, dati: { idClient: sRiserva1.id } }, archivio, alle('08:21'));
+    const fine = termina('08:30');
+
+    const passata = sessionePassataDa([sOrig, sRiserva1, sRiserva2, via1, fine]);
+    expect(passata.serie).toEqual([
+      sOrig.dati,
+      { ...sRiserva2.dati, serieNumero: 1, esercizioPrevistoId: 10 }
+    ]);
+  });
+});

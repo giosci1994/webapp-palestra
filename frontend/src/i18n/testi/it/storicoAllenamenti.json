@@ -49,5 +49,6 @@
   "aggiornato": "Allenamento aggiornato: statistiche e record ora tengono conto delle correzioni.",
   "registrato": "Allenamento registrato nello storico.",
   "registratoConRecord_one": "Allenamento registrato — e hai un nuovo record personale!",
-  "registratoConRecord_other": "Allenamento registrato — e hai {count} nuovi record personali!"
+  "registratoConRecord_other": "Allenamento registrato — e hai {count} nuovi record personali!",
+  "alPostoDi": "al posto di {nome}"
 }

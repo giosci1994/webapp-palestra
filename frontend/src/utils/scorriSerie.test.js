@@ -86,6 +86,13 @@ describe('copiaDi', () => {
     expect(copiaDi(cardio, { prossimoNumero: 2, riscaldamenti: 0 })).toMatchObject({ durataMinuti: 20, livelloResistenza: 6, serieNumero: 2 });
     expect(copiaDi({ esercizioId: 1, tipo: 'DROP', serieNumero: 1 }, { prossimoNumero: 2, riscaldamenti: 0 })).toBeNull();
   });
+
+  it('conserva esercizioPrevistoId quando si copia una serie di riserva', () => {
+    const riserva = { idClient: 'b1', esercizioId: 20, esercizioPrevistoId: 10, tipo: 'LAVORO', serieNumero: 1, pesoEffettivo: 70, repEffettive: 10 };
+    expect(copiaDi(riserva, { prossimoNumero: 2, riscaldamenti: 0 })).toEqual({
+      esercizioId: 20, esercizioPrevistoId: 10, tipo: 'LAVORO', serieNumero: 2, pesoEffettivo: 70, repEffettive: 10, completato: true
+    });
+  });
 });
 
 describe('serieOggiDopoCopia', () => {

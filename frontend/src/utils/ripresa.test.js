@@ -119,4 +119,38 @@ describe('limitaSerieOggi', () => {
       expect([stato.esercizioIdx, stato.serieCorrente]).toEqual([2, 1]);
     });
   });
+
+  describe('con esercizio di riserva', () => {
+    const serieRiserva = (esercizioId, esercizioPrevistoId, completato = true) => ({
+      id: ++prossimoId,
+      esercizioId,
+      esercizioPrevistoId,
+      completato,
+      tipo: 'LAVORO',
+      esercizio: { id: esercizioId, nome: `Esercizio ${esercizioId}` },
+      esercizioPrevisto: { id: esercizioPrevistoId, nome: `Esercizio ${esercizioPrevistoId}` }
+    });
+
+    it('le serie fatte come riserva contano nello slot previsto, non creano un extra e riprendono la riserva attiva', () => {
+      const stato = statoDaSessione(sessione(serie(1), serieRiserva(20, 1)));
+      expect(stato.eserciziLive).toHaveLength(2);
+      expect(stato.eserciziLive[0].esercizioId).toBe(20);
+      expect(stato.eserciziLive[0].esercizioOriginale.esercizioId).toBe(1);
+      expect(stato.eserciziLive[0].serieTarget).toBe(3);
+      expect([stato.esercizioIdx, stato.serieCorrente]).toEqual([0, 3]);
+    });
+
+    it('se dopo la riserva si e\' tornati all\'originale, lo slot riprende sull\'originale', () => {
+      const stato = statoDaSessione(sessione(serieRiserva(20, 1), serie(1)));
+      expect(stato.eserciziLive[0].esercizioId).toBe(1);
+      expect(stato.eserciziLive[0].esercizioOriginale).toBeUndefined();
+      expect([stato.esercizioIdx, stato.serieCorrente]).toEqual([0, 3]);
+    });
+
+    it('finito lo slot con la riserva passa all\'esercizio successivo', () => {
+      const stato = statoDaSessione(sessione(serie(1), serieRiserva(20, 1), serieRiserva(20, 1)));
+      expect(stato.eserciziLive).toHaveLength(2);
+      expect([stato.esercizioIdx, stato.serieCorrente]).toEqual([1, 1]);
+    });
+  });
 });

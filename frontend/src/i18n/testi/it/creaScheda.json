@@ -37,5 +37,18 @@
   "unisci": "Unisci con il successivo",
   "unisciAria": "Unisci {nome} con {prossimo} in un superset",
   "separa": "Separa",
-  "separaAria": "Togli {nome} dal gruppo"
+  "separaAria": "Togli {nome} dal gruppo",
+  "riserva": {
+    "etichetta": "Riserve",
+    "aggiungi": "+ Riserva",
+    "aggiungiAria": "Aggiungi un esercizio di riserva per {nome}",
+    "rimuoviAria": "Rimuovi {nome} dalle riserve",
+    "cerca": "Cerca riserva nel catalogo...",
+    "proposte": "Proposte simili",
+    "catalogo": "Dal catalogo",
+    "caricamento": "Cerco proposte...",
+    "nessunRisultato": "Nessun esercizio disponibile",
+    "simile": "Simile",
+    "chiudi": "Chiudi"
+  }
 }

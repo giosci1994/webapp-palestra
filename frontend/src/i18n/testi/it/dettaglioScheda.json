@@ -22,5 +22,6 @@
   "circuito": "Circuito {lettera} · a turno",
   "recuperoDopoGiro": "{secondi}s rec. dopo il giro",
   "pausa": "{secondi}s pausa",
-  "subitoIlProssimo": "poi subito il prossimo"
+  "subitoIlProssimo": "poi subito il prossimo",
+  "riserva": "Riserva: {nomi}"
 }

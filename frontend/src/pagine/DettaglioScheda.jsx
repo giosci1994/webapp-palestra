@@ -10,6 +10,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api, scaricaFile } from '../config/api.js';
 import { LIVELLI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Shuffle } from 'lucide-react';
 import CreaScheda from '../componenti/specifici/CreaScheda.jsx';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useAllenamentoInCorso } from '../contesti/AllenamentoInCorsoContesto.jsx';
@@ -236,6 +237,21 @@ export default function DettaglioScheda() {
                   {es.note}
                 </p>
               )}
+
+              {/* Backup exercises configured for this exercise */}
+              {es.alternative?.length > 0 && (() => {
+                const nomi = [...es.alternative]
+                  .sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0))
+                  .map(a => nomeEsercizio(a.esercizio))
+                  .filter(Boolean);
+                if (!nomi.length) return null;
+                return (
+                  <p className="text-xs text-[var(--testo-secondario)] mt-2 sm:pl-12 flex items-center gap-1.5">
+                    <Shuffle size={12} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
+                    <span>{t('dettaglioScheda.riserva', { nomi: nomi.join(', ') })}</span>
+                  </p>
+                );
+              })()}
             </motion.div>
             );
           })}

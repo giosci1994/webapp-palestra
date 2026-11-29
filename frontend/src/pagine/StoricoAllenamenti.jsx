@@ -13,7 +13,7 @@ import { diLavoro } from '../utils/tipiSerie.js';
 import { blocchiStorico } from '../utils/superset.js';
 import { GRUPPI_MUSCOLARI, DURATA_SOSPETTA_MINUTI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trash2, Link2 } from 'lucide-react';
+import { Trash2, Link2, Shuffle } from 'lucide-react';
 import AggiungiAllenamentoPassato from '../componenti/specifici/AggiungiAllenamentoPassato.jsx';
 import ModificaAllenamento from '../componenti/specifici/ModificaAllenamento.jsx';
 
@@ -399,6 +399,17 @@ export default function StoricoAllenamenti() {
                     const voci = blocco.voci.map(({ es, indice: idx, etichetta }) => {
                       const gruppo = GRUPPI_MUSCOLARI[es.esercizio.gruppoMuscoloPrimario];
                       const isCardio = eCardioNelloStorico(es);
+                      const previstiUnici = [];
+                      const vistiPrevisti = new Set();
+                      for (const s of es.serie) {
+                        if (s.esercizioPrevisto && !vistiPrevisti.has(s.esercizioPrevisto.id)) {
+                          vistiPrevisti.add(s.esercizioPrevisto.id);
+                          previstiUnici.push(s.esercizioPrevisto);
+                        }
+                      }
+                      const previstoComune = es.serie.length > 0 && es.serie.every(s => s.esercizioPrevisto) && previstiUnici.length === 1
+                        ? previstiUnici[0]
+                        : null;
 
                       return (
                         <motion.div
@@ -424,6 +435,12 @@ export default function StoricoAllenamenti() {
                                 {etichetta && <span className="text-[var(--accent)] mr-1.5">{etichetta}</span>}
                                 {nomeEsercizio(es.esercizio)}
                               </p>
+                              {previstoComune && (
+                                <p className="text-[11px] font-medium text-[var(--accent)] flex items-center gap-1 truncate mt-0.5">
+                                  <Shuffle size={11} className="shrink-0" aria-hidden="true" />
+                                  <span className="truncate">{t('storicoAllenamenti.alPostoDi', { nome: nomeEsercizio(previstoComune) })}</span>
+                                </p>
+                              )}
                               <p className="text-[10px] text-[var(--testo-terziario)]">
                                 {t('storicoAllenamenti.gruppoESerie', { gruppo: nomeGruppo(es.esercizio.gruppoMuscoloPrimario), count: es.serie.filter(diLavoro).length })}
                               </p>
@@ -453,35 +470,41 @@ export default function StoricoAllenamenti() {
                             {es.serie.map((serie, sIdx) => (
                               <div
                                 key={sIdx}
-                                className={`grid ${isCardio ? 'grid-cols-3' : 'grid-cols-4'} gap-1 py-2.5 ${
-                                  sIdx < es.serie.length - 1 ? 'border-b border-[var(--bordo)]' : ''
-                                }`}
+                                className={sIdx < es.serie.length - 1 ? 'border-b border-[var(--bordo)]' : ''}
                               >
-                                <span className="text-sm text-center text-[var(--testo-secondario)]"
-                                      title={serie.tipo === 'RISCALDAMENTO' ? t('storicoAllenamenti.riscaldamento') : serie.tipo === 'DROP' ? t('storicoAllenamenti.dropDellaSerie', { numero: serie.serieNumero }) : undefined}>
-                                  {serie.tipo === 'RISCALDAMENTO' ? '🔥' : serie.tipo === 'DROP' ? '↳' : serie.serieNumero}
-                                </span>
-                                {isCardio ? (
-                                  <>
-                                    <span className="text-sm font-medium text-center">
-                                      {serie.durataMinuti} min
-                                    </span>
-                                    <span className="text-sm font-medium text-center">
-                                      {serie.livelloResistenza || '—'}
-                                    </span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <span className="text-sm font-medium text-center">
-                                      {formattaPeso(serie.pesoEffettivo)} kg
-                                    </span>
-                                    <span className="text-sm font-medium text-center">
-                                      {serie.repEffettive}
-                                    </span>
-                                    <span className="text-xs text-center text-[var(--testo-terziario)]">
-                                      {serie.rpe ? `${serie.rpe}` : '—'}
-                                    </span>
-                                  </>
+                                <div className={`grid ${isCardio ? 'grid-cols-3' : 'grid-cols-4'} gap-1 py-2.5`}>
+                                  <span className="text-sm text-center text-[var(--testo-secondario)]"
+                                        title={serie.tipo === 'RISCALDAMENTO' ? t('storicoAllenamenti.riscaldamento') : serie.tipo === 'DROP' ? t('storicoAllenamenti.dropDellaSerie', { numero: serie.serieNumero }) : undefined}>
+                                    {serie.tipo === 'RISCALDAMENTO' ? '🔥' : serie.tipo === 'DROP' ? '↳' : serie.serieNumero}
+                                  </span>
+                                  {isCardio ? (
+                                    <>
+                                      <span className="text-sm font-medium text-center">
+                                        {serie.durataMinuti} min
+                                      </span>
+                                      <span className="text-sm font-medium text-center">
+                                        {serie.livelloResistenza || '—'}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span className="text-sm font-medium text-center">
+                                        {formattaPeso(serie.pesoEffettivo)} kg
+                                      </span>
+                                      <span className="text-sm font-medium text-center">
+                                        {serie.repEffettive}
+                                      </span>
+                                      <span className="text-xs text-center text-[var(--testo-terziario)]">
+                                        {serie.rpe ? `${serie.rpe}` : '—'}
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                                {!previstoComune && serie.esercizioPrevisto && (
+                                  <p className="text-[11px] text-[var(--accent)] flex items-center gap-1 pb-2 pl-2">
+                                    <Shuffle size={11} className="shrink-0" aria-hidden="true" />
+                                    <span className="truncate">{t('storicoAllenamenti.alPostoDi', { nome: nomeEsercizio(serie.esercizioPrevisto) })}</span>
+                                  </p>
                                 )}
                               </div>
                             ))}

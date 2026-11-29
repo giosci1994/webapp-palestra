@@ -53,5 +53,6 @@
   "esercizioRimosso": "No sets: when you save, the exercise will be removed from this workout.",
   "aggiungiSerie": "Add set",
   "salvo": "Saving…",
-  "salvaModifiche": "Save changes"
+  "salvaModifiche": "Save changes",
+  "alPostoDi": "instead of {nome}"
 }
