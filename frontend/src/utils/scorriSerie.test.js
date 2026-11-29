@@ -62,6 +62,37 @@ describe('rinumera', () => {
     expect(numeri(rinumera(lista(), 'd1').serie)).toEqual(['r1:1', 'r2:2', 's1:1', 's2:2', 's3:3', 'x1:1']);
   });
 
+  describe('an exercise done in two slots (planned, and as a backup of exercise 3)', () => {
+    // Exercise 1 planned: sets 1-2; as exercise 3's backup: sets 1-2 with a drop
+    const dueSlot = () => [
+      { idClient: 'p1', esercizioId: 1, tipo: 'LAVORO', serieNumero: 1 },
+      { idClient: 'p2', esercizioId: 1, tipo: 'LAVORO', serieNumero: 2 },
+      { idClient: 'b1', esercizioId: 1, esercizioPrevistoId: 3, tipo: 'LAVORO', serieNumero: 1 },
+      { idClient: 'bd', esercizioId: 1, esercizioPrevistoId: 3, tipo: 'DROP', serieNumero: 1 },
+      { idClient: 'b2', esercizioId: 1, esercizioPrevistoId: 3, tipo: 'LAVORO', serieNumero: 2 }
+    ];
+
+    it('deleting a planned set moves only the planned ones', () => {
+      const { serie, via } = rinumera(dueSlot(), 'p1');
+      expect(via.map(s => s.idClient)).toEqual(['p1']);
+      expect(numeri(serie)).toEqual(['p2:1', 'b1:1', 'bd:1', 'b2:2']);
+    });
+
+    it('deleting a backup set takes its drop and moves only the backup ones', () => {
+      const { serie, via } = rinumera(dueSlot(), 'b1');
+      expect(via.map(s => s.idClient)).toEqual(['b1', 'bd']);
+      expect(numeri(serie)).toEqual(['p1:1', 'p2:2', 'b2:1']);
+    });
+
+    it('a null esercizioPrevistoId is the same slot as none', () => {
+      const lista = [
+        { idClient: 'a', esercizioId: 1, esercizioPrevistoId: null, tipo: 'LAVORO', serieNumero: 1 },
+        { idClient: 'b', esercizioId: 1, tipo: 'LAVORO', serieNumero: 2 }
+      ];
+      expect(numeri(rinumera(lista, 'a').serie)).toEqual(['b:1']);
+    });
+  });
+
   it('una chiave che non c\'e\' non cambia niente', () => {
     const prima = lista();
     expect(rinumera(prima, 'nessuna')).toEqual({ serie: prima, via: [] });
