@@ -11,8 +11,9 @@
 // Only aggregates come out of here: counts and averages, never a single
 // report or who sent it.
 //
-// Not wired to the crowd routes yet: what the app shows does not change
-// until GET /palestre/:id/affluenza and the reminder use these functions.
+// `uniscifonti`, `risolviLive`, `riepilogoFonti` and `ultimoAggiornamentoDi`
+// combine the historical Google rows with the users' cells and live reports
+// once the thresholds above are met.
 
 import prisma from '../config/database.js';
 import { FUSO_ORARIO, lunediLocale } from './date.js';
@@ -155,4 +156,107 @@ export async function liveSegnalato(palestraId, adesso = new Date()) {
     select: CAMPI
   });
   return aggregaLive(righe, adesso);
+}
+
+/** Google's live reading is valid for 90 minutes (the scraper runs every 30) */
+export const LIMITE_FRESCHEZZA_GOOGLE_LIVE_MS = 90 * 60 * 1000;
+
+/** True if a Google row carries a fresh live reading at `adesso` */
+export function liveGoogleValido(dato, adesso = new Date()) {
+  return Boolean(
+    dato?.liveLivello != null &&
+    dato.aggiornatoIl != null &&
+    (adesso.getTime() - new Date(dato.aggiornatoIl).getTime()) <= LIMITE_FRESCHEZZA_GOOGLE_LIVE_MS
+  );
+}
+
+/**
+ * Merges Google's crowd rows with the users' aggregated cells (`aggregaCelle`).
+ * Each cell with `sufficiente === true` replaces (or adds, if missing from
+ * Google) the matching weekday x hour slot; everything below threshold leaves
+ * the Google row untouched. Sorted by weekday and hour.
+ */
+export function uniscifonti(righeGoogle = [], celle = []) {
+  const unite = new Map();
+  for (const riga of righeGoogle) {
+    unite.set(`${riga.giornoSettimana}:${riga.ora}`, {
+      ...riga,
+      fonte: 'google',
+      segnalazioni: 0
+    });
+  }
+  for (const cella of celle) {
+    if (!cella?.sufficiente) continue;
+    unite.set(`${cella.giornoSettimana}:${cella.ora}`, {
+      giornoSettimana: cella.giornoSettimana,
+      ora: cella.ora,
+      livelloPercentuale: cella.livelloPercentuale,
+      aggiornatoIl: cella.ultimaSegnalazione,
+      fonte: 'utenti',
+      segnalazioni: cella.segnalazioni
+    });
+  }
+  return [...unite.values()].sort((a, b) => a.giornoSettimana - b.giornoSettimana || a.ora - b.ora);
+}
+
+/**
+ * Overall source ('google' | 'utenti' | 'misto') and total reports in the user
+ * cells actually used in `righe`. If there are no historical rows at all and a
+ * user live value is active, the overall source is 'utenti' with 0 cell reports.
+ */
+export function riepilogoFonti(righe = [], liveUtenti = null) {
+  let daUtenti = 0;
+  let daGoogle = 0;
+  let segnalazioni = 0;
+  for (const riga of righe) {
+    if (riga.fonte === 'utenti') {
+      daUtenti++;
+      segnalazioni += riga.segnalazioni || 0;
+    } else {
+      daGoogle++;
+    }
+  }
+  let fonte = 'google';
+  if (daUtenti > 0 && daGoogle > 0) fonte = 'misto';
+  else if (daUtenti > 0 || (righe.length === 0 && liveUtenti)) fonte = 'utenti';
+  return { fonte, segnalazioni };
+}
+
+/**
+ * Most recent timestamp among the merged rows actually used and the active
+ * user live reading (when used), or null when there are no dates.
+ */
+export function ultimoAggiornamentoDi(righe = [], liveUtenti = null) {
+  const istanti = [];
+  for (const riga of righe) {
+    if (riga?.aggiornatoIl) istanti.push(new Date(riga.aggiornatoIl).getTime());
+  }
+  if (liveUtenti?.ultimaSegnalazione) {
+    istanti.push(new Date(liveUtenti.ultimaSegnalazione).getTime());
+  }
+  return istanti.length > 0 ? new Date(Math.max(...istanti)) : null;
+}
+
+/**
+ * Picks the active live crowd value: Google's when it is fresh, otherwise the
+ * users' live aggregate (`liveSegnalato`), otherwise null.
+ */
+export function risolviLive(datoGoogle, liveUtenti, adesso = new Date()) {
+  if (liveGoogleValido(datoGoogle, adesso)) {
+    return {
+      livelloPercentuale: datoGoogle.liveLivello,
+      descrizione: datoGoogle.liveDescrizione ?? null,
+      fonte: 'google',
+      segnalazioni: 0
+    };
+  }
+  if (liveUtenti) {
+    return {
+      livelloPercentuale: liveUtenti.livelloPercentuale,
+      descrizione: null,
+      fonte: 'utenti',
+      segnalazioni: liveUtenti.segnalazioni
+    };
+  }
+  return { livelloPercentuale: null, descrizione: null, fonte: null, segnalazioni: 0 };
 }

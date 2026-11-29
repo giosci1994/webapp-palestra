@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import {
   percentualeDi, aggregaCelle, aggregaLive, LIVELLI_AFFLUENZA,
   MIN_SEGNALAZIONI_CELLA, MIN_UTENTI_CELLA, SETTIMANE_CELLA, MINUTI_LIVE, MIN_SEGNALAZIONI_LIVE, MIN_UTENTI_LIVE,
-  MIN_PERSONE_COSTANTI_CELLA, SETTIMANE_DIVERSE_PER_PERSONA, settimanaDi
+  MIN_PERSONE_COSTANTI_CELLA, SETTIMANE_DIVERSE_PER_PERSONA, settimanaDi,
+  uniscifonti, riepilogoFonti, ultimoAggiornamentoDi, risolviLive, LIMITE_FRESCHEZZA_GOOGLE_LIVE_MS
 } from '../../src/utils/affluenzaSegnalata.js';
 
 const MINUTO = 60 * 1000;
@@ -140,5 +141,90 @@ describe('aggregaLive', () => {
     assert.equal(live.livelloPercentuale, Math.round((85 + 5 * 0.5) / 1.5));
     assert.equal(live.ultimaSegnalazione.getTime(), ADESSO.getTime());
     assert.deepEqual(Object.keys(live).sort(), ['livelloPercentuale', 'segnalazioni', 'ultimaSegnalazione']);
+  });
+});
+
+describe('uniscifonti', () => {
+  const google = (giornoSettimana, ora, livelloPercentuale, aggiornatoIl = new Date('2026-10-12T18:30:00Z')) => ({
+    giornoSettimana, ora, livelloPercentuale, aggiornatoIl
+  });
+  const cella = (giornoSettimana, ora, { livelloPercentuale = 25, segnalazioni = 18, sufficiente = true, ultimaSegnalazione = fa(MINUTO) } = {}) => ({
+    giornoSettimana, ora, livelloPercentuale, segnalazioni, utenti: 3, personeCostanti: 2, ultimaSegnalazione, sufficiente
+  });
+
+  it('below threshold leaves Google rows unchanged and tags them as google with 0 reports', () => {
+    const righeGoogle = [google(1, 18, 42), google(1, 19, 60)];
+    const unite = uniscifonti(righeGoogle, [cella(1, 18, { sufficiente: false, livelloPercentuale: 85 })]);
+    assert.deepEqual(unite, [
+      { ...righeGoogle[0], fonte: 'google', segnalazioni: 0 },
+      { ...righeGoogle[1], fonte: 'google', segnalazioni: 0 }
+    ]);
+    assert.deepEqual(riepilogoFonti(unite), { fonte: 'google', segnalazioni: 0 });
+  });
+
+  it('a sufficient cell replaces the matching Google slot and keeps others untouched (mixed)', () => {
+    const dataUtenti = fa(10 * MINUTO);
+    const righeGoogle = [google(1, 18, 42), google(1, 19, 60)];
+    const unite = uniscifonti(righeGoogle, [cella(1, 18, { livelloPercentuale: 85, segnalazioni: 16, ultimaSegnalazione: dataUtenti })]);
+    assert.deepEqual(unite, [
+      { giornoSettimana: 1, ora: 18, livelloPercentuale: 85, aggiornatoIl: dataUtenti, fonte: 'utenti', segnalazioni: 16 },
+      { ...righeGoogle[1], fonte: 'google', segnalazioni: 0 }
+    ]);
+    assert.deepEqual(riepilogoFonti(unite), { fonte: 'misto', segnalazioni: 16 });
+  });
+
+  it('adds sufficient user cells even when Google has no data, sorted by day and hour, without user ids', () => {
+    const unite = uniscifonti([], [
+      cella(3, 9, { livelloPercentuale: 55, segnalazioni: 20 }),
+      cella(1, 18, { livelloPercentuale: 25, segnalazioni: 15 }),
+      cella(1, 7, { sufficiente: false, segnalazioni: 4 })
+    ]);
+    assert.deepEqual(unite.map(r => [r.giornoSettimana, r.ora, r.fonte, r.segnalazioni]), [
+      [1, 18, 'utenti', 15],
+      [3, 9, 'utenti', 20]
+    ]);
+    assert.ok(unite.every(r => !('utenteId' in r) && !('utenti' in r) && !('personeCostanti' in r)));
+    assert.deepEqual(riepilogoFonti(unite), { fonte: 'utenti', segnalazioni: 35 });
+  });
+});
+
+describe('riepilogoFonti and ultimoAggiornamentoDi', () => {
+  it('handles empty rows with or without an active user live reading', () => {
+    assert.deepEqual(riepilogoFonti([], null), { fonte: 'google', segnalazioni: 0 });
+    assert.deepEqual(riepilogoFonti([], { livelloPercentuale: 55, segnalazioni: 3, ultimaSegnalazione: ADESSO }), { fonte: 'utenti', segnalazioni: 0 });
+    assert.equal(ultimoAggiornamentoDi([], null), null);
+  });
+
+  it('picks the newest timestamp across used cells and user live', () => {
+    const vecchia = new Date('2026-10-12T18:30:00Z');
+    const cellaData = fa(2 * 60 * MINUTO);
+    const liveData = fa(5 * MINUTO);
+    const righe = [
+      { aggiornatoIl: vecchia, fonte: 'google', segnalazioni: 0 },
+      { aggiornatoIl: cellaData, fonte: 'utenti', segnalazioni: 15 }
+    ];
+    assert.equal(ultimoAggiornamentoDi(righe).getTime(), cellaData.getTime());
+    assert.equal(ultimoAggiornamentoDi(righe, { ultimaSegnalazione: liveData }).getTime(), liveData.getTime());
+  });
+});
+
+describe('risolviLive', () => {
+  const liveUtenti = { livelloPercentuale: 55, segnalazioni: 3, ultimaSegnalazione: fa(5 * MINUTO) };
+
+  it('uses fresh Google live first', () => {
+    const google = { liveLivello: 80, liveDescrizione: 'Busy', aggiornatoIl: fa(10 * MINUTO) };
+    assert.deepEqual(risolviLive(google, liveUtenti, ADESSO), {
+      livelloPercentuale: 80, descrizione: 'Busy', fonte: 'google', segnalazioni: 0
+    });
+  });
+
+  it('falls back to user live when Google live is stale or absent', () => {
+    const googleVecchio = { liveLivello: 80, liveDescrizione: 'Busy', aggiornatoIl: fa(LIMITE_FRESCHEZZA_GOOGLE_LIVE_MS + 1) };
+    assert.deepEqual(risolviLive(googleVecchio, liveUtenti, ADESSO), {
+      livelloPercentuale: 55, descrizione: null, fonte: 'utenti', segnalazioni: 3
+    });
+    assert.deepEqual(risolviLive(null, null, ADESSO), {
+      livelloPercentuale: null, descrizione: null, fonte: null, segnalazioni: 0
+    });
   });
 });

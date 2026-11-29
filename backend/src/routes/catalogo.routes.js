@@ -11,6 +11,15 @@ import { idNumerico } from '../middleware/validazione.js';
 import { t } from '../i18n/index.js';
 import { FUSO_ORARIO, orarioLocale } from '../utils/date.js';
 import { alternativeDi, eCardio } from '../services/esercizi.service.js';
+import {
+  celleNostre,
+  liveSegnalato,
+  liveGoogleValido,
+  risolviLive,
+  uniscifonti,
+  riepilogoFonti,
+  ultimoAggiornamentoDi
+} from '../utils/affluenzaSegnalata.js';
 
 const router = Router();
 // Ids in the URL are positive integers (middleware/validazione.js)
@@ -164,45 +173,60 @@ router.get('/palestre', verificaTokenOpzionale, async (req, res, next) => {
   } catch (errore) { next(errore); }
 });
 
-// --- Gym Crowd Levels (Google Maps scraping data) ---
+// --- Gym Crowd Levels (Google Maps data merged with user reports once thresholds are met) ---
 router.get('/palestre/:id/affluenza', verificaTokenOpzionale, async (req, res, next) => {
   try {
     const palestraId = parseInt(req.params.id);
     if (isNaN(palestraId)) return res.status(400).json({ successo: false, errore: t('catalogoRoutes.palestraIdNonValido') });
 
     // The day and hour of the gym (0 = Monday), whatever the user's time zone
-    const { ora: oraCorrente, giornoSettimana } = orarioLocale(new Date(), FUSO_ORARIO);
+    const adesso = new Date();
+    const { ora: oraCorrente, giornoSettimana } = orarioLocale(adesso, FUSO_ORARIO);
 
-    // Data for the whole day (24 hours, only valid hours 0-23)
-    const datiGiornata = await prisma.afluenzaPalestra.findMany({
-      where: { palestraId, giornoSettimana, ora: { gte: 0, lte: 23 } },
-      orderBy: { ora: 'asc' }
-    });
+    // Data for the whole day (24 hours, only valid hours 0-23), plus user cells and live reports
+    const [datiGoogle, celle, liveUtenti] = await Promise.all([
+      prisma.afluenzaPalestra.findMany({
+        where: { palestraId, giornoSettimana, ora: { gte: 0, lte: 23 } },
+        orderBy: { ora: 'asc' }
+      }),
+      celleNostre(palestraId, adesso),
+      liveSegnalato(palestraId, adesso)
+    ]);
 
-    // Data for the current hour
+    const datiGiornata = uniscifonti(datiGoogle, celle.filter(c => c.giornoSettimana === giornoSettimana));
     const datoOraCorrente = datiGiornata.find(d => d.ora === oraCorrente);
+    const datoGoogleOraCorrente = datiGoogle.find(d => d.ora === oraCorrente);
 
-    // The "real time" figure is only valid when just collected: the scraper
-    // runs every 30 minutes, so after 90 minutes it counts as expired and we
-    // fall back to the historical average instead of showing a misleading live.
-    const LIMITE_FRESCHEZZA_MS = 90 * 60 * 1000;
-    const liveValido = (dato) =>
-      dato?.liveLivello != null &&
-      dato.aggiornatoIl != null &&
-      (Date.now() - new Date(dato.aggiornatoIl).getTime()) <= LIMITE_FRESCHEZZA_MS;
+    // The "real time" figure prefers Google when just collected, otherwise the
+    // users' live reports when enough people reported in the last 45 minutes.
+    const live = risolviLive(datoGoogleOraCorrente, liveUtenti, adesso);
+    const liveUtentiUsato = live.fonte === 'utenti' ? liveUtenti : null;
 
-    const liveCorrente = liveValido(datoOraCorrente) ? datoOraCorrente : null;
-    // Every run of the scraper updates all the hours: the latest is when the data was last collected
-    const ultimoAggiornamento = datiGiornata.reduce((ultimo, d) => (!ultimo || d.aggiornatoIl > ultimo ? d.aggiornatoIl : ultimo), null);
+    const ultimoAggiornamento = ultimoAggiornamentoDi(datiGiornata, liveUtentiUsato);
+    // `segnalazioni` counts only the reports inside today's cells used for this day's chart
+    const { fonte, segnalazioni } = riepilogoFonti(datiGiornata, liveUtentiUsato);
 
     // Level as text
     let livelloTesto = t('catalogoRoutes.livello.nessunDato');
     let livelloColore = 'grigio';
-    if (datoOraCorrente) {
-      const pct = liveCorrente?.liveLivello ?? datoOraCorrente.livelloPercentuale;
+    const pct = live.livelloPercentuale ?? datoOraCorrente?.livelloPercentuale ?? null;
+    if (pct !== null) {
       if (pct <= 30) { livelloTesto = t('catalogoRoutes.livello.poco'); livelloColore = 'verde'; }
       else if (pct <= 60) { livelloTesto = t('catalogoRoutes.livello.medio'); livelloColore = 'giallo'; }
       else { livelloTesto = t('catalogoRoutes.livello.molto'); livelloColore = 'rosso'; }
+    }
+
+    const googlePerOra = new Map(datiGoogle.map(d => [d.ora, d]));
+    const graficoGiornata = datiGiornata.map(d => ({
+      ora: d.ora,
+      livello: d.livelloPercentuale,
+      live: d.ora === oraCorrente && live.fonte === 'utenti'
+        ? live.livelloPercentuale
+        : (liveGoogleValido(googlePerOra.get(d.ora), adesso) ? googlePerOra.get(d.ora).liveLivello : null)
+    }));
+    if (live.fonte === 'utenti' && !datiGiornata.some(d => d.ora === oraCorrente)) {
+      graficoGiornata.push({ ora: oraCorrente, livello: 0, live: live.livelloPercentuale });
+      graficoGiornata.sort((a, b) => a.ora - b.ora);
     }
 
     res.json({
@@ -213,24 +237,24 @@ router.get('/palestre/:id/affluenza', verificaTokenOpzionale, async (req, res, n
         oraCorrente,
         livelloTesto,
         livelloColore,
-        liveLivello: liveCorrente?.liveLivello ?? null,
-        liveDescrizione: liveCorrente?.liveDescrizione ?? null,
+        liveLivello: live.livelloPercentuale,
+        liveDescrizione: live.descrizione,
+        liveFonte: live.fonte,
+        liveSegnalazioni: live.segnalazioni,
         livelloPercentuale: datoOraCorrente?.livelloPercentuale ?? null,
         aggiornatoIl: datoOraCorrente?.aggiornatoIl ?? null,
         ultimoAggiornamento,
-        graficoGiornata: datiGiornata.map(d => ({
-          ora: d.ora,
-          livello: d.livelloPercentuale,
-          live: liveValido(d) ? d.liveLivello : null
-        }))
+        fonte,
+        segnalazioni,
+        graficoGiornata
       }
     });
   } catch (errore) { next(errore); }
 });
 
 // --- Best times to train ---
-// The scraper collects 168 readings per gym (7 days x 24 hours): here they
-// are read to answer the practical question "when will I find fewer people?".
+// Combines Google's readings (7 days x 24 hours) with user cells once they pass
+// the threshold to answer "when will I find fewer people?".
 router.get('/palestre/:id/affluenza/migliori-orari', verificaTokenOpzionale, async (req, res, next) => {
   try {
     const palestraId = parseInt(req.params.id);
@@ -248,11 +272,17 @@ router.get('/palestre/:id/affluenza/migliori-orari', verificaTokenOpzionale, asy
     const a = ora(req.query.a, 22);
     if (da > a) return res.status(400).json({ successo: false, errore: t('catalogoRoutes.fasciaOrariaRovesciata') });
 
-    const righe = await prisma.afluenzaPalestra.findMany({
-      where: { palestraId, ora: { gte: da, lte: a } },
-      select: { giornoSettimana: true, ora: true, livelloPercentuale: true, aggiornatoIl: true },
-      orderBy: [{ giornoSettimana: 'asc' }, { ora: 'asc' }]
-    });
+    const adesso = new Date();
+    const [righeGoogle, celle] = await Promise.all([
+      prisma.afluenzaPalestra.findMany({
+        where: { palestraId, ora: { gte: da, lte: a } },
+        select: { giornoSettimana: true, ora: true, livelloPercentuale: true, aggiornatoIl: true },
+        orderBy: [{ giornoSettimana: 'asc' }, { ora: 'asc' }]
+      }),
+      celleNostre(palestraId, adesso)
+    ]);
+
+    const righe = uniscifonti(righeGoogle, celle.filter(c => c.ora >= da && c.ora <= a));
 
     if (righe.length === 0) {
       return res.json({ successo: true, dati: { disponibile: false, fascia: { da, a }, perGiorno: [], migliori: [] } });
@@ -285,6 +315,7 @@ router.get('/palestre/:id/affluenza/migliori-orari', verificaTokenOpzionale, asy
       .map(r => ({ giornoSettimana: r.giornoSettimana, ora: r.ora, livello: r.livelloPercentuale }));
 
     const giornoPiuTranquillo = [...perGiorno].sort((x, y) => x.media - y.media)[0];
+    const { fonte, segnalazioni } = riepilogoFonti(righe);
 
     res.json({
       successo: true,
@@ -294,8 +325,10 @@ router.get('/palestre/:id/affluenza/migliori-orari', verificaTokenOpzionale, asy
         mediaGenerale: Math.round(media),
         rilevazioni: righe.length,
         giornoPiuTranquillo: giornoPiuTranquillo?.giornoSettimana ?? null,
-        // When the data was last collected: the app says so when it is old
-        ultimoAggiornamento: new Date(Math.max(...righe.map(r => r.aggiornatoIl.getTime()))),
+        // When the data was last collected or reported: the app says so when it is old
+        ultimoAggiornamento: ultimoAggiornamentoDi(righe),
+        fonte,
+        segnalazioni,
         perGiorno,
         migliori
       }

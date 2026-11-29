@@ -11,7 +11,7 @@ import Testo from '../../i18n/Testo.jsx';
 import { localeCorrente } from '../../i18n/index.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import { formattaData, lunediDi } from '../../utils/formattatori.js';
-import { datiFermi } from '../../utils/affluenza.js';
+import { datiFermi, testoFonte } from '../../utils/affluenza.js';
 
 /** Name of a weekday in the current language, with Monday = 0 */
 function nomeGiorno(indice) {
@@ -55,6 +55,7 @@ export default function MiglioriOrari({ palestraId }) {
   const oggi = oggiIndice();
   const diOggi = dati.perGiorno.find(g => g.giornoSettimana === oggi);
   const piuTranquillo = dati.giornoPiuTranquillo;
+  const fonteTesto = testoFonte(dati, t);
 
   return (
     <SezioneCollassabile chiave="quando-andare" titolo={t('miglioriOrari.titolo')} Icona={Clock}>
@@ -100,7 +101,9 @@ export default function MiglioriOrari({ palestraId }) {
         <p className="text-[10px] text-[var(--testo-terziario)] mt-3">
           {t('miglioriOrari.rilevazioni', { count: dati.rilevazioni, da: dati.fascia.da, a: dati.fascia.a })}
         </p>
-        {datiFermi(dati.ultimoAggiornamento) && (
+        {fonteTesto ? (
+          <p className="text-[10px] text-[var(--testo-terziario)] mt-1">{fonteTesto}</p>
+        ) : datiFermi(dati.ultimoAggiornamento) && (
           <p className="text-[10px] text-[var(--testo-terziario)] mt-1">
             {t('miglioriOrari.datiFermi', { data: formattaData(dati.ultimoAggiornamento) })}
           </p>

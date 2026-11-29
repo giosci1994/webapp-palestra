@@ -2,6 +2,8 @@
 // GymMaster — Gym crowd data
 // ============================================
 
+import { traduci } from '../i18n/index.js';
+
 /** After how many days without updates the crowd data counts as stale */
 export const GIORNI_DATI_FERMI = 2;
 
@@ -46,4 +48,35 @@ export function chiaveAdessoMeno(live) {
   return live
     ? 'promemoriaAllenamento.quando.adessoMeno'
     : 'promemoriaAllenamento.quando.adessoMenoAbituale';
+}
+
+/**
+ * Attribution line for the historical crowd pattern when it includes
+ * user-submitted reports ('utenti' or 'misto'); null when only Google data is
+ * used (so the UI keeps its existing Google timestamp / stale message).
+ * @param {{ fonte?: string | null, segnalazioni?: number } | null | undefined} dati
+ * @param {(chiave: string, variabili?: Record<string, unknown>) => string} [t]
+ */
+export function testoFonte(dati, t = traduci) {
+  if (!dati || !dati.segnalazioni || dati.segnalazioni <= 0) return null;
+  if (dati.fonte === 'utenti') {
+    return t('dashboard.affluenza.fonteUtenti', { count: dati.segnalazioni });
+  }
+  if (dati.fonte === 'misto') {
+    return t('dashboard.affluenza.fonteMista', { count: dati.segnalazioni });
+  }
+  return null;
+}
+
+/**
+ * Attribution line for the live crowd reading when it comes from recent
+ * user reports ('utenti'); null for Google live or when no live reading exists.
+ * @param {{ liveFonte?: string | null, liveSegnalazioni?: number } | null | undefined} dati
+ * @param {(chiave: string, variabili?: Record<string, unknown>) => string} [t]
+ */
+export function testoLiveFonte(dati, t = traduci) {
+  if (!dati || dati.liveFonte !== 'utenti' || !dati.liveSegnalazioni || dati.liveSegnalazioni <= 0) {
+    return null;
+  }
+  return t('dashboard.affluenza.liveUtenti', { count: dati.liveSegnalazioni });
 }
