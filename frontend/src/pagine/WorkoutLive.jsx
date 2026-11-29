@@ -44,6 +44,7 @@ import {
   prossimoNumeroSerie,
   chiaveSlotDi,
   chiaveSlotDiSerie,
+  saltateNelSlot,
   statoRiservaCarico,
   esercizioOriginaleDi,
   alternativeDellaScheda
@@ -705,7 +706,7 @@ export default function WorkoutLive() {
     const chiaveSaltate = chiaveSlotDi(esercizioAttuale);
     const nuoveSaltatePerEsercizio = {
       ...saltatePerEsercizio,
-      [chiaveSaltate]: (saltatePerEsercizio[chiaveSaltate] ?? 0) + 1
+      [chiaveSaltate]: saltateNelSlot(esercizioAttuale, saltatePerEsercizio) + 1
     };
     setSaltatePerEsercizio(nuoveSaltatePerEsercizio);
     const inGruppo = Boolean(gruppi[esercizioIdx]);

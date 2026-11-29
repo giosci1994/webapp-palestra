@@ -13,6 +13,7 @@ import {
   prossimoNumeroSerie,
   chiaveSlotDi,
   chiaveSlotDiSerie,
+  saltateNelSlot,
   statoRiservaCarico,
   unisciProposteECatalogo
 } from './riserva.js';
@@ -152,6 +153,16 @@ describe('slot sets, remaining sets and next set number', () => {
       const conRiserva = [{ esercizioId: CHEST_PRESS.id, esercizioPrevistoId: PANCA.id, tipo: 'LAVORO', serieNumero: 1 }];
       expect(prossimoNumeroSerie(VOCE_CHEST, conRiserva, 1)).toBe(1);
     });
+  });
+
+  it('skips saved by an older version (by exercise id) are not lost by a new skip', () => {
+    const vecchie = { [CHEST_PRESS.id]: 2 };
+    expect(saltateNelSlot(scambiata, vecchie)).toBe(2);
+    // The workout screen adds a skip from saltateNelSlot, as WorkoutLive does
+    const dopo = { ...vecchie, [chiaveSlotDi(scambiata)]: saltateNelSlot(scambiata, vecchie) + 1 };
+    expect(saltateNelSlot(scambiata, dopo)).toBe(3);
+    expect(prossimoNumeroSerie(scambiata, [], 4, dopo)).toBe(4);
+    expect(saltateNelSlot(scambiata, {})).toBe(0);
   });
 
   it('a set and the entry showing it have the same slot key', () => {

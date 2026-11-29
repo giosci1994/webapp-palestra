@@ -117,6 +117,15 @@ export const chiaveSlotDi = voce => chiaveSlot(idOriginaleDi(voce), voce?.eserci
 export const chiaveSlotDiSerie = serie => chiaveSlot(serie.esercizioPrevistoId ?? serie.esercizioId, serie.esercizioId);
 
 /**
+ * Skipped sets of the exercise shown in `voce`, in its slot. Progress saved
+ * by an older version keys them by exercise id: that count is read until the
+ * slot key exists, and a new skip starts from it (so none is lost).
+ */
+export function saltateNelSlot(voce, saltatePerEsercizio = {}) {
+  return saltatePerEsercizio[chiaveSlotDi(voce)] ?? saltatePerEsercizio[voce?.esercizioId] ?? 0;
+}
+
+/**
  * Set number (`serieNumero`) to send to the server for the currently active
  * exercise in `voce`:
  * - for an untouched planned exercise without backup history in the slot, it
@@ -124,8 +133,7 @@ export const chiaveSlotDiSerie = serie => chiaveSlot(serie.esercizioPrevistoId ?
  * - once swapped (or once backup sets exist in the slot), each exercise
  *   numbers its own sets in this slot from 1, so the server logs backup set
  *   1, 2… cleanly even when the same exercise is also planned in another slot.
- * `saltatePerEsercizio` is keyed by `chiaveSlot`; a plain exercise id key
- * (progress saved by an older version) is still read.
+ * `saltatePerEsercizio` is keyed by `chiaveSlot` (see `saltateNelSlot`).
  */
 export function prossimoNumeroSerie(voce, serieCompletate = [], serieCorrente = 1, saltatePerEsercizio = {}) {
   if (!voce?.esercizioId) return serieCorrente;
@@ -136,8 +144,7 @@ export function prossimoNumeroSerie(voce, serieCompletate = [], serieCorrente = 
   const fatteSuQuesto = serieCompletate.filter(
     s => s.esercizioId === voce.esercizioId && diLavoro(s) && appartieneASlot(s, voce)
   ).length;
-  const saltateSuQuesto = saltatePerEsercizio[chiaveSlotDi(voce)] ?? saltatePerEsercizio[voce.esercizioId] ?? 0;
-  return fatteSuQuesto + saltateSuQuesto + 1;
+  return fatteSuQuesto + saltateNelSlot(voce, saltatePerEsercizio) + 1;
 }
 
 /**
