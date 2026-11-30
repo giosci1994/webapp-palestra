@@ -25,5 +25,8 @@
   "schedaAssegnataMessaggio": "{nome} assigned you the plan \"{titolo}\"",
   "titoloEContenutoObbligatori": "Title and content are required",
   "annuncioNonTrovato": "Announcement not found",
-  "annuncioEliminato": "Announcement deleted"
+  "annuncioEliminato": "Announcement deleted",
+  "sessioneNonTrovata": "Completed workout not found for this client",
+  "commentoNuovoTitolo": "New comment from your PT",
+  "commentoNuovoMessaggio": "{nome} commented on one of your workouts. Open your history to read it."
 }

@@ -80,6 +80,12 @@ const durata = () => z.custom(valore => typeof valore === 'number' && eIntero(va
 /** An id that a filter or an optional field can leave empty */
 const idOVuoto = chiave => z.custom(valore => valore === '' || eIntero(valore, 1, ID_MASSIMO), chiave);
 
+/** Body of PUT /pt/clienti/:id/sessioni/:sessioneId/commento */
+export const schemaCommentoPT = z.object({
+  testo: testoNonVuoto('ptSchema.commentoObbligatorio')
+    .refine(valore => valore.length <= TESTO_LIBERO_MASSIMO, 'ptSchema.commentoTroppoLungo')
+});
+
 // --- Appointments ---
 
 /** Query string of GET /pt/appuntamenti: all the filters are optional */

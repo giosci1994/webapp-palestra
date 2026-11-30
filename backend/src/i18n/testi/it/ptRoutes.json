@@ -25,5 +25,8 @@
   "schedaAssegnataMessaggio": "{nome} ti ha assegnato la scheda \"{titolo}\"",
   "titoloEContenutoObbligatori": "Titolo e contenuto sono obbligatori",
   "annuncioNonTrovato": "Annuncio non trovato",
-  "annuncioEliminato": "Annuncio eliminato"
+  "annuncioEliminato": "Annuncio eliminato",
+  "sessioneNonTrovata": "Allenamento concluso non trovato per questo cliente",
+  "commentoNuovoTitolo": "Nuovo commento del PT",
+  "commentoNuovoMessaggio": "{nome} ha commentato un tuo allenamento. Apri lo storico per leggerlo."
 }

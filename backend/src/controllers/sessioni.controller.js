@@ -479,7 +479,9 @@ export async function dettaglioSessione(req, res, next) {
           orderBy: [{ esercizioId: 'asc' }, { serieNumero: 'asc' }]
         },
         // Only whether the gym's crowd level was reported, never the report
-        segnalazioneAffluenza: { select: { id: true } }
+        segnalazioneAffluenza: { select: { id: true } },
+        commentoPT: { include: { autore: { select: { id: true, nome: true } } } },
+        _count: { select: { logSerie: { where: { completato: true, ...SOLO_LAVORO } } } }
       }
     });
 
@@ -491,7 +493,8 @@ export async function dettaglioSessione(req, res, next) {
     // the app offers to resume it only while it still can be
     const fino = sessione.dataFine ? riapribileFinoA(sessione, await fusoDelProprietario(sessione, req)) : null;
     const { segnalazioneAffluenza, ...dati } = sessione;
-    res.json({ successo: true, dati: { ...dati, riapribileFinoA: fino, affluenzaSegnalata: segnalazioneAffluenza !== null } });
+    const { esercizi, serieCompletate, titolo } = formattaPerStorico(dati);
+    res.json({ successo: true, dati: { ...dati, esercizi, serieCompletate, titolo, riapribileFinoA: fino, affluenzaSegnalata: segnalazioneAffluenza !== null } });
   } catch (errore) { next(errore); }
 }
 

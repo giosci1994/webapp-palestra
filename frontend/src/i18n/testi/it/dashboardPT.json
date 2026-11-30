@@ -99,6 +99,13 @@
     "duro": "Troppo dura",
     "leggero": "Troppo leggera"
   },
+  "commento": {
+    "aggiungi": "Commenta",
+    "modifica": "Modifica commento",
+    "etichetta": "Commento per il cliente",
+    "salva": "Salva commento",
+    "salvando": "Salvataggio..."
+  },
   "composizioneCorporea": "📊 Composizione corporea",
   "volumeNelTempo": "📈 Volume nel tempo (kg)",
   "gruppiMuscolari": "🎯 Gruppi muscolari",

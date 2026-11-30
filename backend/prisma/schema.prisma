@@ -208,6 +208,7 @@ model Utente {
   schedePreferite   SchedaPreferita[]
   iscrizioniPush    IscrizionePush[]
   segnalazioniAffluenza SegnalazioneAffluenza[]
+  commentiPT           CommentoPT[]           @relation("CommentiPTAutore")
 
   @@map("utenti")
 }
@@ -544,8 +545,24 @@ model SessioneAllenamento {
   logSerie LogSerie[]
   pianificazione AllenamentoPianificato?
   segnalazioneAffluenza SegnalazioneAffluenza?
+  commentoPT            CommentoPT?
 
   @@map("sessioni_allenamento")
+}
+
+// One editable comment from the client's trainer on a completed workout.
+model CommentoPT {
+  id           Int      @id @default(autoincrement())
+  sessioneId   Int      @unique @map("sessione_id")
+  autoreId     Int      @map("autore_id")
+  testo        String
+  creatoIl     DateTime @default(now()) @map("creato_il")
+  aggiornatoIl DateTime @updatedAt @map("aggiornato_il")
+
+  sessione SessioneAllenamento @relation(fields: [sessioneId], references: [id], onDelete: Cascade)
+  autore   Utente              @relation("CommentiPTAutore", fields: [autoreId], references: [id], onDelete: Cascade)
+
+  @@map("commenti_pt")
 }
 
 model LogSerie {

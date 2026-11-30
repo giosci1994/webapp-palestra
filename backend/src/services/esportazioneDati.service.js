@@ -102,7 +102,8 @@ export async function esportaDatiUtente(utenteId) {
         logSerie: {
           orderBy: [{ esercizioId: 'asc' }, { serieNumero: 'asc' }],
           include: { esercizio: ESERCIZIO, esercizioPrevisto: ESERCIZIO }
-        }
+        },
+        commentoPT: { include: { autore: SOLO_NOME } }
       }
     }),
     prisma.recordPersonale.findMany({ ...doveUtente, orderBy: { dataRecord: 'asc' }, include: { esercizio: ESERCIZIO } }),

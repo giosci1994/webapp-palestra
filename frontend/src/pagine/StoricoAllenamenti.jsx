@@ -4,7 +4,7 @@
 // ============================================
 
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../config/api.js';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useLingua } from '../hooks/useLingua.js';
@@ -35,6 +35,8 @@ export default function StoricoAllenamenti() {
   const { utente } = useAuth();
   const rirAttivo = usaRir(utente);
   const scalaSforzo = scalaDi(utente);
+  const [parametri] = useSearchParams();
+  const sessioneDaAprire = Number(parametri.get('sessione')) || null;
   const [sessioni, setSessioni] = useState([]);
   const [pagina, setPagina] = useState(1);
   const [paginazione, setPaginazione] = useState(null);
@@ -104,6 +106,15 @@ export default function StoricoAllenamenti() {
     .finally(() => setCaricatoPer(query)), [query]);
 
   useEffect(() => { caricaStorico(); }, [caricaStorico]);
+
+  useEffect(() => {
+    if (!sessioneDaAprire) return;
+    let annullato = false;
+    api.get(`/sessioni/${sessioneDaAprire}`)
+      .then(r => { if (!annullato) setSessioneAperta(r.dati); })
+      .catch(() => {});
+    return () => { annullato = true; };
+  }, [sessioneDaAprire]);
 
   const eliminaSessione = async (id) => {
     if (!confirm(t('storicoAllenamenti.eliminaConferma'))) return;
@@ -391,6 +402,18 @@ export default function StoricoAllenamenti() {
                   <div className="p-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] border-l-3 border-[var(--accent)]">
                     <p className="text-xs text-[var(--testo-terziario)] mb-1">{t('storicoAllenamenti.note')}</p>
                     <p className="text-sm">{sessioneAperta.noteFinali}</p>
+                  </div>
+                )}
+
+                {sessioneAperta.commentoPT && (
+                  <div className="p-3 rounded-[var(--raggio-md)] bg-[var(--accent-dim)] border-l-3 border-[var(--accent)]">
+                    <p className="text-xs font-semibold text-[var(--accent)] mb-1">
+                      {t('storicoAllenamenti.commentoPt', { nome: sessioneAperta.commentoPT.autore?.nome || '' })}
+                    </p>
+                    <p className="text-sm whitespace-pre-wrap">{sessioneAperta.commentoPT.testo}</p>
+                    <p className="text-[10px] text-[var(--testo-terziario)] mt-1">
+                      {t('storicoAllenamenti.commentoPtData', { data: formattaData(sessioneAperta.commentoPT.aggiornatoIl, true) })}
+                    </p>
                   </div>
                 )}
 
