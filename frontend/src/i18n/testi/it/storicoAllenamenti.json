@@ -32,7 +32,9 @@
     "durata": "Durata",
     "livello": "Livello",
     "peso": "Peso",
-    "rip": "Rep"
+    "rip": "Rep",
+    "rpe": "RPE",
+    "rir": "RIR"
   },
   "riscaldamento": "Riscaldamento",
   "dropDellaSerie": "Drop della serie {numero}",

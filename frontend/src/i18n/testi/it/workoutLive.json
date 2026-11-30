@@ -96,6 +96,7 @@
   "cedimento": {
     "etichetta": "Al cedimento",
     "suggerimento": "Sforzo massimo (RPE 10)",
+    "suggerimentoRir": "Sforzo massimo (RIR 0)",
     "badge": "Cedimento",
     "badgeTitolo": "Serie a cedimento"
   },
@@ -120,7 +121,8 @@
     "resistenza": "Resistenza / Liv.",
     "peso": "Peso (kg)",
     "ripetizioni": "Ripetizioni",
-    "rpe": "RPE (sforzo percepito)"
+    "rpe": "RPE (sforzo percepito)",
+    "rir": "RIR (ripetizioni in riserva)"
   },
   "dischi": {
     "perLato": "🏋️ Per lato: <b>{dischi}</b>",

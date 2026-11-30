@@ -27,7 +27,8 @@ import { leggiRecupero, salvaRecupero, togliRecupero } from '../utils/recupero.j
 import { mostraNotificaFine, avvisoPerRecupero } from '../utils/segnaleFine.js';
 import { passoDopoSerie, giroDi, gruppiDi, eCardioOriscaldamento } from '../utils/superset.js';
 import { ATTESA_ANNULLA_MS, rinumera, copiaDi, serieOggiDopoCopia, suggerimentoDaMostrare, segnaSuggerimentoVisto } from '../utils/scorriSerie.js';
-import { RPE_LABELS, RIAPERTURA_MAX_MINUTI } from '../utils/costanti.js';
+import { RIAPERTURA_MAX_MINUTI } from '../utils/costanti.js';
+import { usaRir, scalaDi, formattaSforzo, chiaveEtichettaSforzo } from '../utils/sforzo.js';
 import { formattaPeso, formattaNumero, formattaData, formattaDurata, nomeEsercizio, nomeGruppo, nomeAttrezzatura } from '../utils/formattatori.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Shuffle, RotateCcw, Zap } from 'lucide-react';
@@ -99,6 +100,8 @@ export default function WorkoutLive() {
   // they are sent right away if there is a network, otherwise as soon as it is back
   const { utente } = useAuth();
   const utenteId = utente?.id;
+  const rirAttivo = usaRir(utente);
+  const scalaSforzo = scalaDi(utente);
   const coda = useCodaSerie(utenteId);
 
   // --- Progress persistence in localStorage ---
@@ -1832,7 +1835,9 @@ export default function WorkoutLive() {
                 <span className="flex items-center gap-2 min-w-0">
                   <Zap size={15} className="shrink-0" aria-hidden="true" />
                   <span className="text-xs font-semibold">{t('workoutLive.cedimento.etichetta')}</span>
-                  <span className="text-[11px] opacity-80 truncate">{t('workoutLive.cedimento.suggerimento')}</span>
+                  <span className="text-[11px] opacity-80 truncate">
+                    {rirAttivo ? t('workoutLive.cedimento.suggerimentoRir') : t('workoutLive.cedimento.suggerimento')}
+                  </span>
                 </span>
                 <span
                   aria-hidden="true"
@@ -1849,16 +1854,30 @@ export default function WorkoutLive() {
               </button>
             )}
 
-            {/* RPE slider */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-[var(--testo-terziario)]">{t('workoutLive.campi.rpe')}</label>
-                <span className="text-xs font-medium text-[var(--accent)]">{form.rpe} — {t(RPE_LABELS[form.rpe])}</span>
-              </div>
-              <input type="range" min="1" max="10" value={form.rpe}
-                     onChange={e => setForm(p => ({...p, rpe: parseInt(e.target.value)}))}
-                     className="w-full accent-[var(--accent)]" />
-            </div>
+            {/* Effort slider (RPE 1-10 or RIR 5+..0) */}
+            {(() => {
+              const valoreSforzo = form.rpe ?? 7;
+              const etichettaSforzo = `${formattaSforzo(valoreSforzo, scalaSforzo)} — ${t(chiaveEtichettaSforzo(valoreSforzo, scalaSforzo))}`;
+              const titoloSforzo = rirAttivo ? t('workoutLive.campi.rir') : t('workoutLive.campi.rpe');
+              return (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs text-[var(--testo-terziario)]">{titoloSforzo}</label>
+                    <span className="text-xs font-medium text-[var(--accent)]">{etichettaSforzo}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={rirAttivo ? 5 : 1}
+                    max="10"
+                    value={rirAttivo ? Math.max(5, Math.min(10, valoreSforzo)) : valoreSforzo}
+                    aria-label={titoloSforzo}
+                    aria-valuetext={etichettaSforzo}
+                    onChange={e => setForm(p => ({ ...p, rpe: parseInt(e.target.value) }))}
+                    className="w-full accent-[var(--accent)]"
+                  />
+                </div>
+              );
+            })()}
 
             {/* Action buttons — HUGE */}
             <div className="flex flex-col gap-2 mt-2">

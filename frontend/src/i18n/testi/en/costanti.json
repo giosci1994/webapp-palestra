@@ -28,5 +28,13 @@
     "8": "Very hard",
     "9": "Almost max",
     "10": "Max effort"
+  },
+  "rir": {
+    "0": "Failure",
+    "1": "1 rep in reserve",
+    "2": "2 reps in reserve",
+    "3": "3 reps in reserve",
+    "4": "4 reps in reserve",
+    "5": "Very light"
   }
 }

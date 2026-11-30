@@ -1,0 +1,7 @@
+{
+  "titolo": "Effort scale",
+  "descrizione": "Choose how you rate how hard a set felt: RPE (1–10, perceived effort) or RIR (0–5+, reps in reserve). Changing it converts your history right away without losing any data.",
+  "rpe": "RPE (1–10)",
+  "rir": "RIR (0–5+)",
+  "salvata": "Effort scale saved"
+}

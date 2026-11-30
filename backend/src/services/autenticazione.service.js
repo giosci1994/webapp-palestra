@@ -206,7 +206,8 @@ export const CAMPI_ACCESSO = {
   ruoloRichiesto: true,
   emailVerificata: true,
   lingua: true,
-  tema: true
+  tema: true,
+  scalaSforzo: true
 };
 
 /**
@@ -295,7 +296,8 @@ export async function apriSessione(utente, { ricordaDispositivo = false, disposi
       profiloCompletato: utente.profiloCompletato,
       ruoloRichiesto: utente.ruoloRichiesto,
       lingua: utente.lingua ?? null,
-      tema: utente.tema ?? null
+      tema: utente.tema ?? null,
+      scalaSforzo: utente.scalaSforzo ?? null
     }
   };
 }

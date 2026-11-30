@@ -11,6 +11,7 @@ import { t } from '../i18n/index.js';
 import { chiudiAltreSessioni } from './autenticazione.service.js';
 import { leggiLingua } from '../utils/lingue.js';
 import { leggiTema } from '../utils/temi.js';
+import { leggiScalaSforzo } from '../utils/scalaSforzo.js';
 import { eliminaAccount } from './eliminazioneAccount.service.js';
 import { scollegaSessioni } from '../socket/sessioni.js';
 import { BIO_MASSIMA } from '../validators/utenti.schema.js';
@@ -154,6 +155,7 @@ export async function ottieniProfilo(utenteId) {
       ruoloRichiesto: true,
       lingua: true,
       tema: true,
+      scalaSforzo: true,
       palestra: { select: { id: true, nomeCatena: true, citta: true, nazione: true } }
     }
   });
@@ -185,7 +187,7 @@ export async function aggiornaProfilo(utenteId, dati) {
   const campiConsentiti = [
     'nome', 'immagineProfilo', 'dataNascita', 'pesoKg', 'altezzaCm',
     'genere', 'bio', 'obiettivoFitness', 'preferenzeVisibilita',
-    'gamificationAttiva', 'palestraId', 'lingua', 'tema', 'chatRetentionGiorni'
+    'gamificationAttiva', 'palestraId', 'lingua', 'tema', 'scalaSforzo', 'chatRetentionGiorni'
   ];
 
   const datiAggiornamento = {};
@@ -204,6 +206,8 @@ export async function aggiornaProfilo(utenteId, dati) {
         datiAggiornamento[campo] = leggiLingua(dati[campo]);
       } else if (campo === 'tema') {
         datiAggiornamento[campo] = leggiTema(dati[campo]);
+      } else if (campo === 'scalaSforzo') {
+        datiAggiornamento[campo] = leggiScalaSforzo(dati[campo]);
       } else if (campo === 'chatRetentionGiorni') {
         datiAggiornamento[campo] = leggiDurataChat(dati[campo]);
       } else {
@@ -251,6 +255,7 @@ export async function aggiornaProfilo(utenteId, dati) {
       gamificationAttiva: true,
       lingua: true,
       tema: true,
+      scalaSforzo: true,
       palestra: { select: { id: true, nomeCatena: true, citta: true, nazione: true } }
     }
   });

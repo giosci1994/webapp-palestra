@@ -39,7 +39,9 @@
     "numero": "N.",
     "minuti": "Minuti",
     "livello": "Livello",
-    "rip": "Rip."
+    "rip": "Rip.",
+    "rpe": "RPE",
+    "rir": "RIR"
   },
   "cambiaTipoAria": "Serie {numero}: {tipo}. Tocca per cambiare tipo",
   "cambiaTipoTitolo": "Tocca per cambiare tipo: serie, a cedimento, riscaldamento, drop",
@@ -49,6 +51,7 @@
     "peso": "Peso in kg, serie {numero}",
     "rip": "Ripetizioni, serie {numero}",
     "rpe": "RPE, serie {numero}",
+    "rir": "RIR, serie {numero}",
     "eliminaSerie": "Elimina serie {numero}"
   },
   "esercizioRimosso": "Nessuna serie: salvando, l'esercizio sparirà da questo allenamento.",

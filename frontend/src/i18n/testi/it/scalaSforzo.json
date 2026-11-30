@@ -1,0 +1,7 @@
+{
+  "titolo": "Scala di sforzo",
+  "descrizione": "Scegli come indicare la fatica di ogni serie: RPE (1–10, sforzo percepito) oppure RIR (0–5+, ripetizioni in riserva). Cambiando scala tutto lo storico si converte subito senza perdere dati.",
+  "rpe": "RPE (1–10)",
+  "rir": "RIR (0–5+)",
+  "salvata": "Scala di sforzo salvata"
+}
