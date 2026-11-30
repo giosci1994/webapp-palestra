@@ -385,5 +385,177 @@
       ],
       "ctaTesto": "Open the Dashboard"
     }
+  },
+  {
+    "versione": "1.7.4",
+    "titolo": "RIR o RPE, a modo tuo",
+    "sottotitolo": "Segni quanto è stata dura ogni serie, e l'app ti aiuta con il carico",
+    "icona": "🎯",
+    "punti": [
+      {
+        "icona": "⚙️",
+        "testo": "Nel Profilo, in «Scala di sforzo», scegli RIR o RPE: tutta l'app usa la tua scala"
+      },
+      {
+        "icona": "📝",
+        "testo": "Nell'editor della scheda dai a ogni esercizio un obiettivo RPE o RIR"
+      },
+      {
+        "icona": "⚖️",
+        "testo": "Nell'allenamento lo sforzo parte da «Non segnato»: se una serie è più dura o più facile dell'obiettivo, l'app ti propone il carico per la prossima"
+      }
+    ],
+    "ctaTesto": "Scegli la tua scala",
+    "ctaRotta": "/profilo",
+    "coloreInizio": "#e11d48",
+    "coloreFine": "#fb923c",
+    "en": {
+      "titolo": "RIR or RPE, your way",
+      "sottotitolo": "Log how hard each set was, and the app helps you with the load",
+      "punti": [
+        {
+          "icona": "⚙️",
+          "testo": "In your Profile, under \"Effort scale\", choose RIR or RPE: the whole app uses your scale"
+        },
+        {
+          "icona": "📝",
+          "testo": "In the plan editor give each exercise an RPE or RIR target"
+        },
+        {
+          "icona": "⚖️",
+          "testo": "In the workout effort starts as \"Not logged\": if a set is harder or easier than the target, the app suggests the load for the next one"
+        }
+      ],
+      "ctaTesto": "Choose your scale"
+    }
+  },
+  {
+    "versione": "1.7.4",
+    "titolo": "Serie dure, massimale e scarico",
+    "sottotitolo": "Lo sforzo che segni lavora anche dopo",
+    "icona": "🔥",
+    "punti": [
+      {
+        "icona": "💪",
+        "testo": "In Statistiche, nella sezione Corpo, vedi le serie dure a settimana per ogni muscolo: RPE 7 o più (RIR 3 o meno) o a cedimento"
+      },
+      {
+        "icona": "🏆",
+        "testo": "Il massimale stimato tiene conto dello sforzo: 8 ripetizioni con 2 in riserva contano come 10"
+      },
+      {
+        "icona": "🔄",
+        "testo": "Se per 3 sedute di fila resti allo stesso peso e lo sforzo sale, la proposta per oggi è uno scarico del 10%"
+      }
+    ],
+    "ctaTesto": "Apri le Statistiche",
+    "ctaRotta": "/statistiche",
+    "coloreInizio": "#7c3aed",
+    "coloreFine": "#db2777",
+    "en": {
+      "titolo": "Hard sets, max and deload",
+      "sottotitolo": "The effort you log keeps working for you",
+      "punti": [
+        {
+          "icona": "💪",
+          "testo": "In Statistics, in the Body section, see the hard sets per week for each muscle: RPE 7 or more (RIR 3 or less) or to failure"
+        },
+        {
+          "icona": "🏆",
+          "testo": "The estimated max takes effort into account: 8 reps with 2 in reserve count as 10"
+        },
+        {
+          "icona": "🔄",
+          "testo": "If for 3 sessions in a row you stay at the same weight and effort goes up, today's suggestion is a 10% deload"
+        }
+      ],
+      "ctaTesto": "Open Statistics"
+    }
+  },
+  {
+    "versione": "1.7.4",
+    "titolo": "Misure del corpo",
+    "sottotitolo": "Non solo il peso: anche i centimetri",
+    "icona": "📏",
+    "punti": [
+      {
+        "icona": "📏",
+        "testo": "Dal Profilo apri Composizione corporea, tocca «Nuova misurazione» e poi «Circonferenze (cm)»: collo, spalle, petto, vita, fianchi, braccia, cosce e polpaccio"
+      },
+      {
+        "icona": "📈",
+        "testo": "Scegli una circonferenza nel grafico e guardala cambiare nel tempo"
+      },
+      {
+        "icona": "📋",
+        "testo": "Nello storico misurazioni trovi ogni misura con la sua data"
+      }
+    ],
+    "ctaTesto": "Apri Composizione corporea",
+    "ctaRotta": "/composizione",
+    "coloreInizio": "#0891b2",
+    "coloreFine": "#84cc16",
+    "en": {
+      "titolo": "Body measurements",
+      "sottotitolo": "Not just your weight: centimetres too",
+      "punti": [
+        {
+          "icona": "📏",
+          "testo": "From your Profile open Body composition, tap \"New measurement\" and then \"Circumferences (cm)\": neck, shoulders, chest, waist, hips, arms, thighs and calf"
+        },
+        {
+          "icona": "📈",
+          "testo": "Pick a circumference on the chart and watch it change over time"
+        },
+        {
+          "icona": "📋",
+          "testo": "The measurement history keeps every measurement with its date"
+        }
+      ],
+      "ctaTesto": "Open Body composition"
+    }
+  },
+  {
+    "versione": "1.7.4",
+    "titolo": "La scheda in PDF",
+    "sottotitolo": "Da leggere o stampare, anche senza rete",
+    "icona": "📄",
+    "punti": [
+      {
+        "icona": "⬇️",
+        "testo": "Apri una scheda e tocca «Scarica»: scegli PDF o Word"
+      },
+      {
+        "icona": "🖨️",
+        "testo": "Il PDF è da leggere o stampare, il Word da modificare"
+      },
+      {
+        "icona": "📚",
+        "testo": "In Gestione Schede, con «Esporta», unisci più schede in un solo PDF o Word"
+      }
+    ],
+    "ctaTesto": "Apri le schede",
+    "ctaRotta": "/schede",
+    "coloreInizio": "#2563eb",
+    "coloreFine": "#a855f7",
+    "en": {
+      "titolo": "Your plan as a PDF",
+      "sottotitolo": "To read or print, even offline",
+      "punti": [
+        {
+          "icona": "⬇️",
+          "testo": "Open a plan and tap \"Download\": choose PDF or Word"
+        },
+        {
+          "icona": "🖨️",
+          "testo": "The PDF is to read or print, the Word file to edit"
+        },
+        {
+          "icona": "📚",
+          "testo": "In Manage plans, with \"Export\", merge several plans into one PDF or Word file"
+        }
+      ],
+      "ctaTesto": "Open your plans"
+    }
   }
 ]
