@@ -7,7 +7,8 @@ import { useState, useEffect } from 'react';
 import { api } from '../config/api.js';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { RUOLI, GRUPPI_MUSCOLARI } from '../utils/costanti.js';
-import { formattaData, formattaPeso, formattaDurata, formattaNumero, nomeEsercizio, nomeGruppo } from '../utils/formattatori.js';
+import { formattaData, formattaDurata, formattaNumero, nomeEsercizio, nomeGruppo } from '../utils/formattatori.js';
+import { formattaCarico } from '../utils/carico.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Building } from 'lucide-react';
 import { useLingua } from '../hooks/useLingua.js';
@@ -249,7 +250,7 @@ export default function Gamification() {
                         <span className={`text-sm flex-1 truncate ${isMio ? 'font-bold text-[var(--accent)]' : ''}`}>
                           {riga.utente.nome} {isMio ? t('gamification.tu') : ''}
                         </span>
-                        <span className="text-sm font-bold text-[var(--successo)]">{formattaPeso(riga.pesoMax)} kg</span>
+                        <span className="text-sm font-bold text-[var(--successo)]">{formattaCarico(riga.pesoMax, item.esercizio?.tipoCarico, t)}</span>
                       </div>
                     );
                   })}
@@ -390,7 +391,7 @@ export default function Gamification() {
                             <div key={r.id} className="flex items-center gap-2 p-2 rounded-lg bg-[var(--bg-terziario)]">
                               <span>{GRUPPI_MUSCOLARI[r.esercizio?.gruppoMuscoloPrimario]?.emoji || '💪'}</span>
                               <span className="text-sm flex-1 truncate">{nomeEsercizio(r.esercizio)}</span>
-                              <span className="text-sm font-bold text-[var(--successo)]">{formattaPeso(r.pesoMaxRaggiunto)} kg</span>
+                              <span className="text-sm font-bold text-[var(--successo)]">{formattaCarico(r.pesoMaxRaggiunto, r.esercizio?.tipoCarico, t)}</span>
                             </div>
                           ))}
                         </div>

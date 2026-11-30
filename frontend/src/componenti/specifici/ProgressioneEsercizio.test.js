@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Suggerimento } from './ProgressioneEsercizio.jsx';
+import { formattaCaricoAsse, modoProgressione } from '../../utils/carico.js';
 import { traduci } from '../../i18n/index.js';
 import { nomeEsercizio } from '../../utils/formattatori.js';
 
@@ -66,5 +67,54 @@ describe('ProgressioneEsercizio tooltip (Suggerimento)', () => {
     }));
 
     expect(html).not.toContain(traduci('progressioneEsercizio.comeRiserva'));
+  });
+
+  it('selects peso mode for negative assisted progression and -15 -> 0 -> +10 transitions', () => {
+    const soloAssistito = [
+      { data: '2026-11-10', peso: -25, rip: 8, stimato: null, massimale: -25 },
+      { data: '2026-11-17', peso: -20, rip: 8, stimato: null, massimale: -20 },
+      { data: '2026-11-24', peso: -15, rip: 8, stimato: null, massimale: -15 }
+    ];
+    expect(modoProgressione(soloAssistito, 'ASSISTITO')).toBe('peso');
+
+    const transizione = [
+      { data: '2026-11-10', peso: -15, rip: 8, stimato: null, massimale: -15 },
+      { data: '2026-11-17', peso: 0, rip: 8, stimato: null, massimale: 0 },
+      { data: '2026-11-24', peso: 10, rip: 8, stimato: 12.7, massimale: 10 }
+    ];
+    expect(modoProgressione(transizione, 'CORPO_LIBERO')).toBe('peso');
+    expect(modoProgressione([{ peso: 0, rip: 8 }, { peso: 0, rip: 10 }], 'CORPO_LIBERO')).toBe('rip');
+    expect(transizione.map(p => formattaCaricoAsse(p.peso, 'CORPO_LIBERO'))).toEqual(['−15 kg', '0 kg', '+10 kg']);
+  });
+
+  it('formats negative, bodyweight zero, and added loads in the tooltip', () => {
+    const htmlAssistito = renderToStaticMarkup(createElement(Suggerimento, {
+      active: true,
+      modo: 'peso',
+      tipoCarico: 'ASSISTITO',
+      t: traduci,
+      payload: [{ payload: { data: '2026-11-10', peso: -15, rip: 8, stimato: null, massimale: -15 } }]
+    }));
+    expect(htmlAssistito).toContain('−15 kg × 8');
+    expect(htmlAssistito).toContain('−15 kg');
+
+    const htmlZero = renderToStaticMarkup(createElement(Suggerimento, {
+      active: true,
+      modo: 'peso',
+      tipoCarico: 'CORPO_LIBERO',
+      t: traduci,
+      payload: [{ payload: { data: '2026-11-17', peso: 0, rip: 10, stimato: null, massimale: 0 } }]
+    }));
+    expect(htmlZero).toContain(`${traduci('carico.corpoLibero')} × 10`);
+
+    const htmlAggiunto = renderToStaticMarkup(createElement(Suggerimento, {
+      active: true,
+      modo: 'peso',
+      tipoCarico: 'CORPO_LIBERO',
+      t: traduci,
+      payload: [{ payload: { data: '2026-11-24', peso: 10, rip: 8, stimato: 12.5, massimale: 10 } }]
+    }));
+    expect(htmlAggiunto).toContain('+10 kg × 8');
+    expect(htmlAggiunto).toContain('≈ +12.5 kg');
   });
 });

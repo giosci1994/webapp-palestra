@@ -35,6 +35,17 @@ describe('volumeDi', () => {
       { pesoEffettivo: 10, repEffettive: 3 }
     ])).toBe(80 * 8 + 90 * 6 + 60 * 6 + 10 * 3);
   });
+
+  it('calcola il volume con peso corporeo per esercizi CORPO_LIBERO e ASSISTITO', () => {
+    const serie = [
+      { tipo: 'LAVORO', pesoEffettivo: 0, repEffettive: 10, esercizio: { tipoCarico: 'CORPO_LIBERO' } },
+      { tipo: 'LAVORO', pesoEffettivo: 15, repEffettive: 6, esercizio: { tipoCarico: 'CORPO_LIBERO' } },
+      { tipo: 'LAVORO', pesoEffettivo: -20, repEffettive: 8, esercizio: { tipoCarico: 'ASSISTITO' } },
+      { tipo: 'RISCALDAMENTO', pesoEffettivo: -30, repEffettive: 8, esercizio: { tipoCarico: 'ASSISTITO' } }
+    ];
+    expect(volumeDi(serie, 80)).toBe(80 * 10 + 95 * 6 + 60 * 8);
+    expect(volumeDi(serie, null)).toBe(0 * 10 + 15 * 6 + 0 * 8);
+  });
 });
 
 describe('ordinaSerie', () => {
@@ -69,8 +80,9 @@ describe('rampaRiscaldamento', () => {
     expect(rampaRiscaldamento(4, { incremento: 2 })).toEqual([{ peso: 2, rep: 10 }]);
   });
 
-  it('senza un peso di lavoro non c\'e\' rampa', () => {
+  it('senza un peso di lavoro positivo non c\'e\' rampa', () => {
     expect(rampaRiscaldamento(0)).toEqual([]);
+    expect(rampaRiscaldamento(-20)).toEqual([]);
     expect(rampaRiscaldamento('')).toEqual([]);
     expect(rampaRiscaldamento(undefined)).toEqual([]);
   });
@@ -84,10 +96,11 @@ describe('pesoDrop', () => {
     expect(pesoDrop('22', 2)).toBe(18);
   });
 
-  it('non sotto un gradino, e null quando non si puo\' calare', () => {
+  it('non sotto un gradino, e null quando non si puo\' calare o il carico e\' negativo', () => {
     expect(pesoDrop(5, 5)).toBeNull();
     expect(pesoDrop(4, 2)).toBe(2);
     expect(pesoDrop(0)).toBeNull();
+    expect(pesoDrop(-20)).toBeNull();
     expect(pesoDrop('')).toBeNull();
   });
 });

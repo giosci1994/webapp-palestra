@@ -44,7 +44,7 @@ export async function listaSchede(req, res, next) {
         creatore: { select: { id: true, nome: true, ruolo: true } },
         esercizi: {
           include: {
-            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } },
             alternative: INCLUDI_ALTERNATIVE
           },
           orderBy: { ordineEsecuzione: 'asc' }
@@ -119,7 +119,7 @@ export async function creaScheda(req, res, next) {
       include: {
         esercizi: {
           include: {
-            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } },
             alternative: INCLUDI_ALTERNATIVE
           },
           orderBy: { ordineEsecuzione: 'asc' }
@@ -165,7 +165,7 @@ export async function clonaScheda(req, res, next) {
       include: {
         esercizi: {
           include: {
-            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } },
             alternative: INCLUDI_ALTERNATIVE
           },
           orderBy: { ordineEsecuzione: 'asc' }
@@ -236,7 +236,7 @@ export async function aggiornaScheda(req, res, next) {
         include: {
           esercizi: {
             include: {
-              esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+              esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } },
               alternative: INCLUDI_ALTERNATIVE
             },
             orderBy: { ordineEsecuzione: 'asc' }
@@ -344,7 +344,7 @@ export async function aggiungiEsercizio(req, res, next) {
         ...(alt ? { alternative: alt } : {})
       },
       include: {
-        esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+        esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } },
         alternative: INCLUDI_ALTERNATIVE
       }
     });

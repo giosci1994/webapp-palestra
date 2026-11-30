@@ -17,6 +17,17 @@ describe('volumeDi', () => {
       { pesoEffettivo: 10, repEffettive: 10 }
     ]), 80 * 8 + 90 * 6 + 60 * 6 + 10 * 10);
   });
+
+  it('calcola il volume con peso corporeo per esercizi corpo libero/assistiti e mai negativo senza peso utente', () => {
+    const serie = [
+      { tipo: 'LAVORO', pesoEffettivo: 15, repEffettive: 8, completato: true, esercizio: { tipoCarico: 'CORPO_LIBERO' } },
+      { tipo: 'LAVORO', pesoEffettivo: 0, repEffettive: 10, completato: true, esercizio: { tipoCarico: 'CORPO_LIBERO' } },
+      { tipo: 'LAVORO', pesoEffettivo: -20, repEffettive: 8, completato: true, esercizio: { tipoCarico: 'ASSISTITO' } },
+      { tipo: 'LAVORO', pesoEffettivo: 50, repEffettive: 10, completato: true, esercizio: { tipoCarico: 'NORMALE' } }
+    ];
+    assert.equal(volumeDi(serie, 80), (80 + 15) * 8 + 80 * 10 + (80 - 20) * 8 + 50 * 10);
+    assert.equal(volumeDi(serie, null), 15 * 8 + 0 + 0 + 50 * 10);
+  });
 });
 
 describe('diLavoro', () => {

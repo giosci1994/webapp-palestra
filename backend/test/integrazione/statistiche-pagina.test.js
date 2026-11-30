@@ -132,7 +132,7 @@ describe('muscles and exercises', () => {
   it('per exercise: the best set of the last time, the true max and the estimated one', async () => {
     const { esercizi } = (await leggi('/statistiche/muscoli?giorni=30')).corpo.dati;
     assert.deepEqual(esercizi[panca.id], {
-      id: panca.id, nome: 'Panca', nomeIt: null, serie: 5, seriePeriodo: 5, sessioni: 2,
+      id: panca.id, nome: 'Panca', nomeIt: null, tipoCarico: 'NORMALE', serie: 5, seriePeriodo: 5, sessioni: 2,
       ultimo: { data: b.dataInizio.toISOString(), peso: 82, rep: 8, minuti: null },
       massimale: { peso: 100, data: a.dataInizio.toISOString() },
       // Epley on 82 × 8, to the half kilo

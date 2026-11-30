@@ -17,6 +17,7 @@ import { fusoCorrente, fusoDi, giornoLocale, inizioGiorno } from '../utils/date.
 import { creaNotifica } from './notifiche.service.js';
 import { annullaFineRecupero } from './push.service.js';
 import { diLavoro, volumeDi } from '../utils/tipiSerie.js';
+import { pesoCorporeoDi, supportaCaricoConSegno } from '../utils/carico.js';
 import { linguaDiUtenteId } from '../i18n/destinatario.js';
 import { localeDi } from '../i18n/index.js';
 import { titoloAllenamento } from '../utils/titoloAllenamento.js';
@@ -106,10 +107,16 @@ export async function concludiSessione(sessione, { noteFinali, adesso = new Date
   // push later: tapped hours afterwards, it opened the finished workout
   annullaFineRecupero(sessione.utenteId, sessione.id);
 
-  const serie = await prisma.logSerie.findMany({ where: { sessioneId: sessione.id } });
+  const [serie, pesoCorporeo] = await Promise.all([
+    prisma.logSerie.findMany({
+      where: { sessioneId: sessione.id },
+      include: { esercizio: { select: { tipoCarico: true } } }
+    }),
+    pesoCorporeoDi(prisma, sessione.utenteId)
+  ]);
   const completate = serie.filter(s => s.completato);
   // Warm-up is not volume (utils/tipiSerie.js)
-  const volumeTotale = volumeDi(completate);
+  const volumeTotale = volumeDi(completate, pesoCorporeo);
   const { fine, dimenticata } = fineDichiarata
     ? { fine: fineDichiarata, dimenticata: false }
     : fineEffettiva(sessione.dataInizio, serie, adesso, sessione.riapertaIl);
@@ -231,19 +238,27 @@ export async function chiudiSessioniDimenticate(io, adesso = new Date()) {
 export async function controllaRecord(utenteId, serie, dataRecord = null) {
   const recordAggiornati = [];
 
-  // Group sets by exercise and find the top weight
-  const pesoPerEsercizio = {};
-  for (const s of serie.filter(diLavoro)) {
-    if (!pesoPerEsercizio[s.esercizioId] || s.pesoEffettivo > pesoPerEsercizio[s.esercizioId]) {
-      pesoPerEsercizio[s.esercizioId] = s.pesoEffettivo;
+  // Group sets by exercise and find the top signed weight
+  const pesoPerEsercizio = new Map();
+  for (const s of serie.filter(s => s.completato !== false && diLavoro(s))) {
+    const prec = pesoPerEsercizio.get(s.esercizioId);
+    if (prec === undefined || s.pesoEffettivo > prec) {
+      pesoPerEsercizio.set(s.esercizioId, s.pesoEffettivo);
     }
   }
+  if (pesoPerEsercizio.size === 0) return recordAggiornati;
 
-  for (const [esercizioId, pesoMax] of Object.entries(pesoPerEsercizio)) {
-    if (pesoMax <= 0) continue;
+  const esercizi = await prisma.esercizio.findMany({
+    where: { id: { in: [...pesoPerEsercizio.keys()] } },
+    select: { id: true, tipoCarico: true }
+  });
+  const tipi = new Map(esercizi.map(e => [e.id, e.tipoCarico]));
+
+  for (const [esercizioId, pesoMax] of pesoPerEsercizio) {
+    if (!supportaCaricoConSegno(tipi.get(esercizioId)) && pesoMax <= 0) continue;
 
     const recordEsistente = await prisma.recordPersonale.findFirst({
-      where: { utenteId, esercizioId: parseInt(esercizioId) },
+      where: { utenteId, esercizioId },
       orderBy: { pesoMaxRaggiunto: 'desc' }
     });
 
@@ -251,11 +266,11 @@ export async function controllaRecord(utenteId, serie, dataRecord = null) {
       const record = await prisma.recordPersonale.create({
         data: {
           utenteId,
-          esercizioId: parseInt(esercizioId),
+          esercizioId,
           pesoMaxRaggiunto: pesoMax,
           ...(dataRecord ? { dataRecord } : {})
         },
-        include: { esercizio: { select: { nome: true, nomeIt: true } } }
+        include: { esercizio: { select: { nome: true, nomeIt: true, tipoCarico: true } } }
       });
       recordAggiornati.push(record);
     }

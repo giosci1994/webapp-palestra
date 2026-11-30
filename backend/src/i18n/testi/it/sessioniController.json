@@ -21,6 +21,7 @@
   "riaperturaScaduta_other": "Un allenamento si può riprendere solo entro {count} minuti dalla fine",
   "orarioNonValido": "Orario non valido",
   "esercizioESerieObbligatori": "esercizioId e serieNumero sono obbligatori",
+  "pesoNonValido": "Peso non valido",
   "campoNonValido": "\"{campo}\" non è valido",
   "testoTroppoLungo": "\"{campo}\" può avere al massimo {max} caratteri",
   "esercizioNonTrovato": "L'esercizio non esiste",

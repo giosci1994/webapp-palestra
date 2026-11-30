@@ -215,3 +215,15 @@ describe('il suggerimento la prima volta', () => {
     expect(() => segnaSuggerimentoVisto(rotto)).not.toThrow();
   });
 });
+
+describe('copiaDi con carichi a corpo libero e assistiti', () => {
+  it('mantiene peso 0, positivo e negativo nella copia della serie', () => {
+    const bw = copiaDi({ esercizioId: 5, tipo: 'LAVORO', pesoEffettivo: 0, repEffettive: 10 }, { prossimoNumero: 2 });
+    const cintura = copiaDi({ esercizioId: 5, tipo: 'LAVORO', pesoEffettivo: 15, repEffettive: 8 }, { prossimoNumero: 3 });
+    const assistito = copiaDi({ esercizioId: 6, tipo: 'LAVORO', pesoEffettivo: -20, repEffettive: 8 }, { prossimoNumero: 1 });
+
+    expect(bw.pesoEffettivo).toBe(0);
+    expect(cintura.pesoEffettivo).toBe(15);
+    expect(assistito.pesoEffettivo).toBe(-20);
+  });
+});

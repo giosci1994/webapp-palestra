@@ -120,6 +120,9 @@
     "durata": "Durata (minuti)",
     "resistenza": "Resistenza / Liv.",
     "peso": "Peso (kg)",
+    "pesoAggiunto": "Peso aggiunto (kg)",
+    "pesoAssistito": "Assistenza (kg)",
+    "modalitaCarico": "Modalità di carico",
     "ripetizioni": "Ripetizioni",
     "rpe": "RPE (sforzo percepito)",
     "rir": "RIR (ripetizioni in riserva)"
@@ -201,6 +204,7 @@
     "inUso": "In uso",
     "alPostoDi": "al posto di {nome}",
     "torna": "Torna a {nome}",
-    "sullOriginale": "Sull'originale: {peso} kg"
+    "sullOriginale": "Sull'originale: {peso} kg",
+    "sullOriginaleCarico": "Sull'originale: {carico}"
   }
 }

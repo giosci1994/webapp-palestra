@@ -10,6 +10,7 @@ import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useLingua } from '../hooks/useLingua.js';
 import { formattaData, formattaDurata, nomeEsercizio, nomeGruppo, eCardioNelloStorico, titoloAllenamento } from '../utils/formattatori.js';
 import { formattaPeso } from '../utils/formattatori.js';
+import { formattaCarico } from '../utils/carico.js';
 import { diLavoro } from '../utils/tipiSerie.js';
 import { usaRir, scalaDi, formattaSforzo } from '../utils/sforzo.js';
 import { blocchiStorico } from '../utils/superset.js';
@@ -510,8 +511,8 @@ export default function StoricoAllenamenti() {
                                     </>
                                   ) : (
                                     <>
-                                      <span className="text-sm font-medium text-center">
-                                        {formattaPeso(serie.pesoEffettivo)} kg
+                                      <span className="text-sm font-medium text-center leading-tight">
+                                        {formattaCarico(serie.pesoEffettivo, es.esercizio?.tipoCarico, t)}
                                       </span>
                                       <span className="text-sm font-medium text-center">
                                         {serie.repEffettive}

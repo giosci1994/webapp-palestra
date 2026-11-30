@@ -146,14 +146,14 @@ router.get('/clienti/:id', async (req, res, next) => {
       }),
       prisma.recordPersonale.findMany({
         where: { utenteId: clienteId }, orderBy: { pesoMaxRaggiunto: 'desc' }, take: 10,
-        include: { esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } } }
+        include: { esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } } }
       }),
       prisma.schedaAllenamento.findMany({
         where: { creatoreId: clienteId, assegnataDaPTId: trainerId },
         include: {
           esercizi: {
             include: {
-              esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+              esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } },
               alternative: INCLUDI_ALTERNATIVE
             },
             orderBy: { ordineEsecuzione: 'asc' }
@@ -497,7 +497,7 @@ router.get('/schede', async (req, res, next) => {
         creatore: { select: { id: true, nome: true } },
         esercizi: {
           include: {
-            esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } },
             alternative: INCLUDI_ALTERNATIVE
           },
           orderBy: { ordineEsecuzione: 'asc' }
@@ -556,7 +556,7 @@ router.post('/schede', valida({ body: schemaNuovaScheda }), async (req, res, nex
       include: {
         esercizi: {
           include: {
-            esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } },
+            esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } },
             alternative: INCLUDI_ALTERNATIVE
           },
           orderBy: { ordineEsecuzione: 'asc' }
@@ -619,7 +619,7 @@ router.post('/clienti/:id/assegna-scheda', valida({ body: schemaAssegnaScheda })
       include: {
         esercizi: {
           include: {
-            esercizio: { select: { nome: true, nomeIt: true } },
+            esercizio: { select: { nome: true, nomeIt: true, tipoCarico: true } },
             alternative: INCLUDI_ALTERNATIVE
           },
           orderBy: { ordineEsecuzione: 'asc' }

@@ -50,7 +50,7 @@ export const CAMPI_RISERVATI = {
 const CAMPI_JSON = ['preferenzeVisibilita', 'consensoCookie', 'specializzazioni'];
 
 // How an exercise appears everywhere in the file
-const ESERCIZIO = { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } };
+const ESERCIZIO = { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } };
 // Another user appears only by name
 const SOLO_NOME = { select: { nome: true } };
 

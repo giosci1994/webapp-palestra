@@ -12,7 +12,8 @@ import Testo from '../i18n/Testo.jsx';
 import { localeCorrente } from '../i18n/index.js';
 import { indicizzaEsercizi, cerca } from '../utils/ricerca.js';
 import { LIVELLI, GRUPPI_MUSCOLARI, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, TESTO_LIBERO_MASSIMO } from '../utils/costanti.js';
-import { formattaPeso, formattaNumero, formattaDurata, formattaDataRelativa, nomeEsercizio, nomeGruppo, titoloAllenamento, istanteDaCampoLocale, giornoLocaleDi } from '../utils/formattatori.js';
+import { formattaNumero, formattaDurata, formattaDataRelativa, nomeEsercizio, nomeGruppo, titoloAllenamento, istanteDaCampoLocale, giornoLocaleDi } from '../utils/formattatori.js';
+import { formattaCarico } from '../utils/carico.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   AreaChart, Area,
@@ -896,7 +897,7 @@ export default function DashboardPT() {
                     {clienteDettaglio.record.slice(0, 5).map(r => (
                       <div key={r.id} className="flex items-center justify-between text-xs py-1.5 px-2 rounded bg-[var(--bg-terziario)]">
                         <span className="truncate flex-1">{nomeEsercizio(r.esercizio)}</span>
-                        <span className="font-bold text-[var(--accent)] ml-2">{formattaPeso(r.pesoMaxRaggiunto)} kg</span>
+                        <span className="font-bold text-[var(--accent)] ml-2">{formattaCarico(r.pesoMaxRaggiunto, r.esercizio?.tipoCarico, t)}</span>
                       </div>
                     ))}
                   </div>

@@ -1,0 +1,10 @@
+{
+  "corpoLibero": "Corpo libero",
+  "aggiunto": "+ Cintura",
+  "assistito": "− Assistito",
+  "tipi": {
+    "NORMALE": "Normale",
+    "CORPO_LIBERO": "Corpo libero",
+    "ASSISTITO": "Assistito"
+  }
+}

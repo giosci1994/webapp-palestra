@@ -16,10 +16,12 @@ export const diLavoro = s => ['LAVORO', 'CEDIMENTO'].includes(s?.tipo ?? 'LAVORO
 /** How many working sets: warm-up and drop sets do not count as sets */
 export const contaDiLavoro = serie => serie.filter(diLavoro).length;
 
+import { pesoPerVolume } from './carico.js';
+
 /** The volume (kg × reps) of the sets, warm-up excluded */
-export const volumeDi = serie => serie
+export const volumeDi = (serie, pesoCorporeoUtente = null) => serie
   .filter(s => s.tipo !== 'RISCALDAMENTO')
-  .reduce((somma, s) => somma + (s.pesoEffettivo || 0) * (s.repEffettive || 0), 0);
+  .reduce((somma, s) => somma + pesoPerVolume(s, pesoCorporeoUtente) * (s.repEffettive || 0), 0);
 
 const posto = s => (s.tipo === 'RISCALDAMENTO' ? [0, s.serieNumero ?? 0, 0] : [1, s.serieNumero ?? 0, s.tipo === 'DROP' ? 1 : 0]);
 

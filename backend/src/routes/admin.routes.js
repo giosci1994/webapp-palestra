@@ -191,7 +191,7 @@ router.get('/suggerimenti/conteggio', async (req, res, next) => {
 router.patch('/suggerimenti/:id/approva', valida({ body: schemaApprovaSuggerimento }), async (req, res, next) => {
   try {
     const suggerimentoId = parseInt(req.params.id);
-    const { nome, gruppoMuscoloPrimario, gruppoMuscoloSecondario, attrezzaturaRichiestaId, descrizione, linkVideo } = req.body;
+    const { nome, gruppoMuscoloPrimario, gruppoMuscoloSecondario, attrezzaturaRichiestaId, tipoCarico, descrizione, linkVideo } = req.body;
 
     // Find the suggestion
     const suggerimento = await prisma.suggerimentoEsercizio.findUnique({
@@ -220,6 +220,7 @@ router.patch('/suggerimenti/:id/approva', valida({ body: schemaApprovaSuggerimen
         gruppoMuscoloPrimario: gruppoMuscoloPrimario || suggerimento.gruppoMuscoloPrimario,
         gruppoMuscoloSecondario: (gruppoMuscoloSecondario !== undefined ? gruppoMuscoloSecondario : suggerimento.gruppoMuscoloSecondario) || null,
         attrezzaturaRichiestaId: attrezzaturaId,
+        ...(tipoCarico !== undefined && { tipoCarico }),
         descrizione: (descrizione !== undefined ? descrizione : suggerimento.descrizione) || null,
         linkVideo: linkVideo || null
       },

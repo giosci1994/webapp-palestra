@@ -11,6 +11,7 @@ import { ID_MASSIMO } from '../middleware/validazione.js';
 import { t } from '../i18n/index.js';
 import { traduciNomeEsercizio } from '../utils/traduzioneEsercizi.js';
 import { eEsercizioCardio } from '../utils/macchineCardio.js';
+import { leggiTipoCarico } from '../utils/carico.js';
 
 /** The catalogue fields with a fixed set of values (difficulty, mechanics…): short texts */
 const CATEGORIE = ['difficulty', 'bodyRegion', 'mechanics', 'posture', 'movementPattern', 'laterality', 'forceType', 'classification'];
@@ -40,6 +41,7 @@ async function leggiEsercizio(corpo = {}) {
     gruppoMuscoloSecondario: testo(corpo, 'gruppoMuscoloSecondario', 60),
     descrizione: testo(corpo, 'descrizione', 2000),
     linkVideo: testo(corpo, 'linkVideo', 500),
+    tipoCarico: leggiTipoCarico(corpo.tipoCarico),
     attrezzaturaRichiestaId: null
   };
   for (const campo of CATEGORIE) dati[campo] = testo(corpo, campo, 60);

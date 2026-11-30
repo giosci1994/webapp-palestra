@@ -99,6 +99,14 @@ enum TipoSerie {
   CEDIMENTO
 }
 
+// How load is entered and counted: normal weights (>= 0), bodyweight with optional
+// added belt load or assistance (0, +n, -n), or assisted (defaults to negative)
+enum TipoCarico {
+  NORMALE
+  CORPO_LIBERO
+  ASSISTITO
+}
+
 // ============================================
 // USERS & SECURITY
 // ============================================
@@ -404,7 +412,8 @@ model Esercizio {
 
   gruppoMuscoloPrimario   String  @map("gruppo_muscolare_primario")
   gruppoMuscoloSecondario String? @map("gruppo_muscolare_secondario")
-  attrezzaturaRichiestaId Int?    @map("attrezzatura_richiesta_id")
+  attrezzaturaRichiestaId Int?       @map("attrezzatura_richiesta_id")
+  tipoCarico              TipoCarico @default(NORMALE) @map("tipo_carico")
   descrizione             String?
   linkVideo               String? @map("link_video")
 

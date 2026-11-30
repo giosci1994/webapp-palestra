@@ -490,7 +490,7 @@ router.get('/mio-pt/dashboard', async (req, res, next) => {
         },
         include: {
           esercizi: {
-            include: { esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true } } },
+            include: { esercizio: { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } } },
             orderBy: { ordineEsecuzione: 'asc' }
           },
           _count: { select: { sessioni: true } }

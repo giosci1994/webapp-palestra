@@ -27,5 +27,6 @@
   "crea": "Crea",
   "cercaEsercizio": "🔍 Cerca esercizio...",
   "tuttiIGruppi": "Tutti i gruppi",
-  "mostraAltri": "Mostra altri ({numero})"
+  "mostraAltri": "Mostra altri ({numero})",
+  "tipoCarico": "Tipo carico"
 }

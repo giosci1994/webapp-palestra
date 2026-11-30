@@ -345,4 +345,17 @@ describe('esercizioPrevistoId (backup sets in offline queue)', () => {
       { ...sRiserva2.dati, serieNumero: 1, esercizioPrevistoId: 10 }
     ]);
   });
+
+  it('conserva pesoEffettivo 0, +15 e -20 in coda e in sessionePassataDa', async () => {
+    const sZero = serie('08:10', { esercizioId: 11, serieNumero: 1, pesoEffettivo: 0, repEffettive: 10 });
+    const sPiu = serie('08:15', { esercizioId: 11, serieNumero: 2, pesoEffettivo: 15, repEffettive: 6 });
+    const sMeno = serie('08:20', { esercizioId: 12, serieNumero: 1, pesoEffettivo: -20, repEffettive: 8 });
+
+    const passata = sessionePassataDa([sZero, sPiu, sMeno, termina('08:30')]);
+    expect(passata.serie.map(s => s.pesoEffettivo)).toEqual([0, 15, -20]);
+
+    const { chiama, chiamate } = serverFinto();
+    expect(await inviaCoda(utente, { chiama, archivio })).toEqual({ inviate: 4, rimaste: 0 });
+    expect(chiamate.slice(0, 3).map(c => c.body.pesoEffettivo)).toEqual([0, 15, -20]);
+  });
 });

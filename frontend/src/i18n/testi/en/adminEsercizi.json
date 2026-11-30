@@ -27,5 +27,6 @@
   "crea": "Create",
   "cercaEsercizio": "🔍 Search exercises…",
   "tuttiIGruppi": "All groups",
-  "mostraAltri": "Show more ({numero})"
+  "mostraAltri": "Show more ({numero})",
+  "tipoCarico": "Load type"
 }
