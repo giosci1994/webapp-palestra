@@ -1,7 +1,27 @@
 {
-  "versione": "1.7.2",
-  "build": "2026-11-27",
+  "versione": "1.7.3",
+  "build": "2026-11-30",
   "changelog": [
+    {
+      "versione": "1.7.3",
+      "data": "2026-11-30",
+      "modifiche": [
+        "Superset e circuiti: si creano nell'editor delle schede, si eseguono nell'allenamento dal vivo, compaiono nello storico, nell'export Word e nel bot",
+        "Esercizio di riserva: con «Macchina occupata?» scambi l'esercizio con una riserva della scheda (fino a 3) o con uno simile dal catalogo; il carico dell'originale resta come riferimento e nello storico e nei grafici si vede «al posto di …»",
+        "Affluenza: a inizio allenamento puoi dire quanto è piena la palestra; quando le segnalazioni bastano, l'affluenza e i migliori orari usano i dati degli utenti al posto di quelli di Google",
+        "Scorri una serie fatta per cancellarla o copiarla",
+        "Bot: creazione guidata migliore, note e superset, risposte più affidabili",
+        "Correzioni: record aggiornati quando cancelli un allenamento, conteggio delle serie fatte, segnale di fine recupero dopo il ricaricamento della pagina, schede assegnate dal PT con note e ordine giusti, limiti di lunghezza sui testi, avviso quando il telefono rifiuta le notifiche, pulsanti admin visibili sul touch, bordo della scheda nella Home"
+      ],
+      "modificheEn": [
+        "Supersets and circuits: build them in the plan editor, run them in the live workout, see them in the history, the Word export and the bot",
+        "Backup exercise: with \"Machine busy?\" swap an exercise for one of the plan's backups (up to 3) or a similar one from the catalog; the original's load stays as a reference, and history and charts show \"instead of …\"",
+        "Crowd levels: at the start of a workout you can say how busy the gym is; once there are enough reports, crowd levels and best times use users' data instead of Google's",
+        "Swipe a logged set to delete or copy it",
+        "Bot: better guided creation, notes and supersets, more reliable replies",
+        "Fixes: records realigned when a workout is deleted, sets-done counter, rest end signal after a page reload, PT-assigned plans keep notes and order, length limits on text fields, a notice when the phone rejects notifications, admin buttons visible on touch screens, the Home card border"
+      ]
+    },
     {
       "versione": "1.7.2",
       "data": "2026-11-27",
