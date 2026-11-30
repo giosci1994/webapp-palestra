@@ -213,5 +213,177 @@
       ],
       "ctaTesto": "Open History"
     }
+  },
+  {
+    "versione": "1.7.3",
+    "titolo": "Scarica l'app",
+    "sottotitolo": "Su Android, iPhone e Windows si apre come le altre app",
+    "icona": "📲",
+    "punti": [
+      {
+        "icona": "🤖",
+        "testo": "Android: dalla pagina Scarica prendi l'APK, aprilo e tocca «Installa»"
+      },
+      {
+        "icona": "🍎",
+        "testo": "iPhone e iPad: apri la pagina in Safari, tocca «Condividi» e poi «Aggiungi alla schermata Home»"
+      },
+      {
+        "icona": "🪟",
+        "testo": "Windows: scarica il programma di installazione, aprilo e trovi GymMaster nel menu Start"
+      }
+    ],
+    "ctaTesto": "Apri la pagina Scarica",
+    "ctaRotta": "/scarica",
+    "coloreInizio": "#3b82f6",
+    "coloreFine": "#14b8a6",
+    "en": {
+      "titolo": "Get the app",
+      "sottotitolo": "On Android, iPhone and Windows it opens like any other app",
+      "punti": [
+        {
+          "icona": "🤖",
+          "testo": "Android: get the APK from the download page, open it and tap \"Install\""
+        },
+        {
+          "icona": "🍎",
+          "testo": "iPhone and iPad: open the page in Safari, tap \"Share\" and then \"Add to Home Screen\""
+        },
+        {
+          "icona": "🪟",
+          "testo": "Windows: download the installer, open it and find GymMaster in the Start menu"
+        }
+      ],
+      "ctaTesto": "Open the download page"
+    }
+  },
+  {
+    "versione": "1.7.3",
+    "titolo": "Superset e circuiti",
+    "sottotitolo": "Più esercizi di fila, a turno",
+    "icona": "🔗",
+    "punti": [
+      {
+        "icona": "🔗",
+        "testo": "Nell'editor della scheda tocca «Unisci con il successivo»: due esercizi fanno un superset, tre o più un circuito"
+      },
+      {
+        "icona": "🔁",
+        "testo": "Scegli quanti giri e il recupero dopo il giro"
+      },
+      {
+        "icona": "▶️",
+        "testo": "Nell'allenamento dal vivo l'app ti porta da un esercizio all'altro e ti dice cosa viene dopo"
+      }
+    ],
+    "ctaTesto": "Apri le schede",
+    "ctaRotta": "/schede",
+    "coloreInizio": "#f59e0b",
+    "coloreFine": "#ec4899",
+    "en": {
+      "titolo": "Supersets and circuits",
+      "sottotitolo": "Several exercises back to back, in turn",
+      "punti": [
+        {
+          "icona": "🔗",
+          "testo": "In the plan editor tap \"Join with next\": two exercises make a superset, three or more a circuit"
+        },
+        {
+          "icona": "🔁",
+          "testo": "Choose the number of rounds and the rest after the round"
+        },
+        {
+          "icona": "▶️",
+          "testo": "In the live workout the app takes you from one exercise to the next and tells you what comes next"
+        }
+      ],
+      "ctaTesto": "Open your plans"
+    }
+  },
+  {
+    "versione": "1.7.3",
+    "titolo": "Esercizio di riserva",
+    "sottotitolo": "Quando la macchina è occupata",
+    "icona": "🔄",
+    "punti": [
+      {
+        "icona": "➕",
+        "testo": "Nella scheda aggiungi fino a 3 riserve per esercizio con «+ Riserva»"
+      },
+      {
+        "icona": "🔄",
+        "testo": "Nell'allenamento tocca «Macchina occupata?» e scegli una riserva della scheda o un esercizio simile dal catalogo"
+      },
+      {
+        "icona": "📈",
+        "testo": "Vedi «Sull'originale: … kg» come riferimento, e nello storico «al posto di …»"
+      }
+    ],
+    "ctaTesto": "Aggiungi le riserve",
+    "ctaRotta": "/schede",
+    "coloreInizio": "#22c55e",
+    "coloreFine": "#0d9488",
+    "en": {
+      "titolo": "Backup exercise",
+      "sottotitolo": "When the machine is busy",
+      "punti": [
+        {
+          "icona": "➕",
+          "testo": "In the plan add up to 3 backups per exercise with \"+ Backup\""
+        },
+        {
+          "icona": "🔄",
+          "testo": "In the workout tap \"Machine busy?\" and pick one of the plan's backups or a similar exercise from the catalog"
+        },
+        {
+          "icona": "📈",
+          "testo": "You see \"On original: … kg\" as a reference, and \"instead of …\" in the history"
+        }
+      ],
+      "ctaTesto": "Add backups"
+    }
+  },
+  {
+    "versione": "1.7.3",
+    "titolo": "L'affluenza la dite voi",
+    "sottotitolo": "Quanto è piena la palestra, detto da chi c'è",
+    "icona": "👥",
+    "punti": [
+      {
+        "icona": "🙋",
+        "testo": "A inizio allenamento rispondi a «Quanta gente c'è adesso in palestra?» con un tocco"
+      },
+      {
+        "icona": "📊",
+        "testo": "Quando le segnalazioni bastano, l'affluenza e i migliori orari usano i vostri dati al posto di quelli di Google"
+      },
+      {
+        "icona": "🕒",
+        "testo": "Nella Dashboard vedi quanto è piena adesso e quando andare"
+      }
+    ],
+    "ctaTesto": "Apri la Dashboard",
+    "ctaRotta": "/dashboard",
+    "coloreInizio": "#0ea5e9",
+    "coloreFine": "#6366f1",
+    "en": {
+      "titolo": "Crowd levels from you",
+      "sottotitolo": "How busy the gym is, told by the people there",
+      "punti": [
+        {
+          "icona": "🙋",
+          "testo": "At the start of a workout answer \"How busy is the gym right now?\" with one tap"
+        },
+        {
+          "icona": "📊",
+          "testo": "Once there are enough reports, crowd levels and best times use your data instead of Google's"
+        },
+        {
+          "icona": "🕒",
+          "testo": "On the Dashboard you see how busy it is now and when to go"
+        }
+      ],
+      "ctaTesto": "Open the Dashboard"
+    }
   }
 ]
