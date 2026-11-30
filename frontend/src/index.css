@@ -92,6 +92,8 @@
   --striscia: #1A1A33;          /* the dashboard banner: dark in both themes */
   --striscia-testo: #F8FAFC;
   --striscia-icona: #A78BFA;
+  --storia: #0c0c14;            /* the "what's new" story card, under the gradient */
+  --storia-bordo: rgba(255, 255, 255, 0.08);
 
   /* Sizes */
   --raggio-sm: 2px;
@@ -184,6 +186,8 @@
   --vetro-bordo: rgba(22, 19, 31, 0.14);
   --striscia: #1E1B2E;
   --striscia-testo: #F7F6FB;
+  --storia: #FFFFFF;
+  --storia-bordo: rgba(22, 19, 31, 0.14);
 
   --ombra-modale: 0 30px 60px rgba(22, 19, 31, 0.25), 0 0 0 1px var(--bordo-light);
 }
