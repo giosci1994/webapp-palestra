@@ -308,6 +308,38 @@ router.delete('/record/:id', async (req, res, next) => {
   } catch (errore) { next(errore); }
 });
 
+/**
+ * The user's weigh-ins on the local days between the first and the last set
+ * (sets ordered by start), since the statistics reset: one per day, the last.
+ * Local days start up to a day away from the instants: the weigh-ins are read
+ * with two days more on each side, then kept by local day.
+ */
+async function pesateNelGrafico(utenteId, serie, resetDate) {
+  const margine = 2 * 86400000;
+  const primo = serie[0].sessione.dataInizio;
+  const ultimo = serie[serie.length - 1].sessione.dataInizio;
+  const primoGiorno = chiaveGiorno(primo);
+  const ultimoGiorno = chiaveGiorno(ultimo);
+  const misurazioni = await prisma.misurazioneCorporea.findMany({
+    where: {
+      utenteId,
+      peso: { not: null },
+      data: {
+        gte: new Date(Math.max(resetDate.getTime(), primo.getTime() - margine)),
+        lte: new Date(ultimo.getTime() + margine)
+      }
+    },
+    select: { data: true, peso: true },
+    orderBy: [{ data: 'asc' }, { id: 'asc' }]
+  });
+  const perGiorno = new Map();
+  for (const m of misurazioni) {
+    const giorno = chiaveGiorno(m.data);
+    if (giorno >= primoGiorno && giorno <= ultimoGiorno) perGiorno.set(giorno, m.peso);
+  }
+  return [...perGiorno].map(([data, peso]) => ({ data, peso }));
+}
+
 // GET /api/v1/statistiche/progressione/:esercizioId — The exercise's trend over time
 //
 // One point per day: the best set (weight, then reps on a tie), the best
@@ -315,6 +347,9 @@ router.delete('/record/:id', async (req, res, next) => {
 // bodyweight exercises the set with the most reps counts, for cardio the
 // minutes. Each point also marks whether the best set was logged as a backup
 // (`comeRiserva` and `esercizioPrevisto`).
+// With at least two points, `pesoCorporeo` carries the user's weigh-ins in the
+// chart's days (from the first point to the last, the last weigh-in of each
+// local day), for the bodyweight line the chart can lay over the load.
 router.get('/progressione/:esercizioId', async (req, res, next) => {
   try {
     const esercizioId = parseInt(req.params.esercizioId);
@@ -356,9 +391,12 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
       }
     }
 
+    const pesoCorporeo = perGiorno.size >= 2 ? await pesateNelGrafico(req.utente.id, serie, resetDate) : [];
+
     res.json({
       successo: true,
       tipoCarico: esercizio?.tipoCarico ?? 'NORMALE',
+      pesoCorporeo,
       dati: [...perGiorno.values()].map(p => ({
         data: p.data,
         peso: p.migliore.pesoEffettivo,
