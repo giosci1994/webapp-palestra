@@ -15,6 +15,11 @@ const router = Router();
 router.param('id', idNumerico);
 router.use(verificaToken);
 
+const CAMPI_CIRCONFERENZE = [
+  'colloCm', 'spalleCm', 'pettoCm', 'vitaCm', 'fianchiCm',
+  'braccioSxCm', 'braccioDxCm', 'cosciaSxCm', 'cosciaDxCm', 'polpaccioCm'
+];
+
 // Largest value of each numeric field (all start from 0), and whether it is a
 // whole number. They are physical limits: a weight of 99999 kg is a typo.
 const LIMITI = {
@@ -30,7 +35,8 @@ const LIMITI = {
   massaOsseaKg: { massimo: 1000 },
   proteinePct: { massimo: 100 },
   bmr: { massimo: 20000, intero: true },
-  etaMetabolica: { massimo: 150, intero: true }
+  etaMetabolica: { massimo: 150, intero: true },
+  ...Object.fromEntries(CAMPI_CIRCONFERENZE.map(campo => [campo, { massimo: 300 }]))
 };
 const DATA_MINIMA = new Date('1900-01-01T00:00:00Z');
 const UN_GIORNO_MS = 24 * 60 * 60 * 1000;
@@ -95,6 +101,7 @@ function costruisciDati(body) {
     proteinePct: leggiNumero(body, 'proteinePct'),
     bmr: leggiNumero(body, 'bmr'),
     etaMetabolica: leggiNumero(body, 'etaMetabolica'),
+    ...Object.fromEntries(CAMPI_CIRCONFERENZE.map(campo => [campo, leggiNumero(body, campo)])),
     note: leggiNote(body.note)
   };
 }

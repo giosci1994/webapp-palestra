@@ -795,7 +795,7 @@ model Novita {
   @@map("novita")
 }
 
-// Body composition measurement (time series: smart scale)
+// Body composition measurement (time series: smart scale and body circumferences)
 model MisurazioneCorporea {
   id                    Int      @id @default(autoincrement())
   utenteId              Int      @map("utente_id")
@@ -813,6 +813,16 @@ model MisurazioneCorporea {
   proteinePct           Float?   @map("proteine_pct")
   bmr                   Int?
   etaMetabolica         Int?     @map("eta_metabolica")
+  colloCm               Float?   @map("collo_cm")
+  spalleCm              Float?   @map("spalle_cm")
+  pettoCm               Float?   @map("petto_cm")
+  vitaCm                Float?   @map("vita_cm")
+  fianchiCm             Float?   @map("fianchi_cm")
+  braccioSxCm           Float?   @map("braccio_sx_cm")
+  braccioDxCm           Float?   @map("braccio_dx_cm")
+  cosciaSxCm            Float?   @map("coscia_sx_cm")
+  cosciaDxCm            Float?   @map("coscia_dx_cm")
+  polpaccioCm           Float?   @map("polpaccio_cm")
   note                  String?
   inseritaDaPTId        Int?     @map("inserita_da_pt_id")
   creatoIl              DateTime @default(now()) @map("creato_il")

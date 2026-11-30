@@ -16,7 +16,17 @@
     "massaOsseaKg": "Bone mass",
     "proteinePct": "Protein",
     "bmr": "Basal metabolic rate (BMR)",
-    "etaMetabolica": "Metabolic age"
+    "etaMetabolica": "Metabolic age",
+    "colloCm": "Neck",
+    "spalleCm": "Shoulders",
+    "pettoCm": "Chest",
+    "vitaCm": "Waist",
+    "fianchiCm": "Hips",
+    "braccioSxCm": "Left arm",
+    "braccioDxCm": "Right arm",
+    "cosciaSxCm": "Left thigh",
+    "cosciaDxCm": "Right thigh",
+    "polpaccioCm": "Calf"
   },
   "numeroNonValido": "{campo} must be a number",
   "numeroFuoriIntervallo": "{campo} must be between 0 and {max}",

@@ -14,7 +14,7 @@ export default function Composizione() {
   const naviga = useNavigate();
 
   return (
-    <div className="py-2 pb-12 max-w-2xl mx-auto">
+    <div className="w-full min-w-0 py-2 pb-12 max-w-2xl mx-auto">
       <button onClick={() => naviga(-1)} className="flex items-center gap-2 text-sm text-[var(--testo-secondario)] hover:text-[var(--testo-primario)] transition-colors mb-4">
         <ArrowLeft size={18} /> {t('comune.indietro')}
       </button>

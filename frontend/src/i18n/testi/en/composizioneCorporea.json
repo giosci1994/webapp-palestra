@@ -11,7 +11,17 @@
     "massaOsseaKg": "Bone mass",
     "proteinePct": "Protein",
     "bmr": "Basal metabolic rate (BMR)",
-    "etaMetabolica": "Metabolic age"
+    "etaMetabolica": "Metabolic age",
+    "colloCm": "Neck",
+    "spalleCm": "Shoulders",
+    "pettoCm": "Chest",
+    "vitaCm": "Waist",
+    "fianchiCm": "Hips",
+    "braccioSxCm": "Left arm",
+    "braccioDxCm": "Right arm",
+    "cosciaSxCm": "Left thigh",
+    "cosciaDxCm": "Right thigh",
+    "polpaccioCm": "Calf"
   },
   "unita": {
     "livello": "lvl.",
@@ -23,7 +33,10 @@
     "grasso": "Fat %",
     "massaMuscolare": "Muscle mass"
   },
-  "andamentoPeso": "Weight trend",
+  "andamentoMetrica": "Trend · {nome} ({unita})",
+  "selettoreMetricaAria": "Select metric to chart",
+  "circonferenzeTitolo": "Circumferences",
+  "sezioneCirconferenze": "Circumferences (cm)",
   "nuovaMisurazione": "New measurement",
   "infoAvanzate": "Advanced info (scale)",
   "storico": "📋 Measurement history",
@@ -31,6 +44,7 @@
   "voce": {
     "grasso": "{valore}% fat",
     "muscolo": "{valore}kg muscle",
+    "circonferenza": "{nome} {valore} cm",
     "nessunValore": "No values",
     "dalPT": "👨‍🏫 by personal trainer"
   },
