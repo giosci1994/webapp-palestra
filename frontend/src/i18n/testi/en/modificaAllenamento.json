@@ -39,7 +39,9 @@
     "numero": "#",
     "minuti": "Minutes",
     "livello": "Level",
-    "rip": "Reps"
+    "rip": "Reps",
+    "rpe": "RPE",
+    "rir": "RIR"
   },
   "cambiaTipoAria": "Set {numero}: {tipo}. Tap to change type",
   "cambiaTipoTitolo": "Tap to change type: set, failure, warm-up, drop set",
@@ -49,6 +51,7 @@
     "peso": "Weight in kg, set {numero}",
     "rip": "Reps, set {numero}",
     "rpe": "RPE, set {numero}",
+    "rir": "RIR, set {numero}",
     "eliminaSerie": "Delete set {numero}"
   },
   "esercizioRimosso": "No sets: when you save, the exercise will be removed from this workout.",

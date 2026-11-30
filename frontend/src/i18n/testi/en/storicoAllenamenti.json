@@ -32,7 +32,9 @@
     "durata": "Duration",
     "livello": "Level",
     "peso": "Weight",
-    "rip": "Reps"
+    "rip": "Reps",
+    "rpe": "RPE",
+    "rir": "RIR"
   },
   "riscaldamento": "Warm-up",
   "dropDellaSerie": "Drop set after set {numero}",

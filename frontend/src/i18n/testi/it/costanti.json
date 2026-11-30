@@ -28,5 +28,13 @@
     "8": "Molto faticoso",
     "9": "Quasi al massimo",
     "10": "Massimale"
+  },
+  "rir": {
+    "0": "Cedimento",
+    "1": "1 rip in riserva",
+    "2": "2 rip in riserva",
+    "3": "3 rip in riserva",
+    "4": "4 rip in riserva",
+    "5": "Molto facile"
   }
 }

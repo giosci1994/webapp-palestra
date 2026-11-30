@@ -9,9 +9,11 @@ import { X, Save, Pencil, Plus, Trash2, AlertTriangle, Shuffle, Zap } from 'luci
 import { api } from '../../config/api.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import Testo from '../../i18n/Testo.jsx';
-import { nomeEsercizio, formattaDurata, aStringaData, aStringaOra, eCardioNelloStorico, titoloAllenamento } from '../../utils/formattatori.js';
+import { nomeEsercizio, formattaDurata, aStringaData, aStringaOra, titoloAllenamento } from '../../utils/formattatori.js';
 import { diLavoro } from '../../utils/tipiSerie.js';
 import { DURATA_SOSPETTA_MINUTI, TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
+import { DURATA_MAX, numero, campo, gruppiDaSessione, impronta, erroreSerie, serieDaInviare } from '../../utils/modificaAllenamento.js';
+import { OPZIONI_RIR, formattaRir, rirInRpe, valoreSelectSforzo } from '../../utils/sforzo.js';
 
 // The type of a set (utils/tipiSerie.js) changes by tapping its number:
 // working set → failure set → warm-up → drop set → working set again
@@ -24,82 +26,17 @@ const NOME_TIPO = {
   DROP: 'modificaAllenamento.tipo.DROP'
 };
 
-const DURATA_MAX = 600;          // like the server: over 10 hours it is not a workout
 const MINUTI_GIORNO = 24 * 60;
-
-/** Number from a form field; empty → null. */
-const numero = (valore) => (String(valore ?? '').trim() === '' ? null : Number(valore));
-
-/** Field content from a saved value (null → empty). */
-const campo = (valore) => (valore == null ? '' : String(valore));
 
 /** Is the instant in the future? Asked on save, not during render. */
 const nelFuturo = (istante) => istante.getTime() > Date.now();
 
-/** The exercises from the history as groups of editable rows. */
-function gruppiDaSessione(sessione) {
-  return sessione.esercizi.map(voce => ({
-    esercizio: voce.esercizio,
-    // Decided on opening: adding or removing rows does not change the fields shown
-    cardio: eCardioNelloStorico(voce),
-    serie: voce.serie.map(s => ({
-      chiave: `s${s.id}`,
-      id: s.id,
-      esercizioPrevistoId: s.esercizioPrevistoId ?? null,
-      esercizioPrevisto: s.esercizioPrevisto ?? null,
-      tipo: s.tipo ?? 'LAVORO',
-      peso: campo(s.pesoEffettivo),
-      rep: campo(s.repEffettive),
-      rpe: campo(s.rpe),
-      minuti: campo(s.durataMinuti),
-      livello: campo(s.livelloResistenza)
-    }))
-  }));
-}
-
-/** Comparable rows, to tell whether the sets have changed. */
-const impronta = (gruppi) => JSON.stringify(gruppi.map(g => g.serie.map(s => [s.id, s.esercizioPrevistoId, s.tipo, s.peso, s.rep, s.rpe, s.minuti, s.livello])));
-
-/** First problem in the sets, to show before sending; null if all is well. */
-function erroreSerie(gruppi, t) {
-  for (const g of gruppi) {
-    for (const [i, s] of g.serie.entries()) {
-      const dove = { esercizio: nomeEsercizio(g.esercizio), numero: i + 1 };
-      if (g.cardio) {
-        const minuti = numero(s.minuti);
-        if (minuti == null) return t('modificaAllenamento.errori.minutiMancanti', dove);
-        if (!Number.isInteger(minuti) || minuti < 0 || minuti > DURATA_MAX) return t('modificaAllenamento.errori.minutiNonValidi', dove);
-        const livello = numero(s.livello);
-        if (livello != null && (!Number.isInteger(livello) || livello < 0)) return t('modificaAllenamento.errori.livelloNonValido', dove);
-      } else {
-        const peso = numero(s.peso);
-        if (peso != null && !(peso >= 0 && peso <= 1000)) return t('modificaAllenamento.errori.pesoNonValido', dove);
-        const rep = numero(s.rep);
-        if (rep == null) return t('modificaAllenamento.errori.ripMancanti', dove);
-        if (!Number.isInteger(rep) || rep < 0 || rep > 1000) return t('modificaAllenamento.errori.ripNonValide', dove);
-      }
-    }
-  }
-  return null;
-}
-
-/** The sets in the PATCH /sessioni/:id format, in the order they are shown. */
-function serieDaInviare(gruppi) {
-  return gruppi.flatMap(g => g.serie.map(s => ({
-    ...(s.id ? { id: s.id } : { esercizioId: g.esercizio.id }),
-    ...(s.esercizioPrevistoId != null && { esercizioPrevistoId: s.esercizioPrevistoId }),
-    tipo: s.tipo,
-    ...(g.cardio
-      ? { durataMinuti: numero(s.minuti), livelloResistenza: numero(s.livello) }
-      : { pesoEffettivo: numero(s.peso) ?? 0, repEffettive: numero(s.rep), rpe: numero(s.rpe) })
-  })));
-}
-
 const CAMPO_SERIE = 'w-full min-w-0 px-2 py-2 text-sm text-center tabular-nums rounded-[var(--raggio-sm)] bg-[var(--bg-terziario)] text-[var(--testo-primario)] border border-[var(--bordo)] focus:border-[var(--accent)] focus:outline-none';
 const ETICHETTA = 'text-xs font-bold text-[var(--testo-terziario)] uppercase tracking-wide';
 
-export default function ModificaAllenamento({ sessione, onChiudi, onSalvato }) {
+export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, scalaSforzo = 'rpe' }) {
   const { t } = useLingua();
+  const rirAttivo = scalaSforzo === 'rir';
   const [iniziale] = useState(() => {
     const inizio = new Date(sessione.dataInizio);
     return {
@@ -327,7 +264,7 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato }) {
                   {g.serie.length > 0 && (
                     <div className={`grid ${colonne} gap-2 mb-1 text-[10px] font-semibold uppercase text-[var(--testo-terziario)] text-center`}>
                       <span>{t('modificaAllenamento.colonne.numero')}</span>
-                      {g.cardio ? (<><span>{t('modificaAllenamento.colonne.minuti')}</span><span>{t('modificaAllenamento.colonne.livello')}</span></>) : (<><span>Kg</span><span>{t('modificaAllenamento.colonne.rip')}</span><span>RPE</span></>)}
+                      {g.cardio ? (<><span>{t('modificaAllenamento.colonne.minuti')}</span><span>{t('modificaAllenamento.colonne.livello')}</span></>) : (<><span>Kg</span><span>{t('modificaAllenamento.colonne.rip')}</span><span>{rirAttivo ? t('modificaAllenamento.colonne.rir') : t('modificaAllenamento.colonne.rpe')}</span></>)}
                       <span />
                     </div>
                   )}
@@ -374,10 +311,12 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato }) {
                             <input type="number" min="0" inputMode="numeric" value={s.rep}
                                    onChange={e => aggiornaSerie(gi, s.chiave, 'rep', e.target.value)}
                                    aria-label={t('modificaAllenamento.aria.rip', { numero: i + 1 })} className={CAMPO_SERIE} />
-                            <select value={s.rpe} onChange={e => aggiornaSerie(gi, s.chiave, 'rpe', e.target.value)}
-                                    aria-label={t('modificaAllenamento.aria.rpe', { numero: i + 1 })} className={CAMPO_SERIE}>
+                            <select value={valoreSelectSforzo(s.rpe, scalaSforzo)} onChange={e => aggiornaSerie(gi, s.chiave, 'rpe', e.target.value)}
+                                    aria-label={rirAttivo ? t('modificaAllenamento.aria.rir', { numero: i + 1 }) : t('modificaAllenamento.aria.rpe', { numero: i + 1 })} className={CAMPO_SERIE}>
                               <option value="">—</option>
-                              {Array.from({ length: 10 }, (_, n) => n + 1).map(n => <option key={n} value={n}>{n}</option>)}
+                              {rirAttivo
+                                ? OPZIONI_RIR.map(rir => <option key={rir} value={String(rirInRpe(rir))}>{formattaRir(rir)}</option>)
+                                : Array.from({ length: 10 }, (_, n) => n + 1).map(n => <option key={n} value={n}>{n}</option>)}
                             </select>
                           </>
                         )}

@@ -23,6 +23,7 @@ import {
 import ImpostazioniNotifiche from '../componenti/specifici/ImpostazioniNotifiche.jsx';
 import SceltaLingua from '../componenti/specifici/SceltaLingua.jsx';
 import SceltaTema from '../componenti/specifici/SceltaTema.jsx';
+import SceltaScalaSforzo from '../componenti/specifici/SceltaScalaSforzo.jsx';
 
 // `v` is the value saved on the account, `chiave` the translation key of its label
 const OBIETTIVI = [
@@ -524,6 +525,8 @@ export default function Profilo() {
               <SceltaLingua />
 
               <SceltaTema />
+
+              <SceltaScalaSforzo />
 
               {/* Professional account: become a Personal Trainer (standard users only) */}
               {utente?.ruolo === 'UTENTE' && (

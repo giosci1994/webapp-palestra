@@ -96,6 +96,7 @@
   "cedimento": {
     "etichetta": "To failure",
     "suggerimento": "Max effort (RPE 10)",
+    "suggerimentoRir": "Max effort (RIR 0)",
     "badge": "Failure",
     "badgeTitolo": "Failure set"
   },
@@ -120,7 +121,8 @@
     "resistenza": "Resistance / Lvl",
     "peso": "Weight (kg)",
     "ripetizioni": "Reps",
-    "rpe": "RPE (perceived effort)"
+    "rpe": "RPE (perceived effort)",
+    "rir": "RIR (reps in reserve)"
   },
   "dischi": {
     "perLato": "🏋️ Per side: <b>{dischi}</b>",

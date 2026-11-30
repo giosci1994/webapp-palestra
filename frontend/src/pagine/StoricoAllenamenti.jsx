@@ -6,10 +6,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../config/api.js';
+import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useLingua } from '../hooks/useLingua.js';
 import { formattaData, formattaDurata, nomeEsercizio, nomeGruppo, eCardioNelloStorico, titoloAllenamento } from '../utils/formattatori.js';
 import { formattaPeso } from '../utils/formattatori.js';
 import { diLavoro } from '../utils/tipiSerie.js';
+import { usaRir, scalaDi, formattaSforzo } from '../utils/sforzo.js';
 import { blocchiStorico } from '../utils/superset.js';
 import { GRUPPI_MUSCOLARI, DURATA_SOSPETTA_MINUTI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -29,6 +31,9 @@ const durataSospetta = (sessione) => sessione.durataMinuti > DURATA_SOSPETTA_MIN
 
 export default function StoricoAllenamenti() {
   const { t } = useLingua();
+  const { utente } = useAuth();
+  const rirAttivo = usaRir(utente);
+  const scalaSforzo = scalaDi(utente);
   const [sessioni, setSessioni] = useState([]);
   const [pagina, setPagina] = useState(1);
   const [paginazione, setPaginazione] = useState(null);
@@ -461,7 +466,9 @@ export default function StoricoAllenamenti() {
                                 <>
                                   <span className="text-[10px] font-semibold text-[var(--testo-terziario)] uppercase text-center">{t('storicoAllenamenti.colonne.peso')}</span>
                                   <span className="text-[10px] font-semibold text-[var(--testo-terziario)] uppercase text-center">{t('storicoAllenamenti.colonne.rip')}</span>
-                                  <span className="text-[10px] font-semibold text-[var(--testo-terziario)] uppercase text-center">RPE</span>
+                                  <span className="text-[10px] font-semibold text-[var(--testo-terziario)] uppercase text-center">
+                                    {rirAttivo ? t('storicoAllenamenti.colonne.rir') : t('storicoAllenamenti.colonne.rpe')}
+                                  </span>
                                 </>
                               )}
                             </div>
@@ -510,7 +517,7 @@ export default function StoricoAllenamenti() {
                                         {serie.repEffettive}
                                       </span>
                                       <span className="text-xs text-center text-[var(--testo-terziario)]">
-                                        {serie.rpe ? `${serie.rpe}` : '—'}
+                                        {formattaSforzo(serie.rpe, scalaSforzo)}
                                       </span>
                                     </>
                                   )}
@@ -592,6 +599,7 @@ export default function StoricoAllenamenti() {
         {sessioneAperta && inModifica && (
           <ModificaAllenamento
             sessione={sessioneAperta}
+            scalaSforzo={scalaSforzo}
             onChiudi={() => setInModifica(false)}
             onSalvato={(aggiornata) => {
               // Back to the detail, already with the corrected values
