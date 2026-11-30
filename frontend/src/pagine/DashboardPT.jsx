@@ -23,7 +23,7 @@ import ComposizioneCorporea from '../componenti/specifici/ComposizioneCorporea.j
 import { RiquadroGruppo, PulsanteUnisci, PulsanteSepara } from '../componenti/specifici/SupersetEditor.jsx';
 import SelettoreRiserve from '../componenti/specifici/SelettoreRiserve.jsx';
 import { eCardioEsercizio } from '../utils/riserva.js';
-import { OPZIONI_RIR, formattaRir, rirInRpe, scalaDi, valoreSelectSforzo, formattaObiettivoSforzo } from '../utils/sforzo.js';
+import { OPZIONI_RIR, formattaRir, rirInRpe, scalaDi, valoreSelectSforzo, formattaObiettivoSforzo, formattaMediaSforzo } from '../utils/sforzo.js';
 import {
   normalizzaGruppi, gruppiDi, blocchiDi, puoUnire, unisci, separa, impostaGiri, giriDi, ultimoDelGruppo,
   leggiSecondi, letteraGruppo, eCardioOriscaldamento
@@ -851,6 +851,19 @@ export default function DashboardPT() {
                 </div>
               )}
 
+              {clienteDettaglio.statistiche && (
+                <div className="grid grid-cols-2 gap-2 mb-5 p-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)]">
+                  <div>
+                    <p className="text-[10px] uppercase text-[var(--testo-terziario)]">{t('dashboardPT.sforzoMedio30g')}</p>
+                    <p className="text-lg font-bold text-[var(--accent)]">{formattaMediaSforzo(clienteDettaglio.statistiche.rpeMedio30g, scalaSforzo) || '—'}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase text-[var(--testo-terziario)]">{t('dashboardPT.serieDure30g')}</p>
+                    <p className="text-lg font-bold">{formattaNumero(clienteDettaglio.statistiche.serieDure30g)}</p>
+                  </div>
+                </div>
+              )}
+
               {/* The client's body composition (the personal trainer can add measurements) */}
               <div className="mb-5">
                 <h4 className="text-sm font-bold mb-2 flex items-center gap-2">{t('dashboardPT.composizioneCorporea')}</h4>
@@ -936,9 +949,25 @@ export default function DashboardPT() {
                   <h4 className="text-sm font-semibold mb-2">{t('dashboardPT.ultimeSessioni')}</h4>
                   <div className="flex flex-col gap-1">
                     {clienteDettaglio.ultime5Sessioni.map(s => (
-                      <div key={s.id} className="flex justify-between text-xs py-1.5 px-2 rounded bg-[var(--bg-terziario)]">
-                        <span className="truncate flex-1">{titoloAllenamento(s)}</span>
-                        <span className="text-[var(--testo-terziario)] ml-2">{new Date(s.dataInizio).toLocaleDateString(localeCorrente())}</span>
+                      <div key={s.id} className="text-xs py-2 px-2 rounded bg-[var(--bg-terziario)]">
+                        <div className="flex justify-between items-center gap-2">
+                          <span className="truncate flex-1 min-w-0">{titoloAllenamento(s)}</span>
+                          <span className="text-[var(--testo-terziario)] shrink-0">{new Date(s.dataInizio).toLocaleDateString(localeCorrente())}</span>
+                        </div>
+                        {(s.rpeMedio != null || s.scartoTarget) && (
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            {s.rpeMedio != null && (
+                              <span className="px-2 py-0.5 rounded-full bg-[var(--accent-dim)] text-[var(--accent)] font-semibold">
+                                {t('dashboardPT.sforzoMedio', { valore: formattaMediaSforzo(s.rpeMedio, scalaSforzo) })}
+                              </span>
+                            )}
+                            {s.scartoTarget && (
+                              <span className={`px-2 py-0.5 rounded-full font-semibold ${s.scartoTarget === 'in_linea' ? 'bg-[var(--successo-dim)] text-[var(--successo)]' : 'bg-[var(--avviso-dim)] text-[var(--avviso)]'}`}>
+                                {t(`dashboardPT.scartoTarget.${s.scartoTarget}`)}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

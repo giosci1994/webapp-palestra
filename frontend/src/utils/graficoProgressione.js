@@ -2,6 +2,11 @@
 // GymMaster — The chart of an exercise's progress: its data
 // ============================================
 
+/** The effort switch appears only with at least two sessions that have effort. */
+export function puoMostrareSforzo(punti = []) {
+  return punti.filter(p => Number.isFinite(p.rpeMedio)).length >= 2;
+}
+
 /**
  * The chart's points with the weigh-ins laid over them, in date order: a day
  * with both gets `pesoCorporeo` on its point, a day with only the weigh-in

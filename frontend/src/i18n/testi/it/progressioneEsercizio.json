@@ -15,5 +15,7 @@
   "comeRiserva": "Fatta come riserva",
   "comeRiservaConNome": "Come riserva (al posto di {nome})",
   "pesoCorporeo": "Peso corporeo",
-  "pesoCorporeoValore": "Peso corporeo: <b>{valore}</b>"
+  "pesoCorporeoValore": "Peso corporeo: <b>{valore}</b>",
+  "sforzoScala": "Sforzo ({scala})",
+  "sforzoMedioValore": "Sforzo medio: <b>{valore}</b>"
 }

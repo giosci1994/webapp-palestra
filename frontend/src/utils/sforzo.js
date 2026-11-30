@@ -7,6 +7,8 @@
 // the fly with RIR = 10 - RPE (RPE <= 5 maps to "5+"), so switching scales
 // converts the whole history immediately without losing data.
 
+import { localeCorrente } from '../i18n/index.js';
+
 export const SCALE_SFORZO = ['rpe', 'rir'];
 export const OPZIONI_RIR = [0, 1, 2, 3, 4, 5];
 
@@ -62,6 +64,22 @@ export function formattaSforzo(rpe, scala = 'rpe') {
     return rir === 5 ? '5+' : String(rir);
   }
   return String(n);
+}
+
+/** Numeric mean effort in the requested scale, preserving one decimal when needed. */
+export function sforzoInScala(rpe, scala = 'rpe') {
+  if (rpe == null || rpe === '') return null;
+  const n = Number(rpe);
+  if (!Number.isFinite(n)) return null;
+  const valore = scala === 'rir' ? Math.min(5, Math.max(0, 10 - n)) : n;
+  return Math.round(valore * 10) / 10;
+}
+
+/** Mean effort with its scale label, without rounding RIR means to an integer. */
+export function formattaMediaSforzo(rpe, scala = 'rpe') {
+  const valore = sforzoInScala(rpe, scala);
+  if (valore == null) return null;
+  return `${scala === 'rir' ? 'RIR' : 'RPE'} ${valore.toLocaleString(localeCorrente(), { maximumFractionDigits: 1 })}`;
 }
 
 /**

@@ -380,10 +380,11 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
       const giorno = chiaveGiorno(s.sessione.dataInizio);
       let p = perGiorno.get(giorno);
       if (!p) {
-        p = { data: giorno, migliore: null, stimato: null, massimale: null };
+        p = { data: giorno, migliore: null, stimato: null, massimale: null, sforzi: [] };
         perGiorno.set(giorno, p);
       }
       if (serieMigliore(s, p.migliore)) p.migliore = s;
+      if (Number.isFinite(s.rpe)) p.sforzi.push(s.rpe);
       const stima = stimaMassimale(s.pesoEffettivo, s.repEffettive, { rpe: s.rpe, data: s.sessione.dataInizio });
       if (stima != null && (p.stimato == null || stima.peso > p.stimato)) {
         p.stimato = stima.peso;
@@ -406,6 +407,7 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
         rip: p.migliore.repEffettive,
         minuti: p.migliore.durataMinuti,
         stimato: p.stimato,
+        rpeMedio: p.sforzi.length ? Math.round((p.sforzi.reduce((totale, rpe) => totale + rpe, 0) / p.sforzi.length) * 10) / 10 : null,
         daRpe: p.daRpe,
         massimale: p.massimale,
         comeRiserva: Boolean(p.migliore.esercizioPrevistoId),

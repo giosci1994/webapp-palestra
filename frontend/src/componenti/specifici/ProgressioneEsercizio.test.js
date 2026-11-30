@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Suggerimento } from './ProgressioneEsercizio.jsx';
-import { unisciConPesoCorporeo } from '../../utils/graficoProgressione.js';
+import { puoMostrareSforzo, unisciConPesoCorporeo } from '../../utils/graficoProgressione.js';
+import { formattaMediaSforzo } from '../../utils/sforzo.js';
 import { formattaCaricoAsse, modoProgressione } from '../../utils/carico.js';
 import { traduci } from '../../i18n/index.js';
 import { nomeEsercizio, formattaNumero } from '../../utils/formattatori.js';
@@ -117,6 +118,27 @@ describe('ProgressioneEsercizio tooltip (Suggerimento)', () => {
     }));
     expect(htmlAggiunto).toContain('+10 kg × 8');
     expect(htmlAggiunto).toContain('≈ +12.5 kg');
+  });
+});
+
+describe('ProgressioneEsercizio effort', () => {
+  it('shows the effort switch only with at least two sessions that have effort', () => {
+    expect(puoMostrareSforzo([])).toBe(false);
+    expect(puoMostrareSforzo([{ rpeMedio: 8 }, { rpeMedio: null }])).toBe(false);
+    expect(puoMostrareSforzo([{ rpeMedio: 8 }, { rpeMedio: 9 }, { rpeMedio: null }])).toBe(true);
+  });
+
+  it('adds mean effort in the selected scale to the tooltip only when active', () => {
+    const punto = { data: '2026-11-28', peso: 80, rip: 8, rpeMedio: 8.4 };
+    const attivo = renderToStaticMarkup(createElement(Suggerimento, {
+      active: true, modo: 'peso', t: traduci, mostraSforzo: true, scalaSforzo: 'rir', payload: [{ payload: punto }]
+    }));
+    expect(attivo).toContain(formattaMediaSforzo(8.4, 'rir'));
+
+    const spento = renderToStaticMarkup(createElement(Suggerimento, {
+      active: true, modo: 'peso', t: traduci, mostraSforzo: false, scalaSforzo: 'rir', payload: [{ payload: punto }]
+    }));
+    expect(spento).not.toContain(formattaMediaSforzo(8.4, 'rir'));
   });
 });
 

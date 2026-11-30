@@ -15,5 +15,7 @@
   "comeRiserva": "Done as backup",
   "comeRiservaConNome": "As backup (instead of {nome})",
   "pesoCorporeo": "Bodyweight",
-  "pesoCorporeoValore": "Bodyweight: <b>{valore}</b>"
+  "pesoCorporeoValore": "Bodyweight: <b>{valore}</b>",
+  "sforzoScala": "Effort ({scala})",
+  "sforzoMedioValore": "Average effort: <b>{valore}</b>"
 }

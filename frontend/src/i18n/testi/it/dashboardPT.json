@@ -91,6 +91,14 @@
     "volume": "Volume (kg)",
     "record": "Record"
   },
+  "sforzoMedio30g": "Sforzo medio · 30 giorni",
+  "serieDure30g": "Serie dure · 30 giorni",
+  "sforzoMedio": "Sforzo medio: {valore}",
+  "scartoTarget": {
+    "in_linea": "In linea con l'obiettivo",
+    "duro": "Troppo dura",
+    "leggero": "Troppo leggera"
+  },
   "composizioneCorporea": "📊 Composizione corporea",
   "volumeNelTempo": "📈 Volume nel tempo (kg)",
   "gruppiMuscolari": "🎯 Gruppi muscolari",

@@ -15,6 +15,7 @@ import {
   schemaNuovaScheda, schemaAssegnaScheda, schemaAccettaRichiesta, schemaNuovoAnnuncio
 } from '../validators/pt.schema.js';
 import { SOLO_LAVORO } from '../utils/tipiSerie.js';
+import { isSerieDura } from '../utils/massimali.js';
 import { t, localeDi } from '../i18n/index.js';
 import { fusoDiUtenteId, linguaDiUtenteId } from '../i18n/destinatario.js';
 import { creaNotifica } from '../services/notifiche.service.js';
@@ -27,6 +28,9 @@ import { normalizzaGruppi } from '../utils/superset.js';
 import { tagliaTitolo } from '../validators/schede.schema.js';
 
 const router = Router();
+const mediaUnDecimale = valori => valori.length
+  ? Math.round((valori.reduce((totale, valore) => totale + valore, 0) / valori.length) * 10) / 10
+  : null;
 // Ids in the URL are positive integers (middleware/validazione.js)
 router.param('id', idNumerico);
 router.param('clienteId', idNumerico);
@@ -129,6 +133,7 @@ router.get('/clienti/:id', async (req, res, next) => {
       return res.status(403).json({ successo: false, messaggio: t('ptRoutes.nonUnTuoCliente') });
     }
     const da90g = new Date(); da90g.setDate(da90g.getDate() - 90);
+    const da30g = new Date(); da30g.setDate(da30g.getDate() - 30);
     const [cliente, ultime5Sessioni, record, schedeAssegnate, tutteSessioni, logSerie] = await Promise.all([
       prisma.utente.findUnique({
         where: { id: clienteId },
@@ -142,7 +147,10 @@ router.get('/clienti/:id', async (req, res, next) => {
       }),
       prisma.sessioneAllenamento.findMany({
         where: { utenteId: clienteId }, orderBy: { dataInizio: 'desc' }, take: 5,
-        include: { scheda: { select: { titolo: true } }, _count: { select: { logSerie: { where: { completato: true, ...SOLO_LAVORO } } } } }
+        include: {
+          scheda: { select: { titolo: true, esercizi: { select: { esercizioId: true, rpeTarget: true } } } },
+          _count: { select: { logSerie: { where: { completato: true, ...SOLO_LAVORO } } } }
+        }
       }),
       prisma.recordPersonale.findMany({
         where: { utenteId: clienteId }, orderBy: { pesoMaxRaggiunto: 'desc' }, take: 10,
@@ -169,7 +177,10 @@ router.get('/clienti/:id', async (req, res, next) => {
       }),
       prisma.logSerie.findMany({
         where: { sessione: { utenteId: clienteId }, completato: true, ...SOLO_LAVORO },
-        include: { esercizio: { select: { gruppoMuscoloPrimario: true } } }
+        include: {
+          esercizio: { select: { gruppoMuscoloPrimario: true } },
+          sessione: { select: { dataInizio: true } }
+        }
       })
     ]);
     const resetDate = cliente?.dataResetStatistiche || new Date(0);
@@ -189,15 +200,39 @@ router.get('/clienti/:id', async (req, res, next) => {
       if (!contGruppi[gr]) contGruppi[gr] = { nome: gr, serie: 0 };
       contGruppi[gr].serie++;
     });
+
+    const ultime5ConSforzo = ultime5Sessioni.map(sessione => {
+      const serie = logSerie.filter(l => l.sessioneId === sessione.id);
+      const sforzi = serie.map(l => l.rpe).filter(Number.isFinite);
+      const target = new Map(sessione.scheda?.esercizi.map(e => [e.esercizioId, e.rpeTarget]) || []);
+      const scarti = serie.flatMap(l => {
+        const rpeTarget = target.get(l.esercizioPrevistoId || l.esercizioId);
+        return Number.isFinite(l.rpe) && Number.isFinite(rpeTarget) ? [l.rpe - rpeTarget] : [];
+      });
+      const scartoMedio = scarti.length ? scarti.reduce((totale, valore) => totale + valore, 0) / scarti.length : null;
+      return {
+        ...sessione,
+        scheda: sessione.scheda ? { titolo: sessione.scheda.titolo } : null,
+        rpeMedio: mediaUnDecimale(sforzi),
+        serieConSforzo: sforzi.length,
+        scartoTarget: scartoMedio == null ? null : scartoMedio >= 2 ? 'duro' : scartoMedio <= -2 ? 'leggero' : 'in_linea'
+      };
+    });
+    const inizio30g = resetDate > da30g ? resetDate : da30g;
+    const serie30g = logSerie.filter(l => l.sessione.dataInizio >= inizio30g);
+    const sforzi30g = serie30g.map(l => l.rpe).filter(Number.isFinite);
+
     res.json({
       successo: true,
       dati: {
-        cliente, ultime5Sessioni, record, schedeAssegnate, iscrizione,
+        cliente, ultime5Sessioni: ultime5ConSforzo, record, schedeAssegnate, iscrizione,
         statistiche: {
           totaleSessioni: sv.length,
           totaleDurata: sv.reduce((s, x) => s + (x.durataMinuti || 0), 0),
           totaleVolume: Math.round(sv.reduce((s, x) => s + (x.volumeTotaleKg || 0), 0)),
           totaleRecord: record.length,
+          rpeMedio30g: mediaUnDecimale(sforzi30g),
+          serieDure30g: serie30g.filter(isSerieDura).length,
           sessioni: Object.values(perGiorno),
           gruppiMuscolari: Object.values(contGruppi).sort((a, b) => b.serie - a.serie)
         }
