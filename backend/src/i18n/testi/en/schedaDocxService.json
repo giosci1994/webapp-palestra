@@ -35,5 +35,6 @@
   "circuito": "Circuit with {altri}",
   "giri_one": "{count} round",
   "giri_other": "{count} rounds",
-  "riserva": "Backup: {nomi}"
+  "riserva": "Backup: {nomi}",
+  "pagina": "Page {numero} of {totale}"
 }

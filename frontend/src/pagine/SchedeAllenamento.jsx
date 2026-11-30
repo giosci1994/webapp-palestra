@@ -27,12 +27,13 @@ export default function SchedeAllenamento() {
   // The plans with the star, first in every tab
   const { preferiti: preferite, alternaPreferito: alternaPreferita } = usePreferiti('schede');
 
-  // Multiple selection for the Word export: a weekly program is several plans
+  // Multiple selection for the PDF or Word export: a weekly program is several plans
   // in a single document, one per session.
   const [modalitaSelezione, setModalitaSelezione] = useState(false);
   const [selezionate, setSelezionate] = useState([]);
   const [titoloDocumento, setTitoloDocumento] = useState('');
-  const [scaricando, setScaricando] = useState(false);
+  // The format being prepared ('pdf' or 'docx'), null when no download is running
+  const [scaricando, setScaricando] = useState(null);
   const [erroreDownload, setErroreDownload] = useState('');
 
   // The selection order decides which plan becomes Session 1, Session 2, etc.
@@ -46,20 +47,20 @@ export default function SchedeAllenamento() {
     setErroreDownload('');
   };
 
-  const scaricaSelezionate = async () => {
+  const scaricaSelezionate = async (formato) => {
     if (selezionate.length === 0) return;
     try {
       setErroreDownload('');
-      setScaricando(true);
+      setScaricando(formato);
       const titolo = titoloDocumento.trim();
-      const percorso = `/schede/docx?ids=${selezionate.join(',')}` +
+      const percorso = `/schede/${formato}?ids=${selezionate.join(',')}` +
         (titolo ? `&titolo=${encodeURIComponent(titolo)}` : '');
-      await scaricaFile(percorso, `${titolo || t('schedeAllenamento.nomeFileProgramma')}.docx`);
+      await scaricaFile(percorso, `${titolo || t('schedeAllenamento.nomeFileProgramma')}.${formato}`);
       chiudiSelezione();
     } catch (err) {
       setErroreDownload(err?.message || t('schedeAllenamento.downloadFallito'));
     } finally {
-      setScaricando(false);
+      setScaricando(null);
     }
   };
 
@@ -138,7 +139,7 @@ export default function SchedeAllenamento() {
               title={t('schedeAllenamento.unisciSchede')}
               className="text-sm font-semibold px-3 py-2 rounded-lg border border-[var(--bordo-light)] text-[var(--testo-secondary,var(--testo-secondario))] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
             >
-              ⬇ Word
+              {t('schedeAllenamento.esporta')}
             </button>
           )}
           <button onClick={() => setMostraCrea(true)} className="btn-primario">
@@ -155,7 +156,7 @@ export default function SchedeAllenamento() {
             className="overflow-hidden mb-4"
           >
             <div className="glass-card p-card-inner">
-              <p className="text-sm font-bold mb-1">{t('schedeAllenamento.esportaWord')}</p>
+              <p className="text-sm font-bold mb-1">{t('schedeAllenamento.esportaDocumento')}</p>
               <p className="text-xs text-[var(--testo-secondario)] mb-3">
                 {t('schedeAllenamento.esportaIstruzioni')}
               </p>
@@ -167,15 +168,23 @@ export default function SchedeAllenamento() {
                   placeholder={t('schedeAllenamento.titoloDocumento')}
                   className="campo-input flex-1 min-w-[200px] text-sm"
                 />
-                <button
-                  onClick={scaricaSelezionate}
-                  disabled={selezionate.length === 0 || scaricando}
-                  className="btn-primario text-sm disabled:opacity-50"
-                >
-                  {scaricando
-                    ? t('schedeAllenamento.preparo')
-                    : selezionate.length ? t('schedeAllenamento.scaricaConteggio', { numero: selezionate.length }) : t('schedeAllenamento.scarica')}
-                </button>
+                {[
+                  { formato: 'pdf', nome: 'PDF' },
+                  { formato: 'docx', nome: 'Word' }
+                ].map(({ formato, nome }) => (
+                  <button
+                    key={formato}
+                    onClick={() => scaricaSelezionate(formato)}
+                    disabled={selezionate.length === 0 || scaricando !== null}
+                    className="btn-primario text-sm disabled:opacity-50"
+                  >
+                    {scaricando === formato
+                      ? t('schedeAllenamento.preparo')
+                      : selezionate.length
+                        ? t('schedeAllenamento.scaricaFormatoConteggio', { formato: nome, numero: selezionate.length })
+                        : t('schedeAllenamento.scaricaFormato', { formato: nome })}
+                  </button>
+                ))}
                 <button onClick={chiudiSelezione} className="text-sm px-3 py-2 rounded-lg bg-[var(--bg-terziario)] text-[var(--testo-secondario)]">
                   {t('comune.annulla')}
                 </button>

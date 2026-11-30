@@ -15,6 +15,7 @@ import CreaScheda from '../componenti/specifici/CreaScheda.jsx';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useAllenamentoInCorso } from '../contesti/AllenamentoInCorsoContesto.jsx';
 import StellaPreferita from '../componenti/comuni/StellaPreferita.jsx';
+import MenuScarica from '../componenti/specifici/MenuScarica.jsx';
 import { usePreferiti } from '../hooks/usePreferiti.js';
 import { gruppiDi, eCardioOriscaldamento } from '../utils/superset.js';
 
@@ -27,20 +28,21 @@ export default function DettaglioScheda() {
   const [scheda, setScheda] = useState(null);
   const [caricamento, setCaricamento] = useState(true);
   const [mostraModifica, setMostraModifica] = useState(false);
-  const [scaricando, setScaricando] = useState(false);
+  // The format being prepared ('pdf' or 'docx'), null when no download is running
+  const [scaricando, setScaricando] = useState(null);
   const [erroreDownload, setErroreDownload] = useState('');
   const { preferiti: preferite, alternaPreferito: alternaPreferita } = usePreferiti('schede');
 
-  // Download the plan as .docx to read it at the gym, even offline
-  const scaricaDocx = async () => {
+  // Download the plan as PDF or Word to read it at the gym, even offline
+  const scarica = async (formato) => {
     try {
       setErroreDownload('');
-      setScaricando(true);
-      await scaricaFile(`/schede/${scheda.id}/docx`, `${scheda.titolo || t('dettaglioScheda.nomeFileScheda')}.docx`);
+      setScaricando(formato);
+      await scaricaFile(`/schede/${scheda.id}/${formato}`, `${scheda.titolo || t('dettaglioScheda.nomeFileScheda')}.${formato}`);
     } catch (err) {
       setErroreDownload(err?.message || t('dettaglioScheda.downloadFallito'));
     } finally {
-      setScaricando(false);
+      setScaricando(null);
     }
   };
   const [descrizioneEspansa, setDescrizioneEspansa] = useState(false);
@@ -122,14 +124,7 @@ export default function DettaglioScheda() {
                 </button>
               )}
 
-              <button
-                onClick={scaricaDocx}
-                disabled={scaricando}
-                title={t('dettaglioScheda.scaricaWordTitolo')}
-                className="text-xs bg-[var(--accent-dim)] text-[var(--accent)] font-semibold px-2 py-1 rounded-[var(--raggio-sm)] hover:bg-[var(--accent-pieno)] hover:text-white transition-colors disabled:opacity-50"
-              >
-                {scaricando ? t('dettaglioScheda.preparo') : '⬇ Word'}
-              </button>
+              <MenuScarica onScegli={scarica} scaricando={scaricando} />
             </div>
           </div>
 

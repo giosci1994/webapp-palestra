@@ -21,11 +21,13 @@ router.use(verificaToken);
 
 // --- Plans ---
 router.get('/', controller.listaSchede);
-// Before '/:id': otherwise Express would treat "docx" as an id
+// Before '/:id': otherwise Express would treat "docx" and "pdf" as ids
 router.get('/docx', controller.esportaSchedeDocxMultiplo);
+router.get('/pdf', controller.esportaSchedePdfMultiplo);
 // The ids of your favourite plans, most recent first (before '/:id' too)
 router.get('/preferite', controller.listaPreferite);
 router.get('/:id/docx', controller.esportaSchedaDocx);
+router.get('/:id/pdf', controller.esportaSchedaPdf);
 router.get('/:id', controller.dettaglioScheda);
 router.post('/', valida({ body: schemaCreaScheda }), controller.creaScheda);
 router.post('/:id/clona', controller.clonaScheda);
