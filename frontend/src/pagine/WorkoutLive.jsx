@@ -30,7 +30,7 @@ import { ATTESA_ANNULLA_MS, rinumera, copiaDi, serieOggiDopoCopia, suggerimentoD
 import { RPE_LABELS, RIAPERTURA_MAX_MINUTI } from '../utils/costanti.js';
 import { formattaPeso, formattaNumero, formattaData, formattaDurata, nomeEsercizio, nomeGruppo, nomeAttrezzatura } from '../utils/formattatori.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Shuffle, RotateCcw } from 'lucide-react';
+import { Shuffle, RotateCcw, Zap } from 'lucide-react';
 import FineAllenamento from '../componenti/specifici/FineAllenamento.jsx';
 import RigaSerieScorrevole from '../componenti/specifici/RigaSerieScorrevole.jsx';
 import BannerAffluenza from '../componenti/specifici/BannerAffluenza.jsx';
@@ -123,7 +123,9 @@ export default function WorkoutLive() {
   const giaConclusa = Boolean(sessione?.dataFine);
   const [esercizioIdx, setEsercizioIdx] = useState(ss ? ss.esercizioIdx : 0);
   const [serieCorrente, setSerieCorrente] = useState(ss ? ss.serieCorrente : 1);
-  const [form, setForm] = useState(ss ? ss.form : { peso: '', rep: '', rpe: 7, minuti: '', resistenza: '', drop: [] });
+  const [form, setForm] = useState(ss
+    ? { alCedimento: false, ...ss.form }
+    : { peso: '', rep: '', rpe: 7, minuti: '', resistenza: '', drop: [], alCedimento: false });
   const [serieCompletate, setSerieCompletate] = useState(ss ? ss.serieCompletate : []);
   const [mostraRiepilogo, setMostraRiepilogo] = useState(false);
   const [riprendendo, setRiprendendo] = useState(false);
@@ -520,6 +522,11 @@ export default function WorkoutLive() {
   const dischi = bilanciere ? dischiPerLato(form.peso, bilanciere.peso) : null;
 
   const isCardio = eCardioEsercizio(esercizioAttuale?.esercizio);
+  const alCedimento = !isCardio && Boolean(form.alCedimento);
+  const cambiaCedimento = () => setForm(p => {
+    const attivo = !p.alCedimento;
+    return { ...p, alCedimento: attivo, ...(attivo && { rpe: 10 }) };
+  });
 
   // Last time's sets for the current exercise (or reference weight on original if backup has no history)
   const { carico: caricoPrecedente, pesoOriginale } = isCardio
@@ -609,7 +616,7 @@ export default function WorkoutLive() {
       esercizioId: esercizioAttuale.esercizioId,
       ...(esercizioPrevistoCorrente != null && { esercizioPrevistoId: esercizioPrevistoCorrente }),
       serieNumero: numeroSerieAttivo,
-      tipo: 'LAVORO',
+      tipo: alCedimento ? 'CEDIMENTO' : 'LAVORO',
       pesoEffettivo: isCardio ? 0 : parseFloat(form.peso),
       repEffettive: isCardio ? 0 : parseInt(form.rep),
       rpe: form.rpe,
@@ -652,8 +659,8 @@ export default function WorkoutLive() {
       apriEsercizio(verso);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      // Weight and reps stay for the next set, the drop sets do not
-      const formDopo = { ...form, drop: [] };
+      // Weight and reps stay for the next set, the drop sets and failure flag do not
+      const formDopo = { ...form, drop: [], alCedimento: false };
       salvaProgressi({ ...statoAttuale(), serieCompletate: nuoveCompletate, serieCorrente: serieCorrente + 1, form: formDopo });
       setSerieCompletate(nuoveCompletate);
       setSerieCorrente(serieCorrente + 1);
@@ -744,12 +751,12 @@ export default function WorkoutLive() {
   };
 
   /**
-   * Fields for a new exercise: weight, reps and minutes are cleared (the
-   * previous one's weight, with its plates, would only be misleading: the
-   * placeholder shows the proposal or last time's), and the drop sets with them.
+   * Fields for a new exercise: weight, reps, minutes, drop sets and failure
+   * flag are cleared (the previous one's weight, with its plates, would only
+   * be misleading: the placeholder shows the proposal or last time's).
    * RPE and resistance stay.
    */
-  const formPerNuovoEsercizio = (f) => ({ ...f, peso: '', rep: '', minuti: '', drop: [] });
+  const formPerNuovoEsercizio = (f) => ({ ...f, peso: '', rep: '', minuti: '', drop: [], alCedimento: false });
 
   /**
    * Where an exercise starts again: the set after those already done today
@@ -851,7 +858,7 @@ export default function WorkoutLive() {
     chiudiAvviso();
     const { serie: dopo, via } = rinumera(serieCompletate, serie.idClient);
     if (!via.length) return;
-    const lavoro = tipoDi(serie) === 'LAVORO';
+    const lavoro = diLavoro(serie);
     const corrente = Boolean(esercizioAttuale && appartieneASlot(serie, esercizioAttuale));
     const serieDopo = lavoro && corrente ? Math.max(1, serieCorrente - 1) : serieCorrente;
     salvaProgressi({ ...statoAttuale(), serieCompletate: dopo, serieCorrente: serieDopo });
@@ -859,7 +866,8 @@ export default function WorkoutLive() {
     setSerieCorrente(serieDopo);
     const messaggio = tipoDi(serie) === 'RISCALDAMENTO' ? t('workoutLive.scorri.eliminatoRiscaldamento')
       : tipoDi(serie) === 'DROP' ? t('workoutLive.scorri.eliminatoDrop')
-        : t('workoutLive.scorri.eliminata', { numero: serie.serieNumero });
+        : tipoDi(serie) === 'CEDIMENTO' ? t('workoutLive.scorri.eliminatoCedimento', { numero: serie.serieNumero })
+          : t('workoutLive.scorri.eliminata', { numero: serie.serieNumero });
     mostraAvviso({
       genere: 'elimina',
       idClient: serie.idClient,
@@ -880,7 +888,7 @@ export default function WorkoutLive() {
    */
   const copiaSerieFatta = (serie) => {
     if (!scorriAttivo || inviandoRef.current || !esercizioAttuale || serie.esercizioId !== esercizioAttuale.esercizioId) return false;
-    const lavoro = tipoDi(serie) === 'LAVORO';
+    const lavoro = diLavoro(serie);
     const oggiPrima = esercizioAttuale.serieOggi;
     const oggi = lavoro ? serieOggiDopoCopia(serieDiOggi(esercizioAttuale) ?? 0, fatteDi(esercizioIdx)) : null;
     if (lavoro && oggi == null) return false;
@@ -906,7 +914,10 @@ export default function WorkoutLive() {
       esercizioPrevistoId: serie.esercizioPrevistoId ?? null,
       lavoro,
       ...(alzata && { indice: esercizioIdx, oggiPrima }),
-      messaggio: lavoro ? t('workoutLive.scorri.copiata', { numero: dati.serieNumero }) : t('workoutLive.scorri.copiatoRiscaldamento')
+      messaggio: tipoDi(serie) === 'CEDIMENTO'
+        ? t('workoutLive.scorri.copiatoCedimento', { numero: dati.serieNumero })
+        : lavoro ? t('workoutLive.scorri.copiata', { numero: dati.serieNumero })
+          : t('workoutLive.scorri.copiatoRiscaldamento')
     });
     return true;
   };
@@ -1547,13 +1558,30 @@ export default function WorkoutLive() {
                           nome={s.tipo === 'RISCALDAMENTO'
                             ? t('workoutLive.scorri.nomeRiscaldamento', { numero: s.serieNumero })
                             : s.tipo === 'DROP' ? t('workoutLive.scorri.nomeDrop', { numero: s.serieNumero })
-                              : t('workoutLive.scorri.nomeSerie', { numero: s.serieNumero ?? i + 1 })}
-                          classe={`${s.tipo === 'RISCALDAMENTO' ? 'bg-[var(--bg-terziario)]' : 'bg-[var(--successo-dim)]'} ${s.tipo === 'DROP' ? 'ml-6' : ''}`}
+                              : s.tipo === 'CEDIMENTO' ? t('workoutLive.scorri.nomeCedimento', { numero: s.serieNumero ?? i + 1 })
+                                : t('workoutLive.scorri.nomeSerie', { numero: s.serieNumero ?? i + 1 })}
+                          classe={`${s.tipo === 'RISCALDAMENTO' ? 'bg-[var(--bg-terziario)]' : s.tipo === 'CEDIMENTO' ? 'bg-[var(--pericolo-dim)]' : 'bg-[var(--successo-dim)]'} ${s.tipo === 'DROP' ? 'ml-6' : ''}`}
                           etichetta={
-                            <span className={s.tipo === 'RISCALDAMENTO' ? 'text-[var(--testo-secondario)]' : 'text-[var(--successo)]'}>
+                            <span className={`inline-flex items-center gap-1.5 flex-wrap ${s.tipo === 'RISCALDAMENTO' ? 'text-[var(--testo-secondario)]' : s.tipo === 'CEDIMENTO' ? 'text-[var(--pericolo)]' : 'text-[var(--successo)]'}`}>
                               {s.tipo === 'RISCALDAMENTO'
                                 ? t('workoutLive.serieFatte.riscaldamento')
-                                : s.tipo === 'DROP' ? t('workoutLive.drop.etichetta') : t('workoutLive.serieFatte.serie', { numero: s.serieNumero ?? i + 1 })}
+                                : s.tipo === 'DROP'
+                                  ? t('workoutLive.drop.etichetta')
+                                  : s.tipo === 'CEDIMENTO'
+                                    ? (
+                                      <>
+                                        <span>{t('workoutLive.serieFatte.serieCedimento', { numero: s.serieNumero ?? i + 1 })}</span>
+                                        <span
+                                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[var(--pericolo-pieno)] text-white leading-none"
+                                          title={t('workoutLive.cedimento.badgeTitolo')}
+                                          aria-label={t('workoutLive.cedimento.badgeTitolo')}
+                                        >
+                                          <Zap size={10} aria-hidden="true" />
+                                          {t('workoutLive.cedimento.badge')}
+                                        </span>
+                                      </>
+                                    )
+                                    : t('workoutLive.serieFatte.serie', { numero: s.serieNumero ?? i + 1 })}
                               {nomeAltro && <span className="text-[11px] font-normal text-[var(--testo-terziario)]"> · {nomeAltro}</span>}
                             </span>
                           }
@@ -1786,6 +1814,39 @@ export default function WorkoutLive() {
                   {t('workoutLive.drop.aggiungi')}
                 </button>
               </div>
+            )}
+
+            {/* To-failure toggle (non-cardio only): presets max effort RPE 10 */}
+            {!isCardio && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={alCedimento}
+                onClick={cambiaCedimento}
+                className={`flex items-center justify-between gap-3 w-full px-3 py-2 rounded-[var(--raggio-md)] border text-left transition-colors ${
+                  alCedimento
+                    ? 'border-[var(--pericolo)] bg-[var(--pericolo-dim)] text-[var(--pericolo)]'
+                    : 'border-[var(--bordo)] bg-[var(--bg-terziario)] text-[var(--testo-secondario)] hover:border-[var(--bordo-hover)]'
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Zap size={15} className="shrink-0" aria-hidden="true" />
+                  <span className="text-xs font-semibold">{t('workoutLive.cedimento.etichetta')}</span>
+                  <span className="text-[11px] opacity-80 truncate">{t('workoutLive.cedimento.suggerimento')}</span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                    alCedimento ? 'bg-[var(--pericolo-pieno)]' : 'bg-[var(--bg-primario)] border border-[var(--bordo-light)]'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 rounded-full shadow transition-transform ${
+                      alCedimento ? 'bg-white translate-x-[18px]' : 'bg-[var(--testo-secondario)] translate-x-[3px]'
+                    }`}
+                  />
+                </span>
+              </button>
             )}
 
             {/* RPE slider */}

@@ -3,19 +3,20 @@ import { diLavoro, contaDiLavoro, volumeDi, ordinaSerie, rampaRiscaldamento, pes
 
 describe('diLavoro', () => {
   it('senza tipo una serie e\' di lavoro, riscaldamento e drop no', () => {
-    expect([{}, { tipo: 'LAVORO' }, { tipo: 'RISCALDAMENTO' }, { tipo: 'DROP' }].map(diLavoro))
-      .toEqual([true, true, false, false]);
+    expect([{}, { tipo: 'LAVORO' }, { tipo: 'CEDIMENTO' }, { tipo: 'RISCALDAMENTO' }, { tipo: 'DROP' }].map(diLavoro))
+      .toEqual([true, true, true, false, false]);
   });
 });
 
 describe('contaDiLavoro', () => {
-  it('conta solo le serie di lavoro: 2 di lavoro, 1 riscaldamento e 1 drop fanno 2', () => {
+  it('conta solo le serie di lavoro: 2 di lavoro, 1 a cedimento, 1 riscaldamento e 1 drop fanno 3', () => {
     expect(contaDiLavoro([
       { tipo: 'RISCALDAMENTO', serieNumero: 1 },
       { tipo: 'LAVORO', serieNumero: 1 },
-      { tipo: 'DROP', serieNumero: 1 },
-      { serieNumero: 2 }
-    ])).toBe(2);
+      { tipo: 'CEDIMENTO', serieNumero: 2 },
+      { tipo: 'DROP', serieNumero: 2 },
+      { serieNumero: 3 }
+    ])).toBe(3);
   });
 
   it('senza serie, o con solo riscaldamento e drop, fa 0', () => {
@@ -25,26 +26,29 @@ describe('contaDiLavoro', () => {
 });
 
 describe('volumeDi', () => {
-  it('lavoro e drop si, riscaldamento no', () => {
+  it('lavoro, cedimento e drop si, riscaldamento no', () => {
     expect(volumeDi([
       { tipo: 'RISCALDAMENTO', pesoEffettivo: 40, repEffettive: 10 },
       { tipo: 'LAVORO', pesoEffettivo: 80, repEffettive: 8 },
+      { tipo: 'CEDIMENTO', pesoEffettivo: 90, repEffettive: 6 },
       { tipo: 'DROP', pesoEffettivo: 60, repEffettive: 6 },
       { pesoEffettivo: 10, repEffettive: 3 }
-    ])).toBe(80 * 8 + 60 * 6 + 10 * 3);
+    ])).toBe(80 * 8 + 90 * 6 + 60 * 6 + 10 * 3);
   });
 });
 
 describe('ordinaSerie', () => {
   it('riscaldamento, poi ogni serie di lavoro con i suoi drop; a parita\' come sono arrivate', () => {
     const serie = [
-      { nome: 'L2', tipo: 'LAVORO', serieNumero: 2 },
+      { nome: 'L3', tipo: 'LAVORO', serieNumero: 3 },
+      { nome: 'D2', tipo: 'DROP', serieNumero: 2 },
+      { nome: 'C2', tipo: 'CEDIMENTO', serieNumero: 2 },
       { nome: 'D1a', tipo: 'DROP', serieNumero: 1 },
       { nome: 'L1', serieNumero: 1 },
       { nome: 'R1', tipo: 'RISCALDAMENTO', serieNumero: 1 },
       { nome: 'D1b', tipo: 'DROP', serieNumero: 1 }
     ];
-    expect(ordinaSerie(serie).map(s => s.nome)).toEqual(['R1', 'L1', 'D1a', 'D1b', 'L2']);
+    expect(ordinaSerie(serie).map(s => s.nome)).toEqual(['R1', 'L1', 'D1a', 'D1b', 'C2', 'D2', 'L3']);
   });
 });
 

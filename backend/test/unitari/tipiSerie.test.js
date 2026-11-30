@@ -10,10 +10,12 @@ describe('volumeDi', () => {
     assert.equal(volumeDi([
       { tipo: 'RISCALDAMENTO', pesoEffettivo: 40, repEffettive: 10, completato: true },
       { tipo: 'LAVORO', pesoEffettivo: 80, repEffettive: 8, completato: true },
+      { tipo: 'CEDIMENTO', pesoEffettivo: 90, repEffettive: 6, completato: true },
       { tipo: 'DROP', pesoEffettivo: 60, repEffettive: 6, completato: true },
       { tipo: 'LAVORO', pesoEffettivo: 80, repEffettive: 8, completato: false },
+      { tipo: 'CEDIMENTO', pesoEffettivo: 90, repEffettive: 5, completato: false },
       { pesoEffettivo: 10, repEffettive: 10 }
-    ]), 80 * 8 + 60 * 6 + 10 * 10);
+    ]), 80 * 8 + 90 * 6 + 60 * 6 + 10 * 10);
   });
 });
 
@@ -21,16 +23,17 @@ describe('diLavoro', () => {
   it('senza tipo una serie e\' di lavoro', () => {
     assert.equal(diLavoro({}), true);
     assert.equal(diLavoro({ tipo: 'LAVORO' }), true);
+    assert.equal(diLavoro({ tipo: 'CEDIMENTO' }), true);
     assert.equal(diLavoro({ tipo: 'DROP' }), false);
     assert.equal(diLavoro({ tipo: 'RISCALDAMENTO' }), false);
   });
 });
 
 describe('leggiTipo', () => {
-  it('assente vale LAVORO, i tre tipi passano', () => {
+  it('assente vale LAVORO, i quattro tipi passano', () => {
     assert.equal(leggiTipo(undefined), 'LAVORO');
     assert.equal(leggiTipo(null), 'LAVORO');
-    for (const tipo of ['LAVORO', 'RISCALDAMENTO', 'DROP']) assert.equal(leggiTipo(tipo), tipo);
+    for (const tipo of ['LAVORO', 'CEDIMENTO', 'RISCALDAMENTO', 'DROP']) assert.equal(leggiTipo(tipo), tipo);
   });
 
   it('il resto no, e dice quale serie', () => {
@@ -45,13 +48,15 @@ describe('leggiTipo', () => {
 describe('ordineSerie', () => {
   it('riscaldamento, poi ogni serie di lavoro seguita dai suoi drop, a parita\' per id', () => {
     const serie = [
-      { id: 5, tipo: 'LAVORO', serieNumero: 2 },
+      { id: 7, tipo: 'LAVORO', serieNumero: 3 },
+      { id: 6, tipo: 'DROP', serieNumero: 2 },
+      { id: 5, tipo: 'CEDIMENTO', serieNumero: 2 },
       { id: 4, tipo: 'DROP', serieNumero: 1 },
       { id: 9, tipo: 'DROP', serieNumero: 1 },
       { id: 3, tipo: 'LAVORO', serieNumero: 1 },
       { id: 2, tipo: 'RISCALDAMENTO', serieNumero: 2 },
       { id: 1, tipo: 'RISCALDAMENTO', serieNumero: 1 }
     ];
-    assert.deepEqual([...serie].sort(ordineSerie).map(s => s.id), [1, 2, 3, 4, 9, 5]);
+    assert.deepEqual([...serie].sort(ordineSerie).map(s => s.id), [1, 2, 3, 4, 9, 5, 6, 7]);
   });
 });

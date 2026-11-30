@@ -13,7 +13,7 @@ import { diLavoro } from '../utils/tipiSerie.js';
 import { blocchiStorico } from '../utils/superset.js';
 import { GRUPPI_MUSCOLARI, DURATA_SOSPETTA_MINUTI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trash2, Link2, Shuffle } from 'lucide-react';
+import { Trash2, Link2, Shuffle, Zap } from 'lucide-react';
 import AggiungiAllenamentoPassato from '../componenti/specifici/AggiungiAllenamentoPassato.jsx';
 import ModificaAllenamento from '../componenti/specifici/ModificaAllenamento.jsx';
 
@@ -473,9 +473,24 @@ export default function StoricoAllenamenti() {
                                 className={sIdx < es.serie.length - 1 ? 'border-b border-[var(--bordo)]' : ''}
                               >
                                 <div className={`grid ${isCardio ? 'grid-cols-3' : 'grid-cols-4'} gap-1 py-2.5`}>
-                                  <span className="text-sm text-center text-[var(--testo-secondario)]"
-                                        title={serie.tipo === 'RISCALDAMENTO' ? t('storicoAllenamenti.riscaldamento') : serie.tipo === 'DROP' ? t('storicoAllenamenti.dropDellaSerie', { numero: serie.serieNumero }) : undefined}>
-                                    {serie.tipo === 'RISCALDAMENTO' ? '🔥' : serie.tipo === 'DROP' ? '↳' : serie.serieNumero}
+                                  <span
+                                    className={`text-sm text-center flex items-center justify-center gap-1 ${serie.tipo === 'CEDIMENTO' ? 'text-[var(--pericolo)] font-semibold' : 'text-[var(--testo-secondario)]'}`}
+                                    title={serie.tipo === 'RISCALDAMENTO' ? t('storicoAllenamenti.riscaldamento')
+                                      : serie.tipo === 'DROP' ? t('storicoAllenamenti.dropDellaSerie', { numero: serie.serieNumero })
+                                        : serie.tipo === 'CEDIMENTO' ? t('storicoAllenamenti.cedimento') : undefined}
+                                  >
+                                    {serie.tipo === 'RISCALDAMENTO' ? '🔥' : serie.tipo === 'DROP' ? '↳' : serie.tipo === 'CEDIMENTO' ? (
+                                      <>
+                                        <span>{serie.serieNumero}</span>
+                                        <span
+                                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[var(--pericolo-pieno)] text-white leading-none"
+                                          aria-label={t('storicoAllenamenti.cedimento')}
+                                        >
+                                          <Zap size={10} aria-hidden="true" />
+                                          {t('storicoAllenamenti.cedimentoBreve')}
+                                        </span>
+                                      </>
+                                    ) : serie.serieNumero}
                                   </span>
                                   {isCardio ? (
                                     <>

@@ -2,6 +2,7 @@
   "titolo": "Modifica allenamento",
   "tipo": {
     "LAVORO": "serie di lavoro",
+    "CEDIMENTO": "serie a cedimento",
     "RISCALDAMENTO": "riscaldamento",
     "DROP": "drop"
   },
@@ -32,7 +33,7 @@
   "facoltative": "facoltative",
   "note": "Note",
   "serie": "Serie",
-  "suggerimentoTipo": "Tocca il numero di una serie per segnarla come riscaldamento 🔥 o drop ↳: non contano fra le serie, il riscaldamento neanche nel volume.",
+  "suggerimentoTipo": "Tocca il numero di una serie per segnarla come a cedimento ⚡ (conta fra le serie e nei record), riscaldamento 🔥 o drop ↳ (non contano fra le serie, il riscaldamento neanche nel volume).",
   "nessunaSerieRegistrata": "Nessuna serie registrata in questo allenamento.",
   "colonne": {
     "numero": "N.",
@@ -41,7 +42,7 @@
     "rip": "Rip."
   },
   "cambiaTipoAria": "Serie {numero}: {tipo}. Tocca per cambiare tipo",
-  "cambiaTipoTitolo": "Tocca per cambiare tipo: serie, riscaldamento, drop",
+  "cambiaTipoTitolo": "Tocca per cambiare tipo: serie, a cedimento, riscaldamento, drop",
   "aria": {
     "minuti": "Minuti, serie {numero}",
     "livello": "Livello, serie {numero}",

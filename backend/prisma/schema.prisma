@@ -87,14 +87,16 @@ enum StatoIscrizione {
   TERMINATA
 }
 
-// What kind of set it is: a work set (the ones in the plan), a warm-up set
-// (before the work sets, left out of volume, counts, records and progression)
-// or a drop set (right after a work set, with less weight: it counts towards
-// volume, not as a set of its own)
+// What kind of set it is: a work set (the ones in the plan), a failure set
+// (a work set pushed to muscular failure: counts in sets, volume, records
+// and progression), a warm-up set (before the work sets, left out of volume,
+// counts, records and progression) or a drop set (right after a work set,
+// with less weight: it counts towards volume, not as a set of its own)
 enum TipoSerie {
   LAVORO
   RISCALDAMENTO
   DROP
+  CEDIMENTO
 }
 
 // ============================================

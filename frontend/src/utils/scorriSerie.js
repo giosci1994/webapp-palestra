@@ -16,6 +16,7 @@
 
 import { direzioneMovimento, superaSoglia, nelBordo } from './gestoPagine.js';
 import { SERIE_MAX_OGGI } from './ripresa.js';
+import { diLavoro } from './tipiSerie.js';
 
 /** How long the "Undo" notice stays, ms: the deletion is sent when it expires */
 export const ATTESA_ANNULLA_MS = 5000;
@@ -58,7 +59,7 @@ export function rinumera(serie, idClient) {
   const stesso = s => s.esercizioId === eliminata.esercizioId && (s.esercizioPrevistoId ?? null) === slot;
   const stessaNumerazione = s => stesso(s) && (tipoDi(s) === 'RISCALDAMENTO') === (tipo === 'RISCALDAMENTO');
 
-  const va = s => s === eliminata || (tipo === 'LAVORO' && stesso(s) && tipoDi(s) === 'DROP' && s.serieNumero === numero);
+  const va = s => s === eliminata || (diLavoro(eliminata) && stesso(s) && tipoDi(s) === 'DROP' && s.serieNumero === numero);
   const via = serie.filter(va);
   const restano = serie.filter(s => !va(s)).map(s => (
     tipo !== 'DROP' && stessaNumerazione(s) && s.serieNumero > numero ? { ...s, serieNumero: s.serieNumero - 1 } : s
