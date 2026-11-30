@@ -11,7 +11,17 @@
     "massaOsseaKg": "Massa ossea",
     "proteinePct": "Proteine",
     "bmr": "Metabolismo basale (BMR)",
-    "etaMetabolica": "Età metabolica"
+    "etaMetabolica": "Età metabolica",
+    "colloCm": "Collo",
+    "spalleCm": "Spalle",
+    "pettoCm": "Petto",
+    "vitaCm": "Vita",
+    "fianchiCm": "Fianchi",
+    "braccioSxCm": "Braccio sx",
+    "braccioDxCm": "Braccio dx",
+    "cosciaSxCm": "Coscia sx",
+    "cosciaDxCm": "Coscia dx",
+    "polpaccioCm": "Polpaccio"
   },
   "unita": {
     "livello": "liv.",
@@ -23,7 +33,10 @@
     "grasso": "% Grasso",
     "massaMuscolare": "Massa musc."
   },
-  "andamentoPeso": "Andamento peso",
+  "andamentoMetrica": "Andamento · {nome} ({unita})",
+  "selettoreMetricaAria": "Seleziona la metrica del grafico",
+  "circonferenzeTitolo": "Circonferenze",
+  "sezioneCirconferenze": "Circonferenze (cm)",
   "nuovaMisurazione": "Nuova misurazione",
   "infoAvanzate": "Info avanzate (bilancia)",
   "storico": "📋 Storico misurazioni",
@@ -31,6 +44,7 @@
   "voce": {
     "grasso": "{valore}% grasso",
     "muscolo": "{valore}kg musc.",
+    "circonferenza": "{nome} {valore} cm",
     "nessunValore": "Nessun valore",
     "dalPT": "👨‍🏫 dal PT"
   },

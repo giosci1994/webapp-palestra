@@ -16,7 +16,17 @@
     "massaOsseaKg": "Massa ossea",
     "proteinePct": "Proteine",
     "bmr": "Metabolismo basale (BMR)",
-    "etaMetabolica": "Età metabolica"
+    "etaMetabolica": "Età metabolica",
+    "colloCm": "Collo",
+    "spalleCm": "Spalle",
+    "pettoCm": "Petto",
+    "vitaCm": "Vita",
+    "fianchiCm": "Fianchi",
+    "braccioSxCm": "Braccio sx",
+    "braccioDxCm": "Braccio dx",
+    "cosciaSxCm": "Coscia sx",
+    "cosciaDxCm": "Coscia dx",
+    "polpaccioCm": "Polpaccio"
   },
   "numeroNonValido": "{campo} deve essere un numero",
   "numeroFuoriIntervallo": "{campo} deve essere compreso tra 0 e {max}",
