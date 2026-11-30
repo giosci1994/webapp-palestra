@@ -115,11 +115,13 @@ describe('muscles and exercises', () => {
     assert.equal(gruppi[0].nome, 'Petto');
     assert.deepEqual(gruppo('Petto'), {
       nome: 'Petto', muscolare: true, seriePeriodo: 5, serieDirettePeriodo: 5, serieSettimanali: 1.2,
+      serieDurePeriodo: 0, serieDureSettimanali: 0, serieConSforzoPeriodo: 0,
       ultimaData: b.dataInizio.toISOString(), ultimaDataDiretta: b.dataInizio.toISOString(),
       esercizi: [panca.id], eserciziSecondari: []
     });
     assert.deepEqual(gruppo('Tricipiti'), {
       nome: 'Tricipiti', muscolare: true, seriePeriodo: 2.5, serieDirettePeriodo: 0, serieSettimanali: 0.6,
+      serieDurePeriodo: 0, serieDureSettimanali: 0, serieConSforzoPeriodo: 0,
       ultimaData: b.dataInizio.toISOString(), ultimaDataDiretta: null,
       esercizi: [], eserciziSecondari: [panca.id]
     });
@@ -142,6 +144,42 @@ describe('muscles and exercises', () => {
     assert.equal(esercizi[curl.id].serie, 1);
     assert.deepEqual(esercizi[corsa.id].ultimo, { data: b.dataInizio.toISOString(), peso: 0, rep: 0, minuti: 20 });
     assert.equal(esercizi[corsa.id].stimato, null);
+  });
+
+  it('uses reliable effort for the estimate and counts hard sets per week', async () => {
+    const esercizio = await creaEsercizio({ nome: 'Panca inclinata', gruppoMuscoloPrimario: 'Petto', gruppoMuscoloSecondario: 'Tricipiti' });
+    const sessione = await creaSessione(utente, scheda, { inizio: new Date(), serie: [
+      { esercizio, peso: 80, rep: 8, rpe: 8 },
+      { esercizio, peso: 60, rep: 6, rpe: 6 },
+      { esercizio, peso: 70, rep: 5, rpe: 10, tipo: 'CEDIMENTO' }
+    ] });
+
+    const { gruppi, esercizi } = (await leggi('/statistiche/muscoli?giorni=7')).corpo.dati;
+    assert.deepEqual(esercizi[esercizio.id].stimato, {
+      peso: 106.5, data: sessione.dataInizio.toISOString(), daPeso: 80, daRip: 8, daRpe: 8
+    });
+    const petto = gruppi.find(g => g.nome === 'Petto');
+    const tricipiti = gruppi.find(g => g.nome === 'Tricipiti');
+    assert.equal(petto.serieDurePeriodo, 2);
+    assert.equal(petto.serieDureSettimanali, 2);
+    assert.equal(petto.serieConSforzoPeriodo, 3);
+    assert.equal(tricipiti.serieDurePeriodo, 1);
+    assert.equal(tricipiti.serieDureSettimanali, 1);
+    assert.equal(tricipiti.serieConSforzoPeriodo, 1.5);
+  });
+
+  it('applies effort only after the cutoff in the exercise trend', async () => {
+    const esercizio = await creaEsercizio({ nome: 'Panca con manubri' });
+    const vecchia = new Date('2026-11-29T12:00:00.000Z');
+    const nuova = new Date();
+    await creaSessione(utente, scheda, { inizio: vecchia, serie: [{ esercizio, peso: 80, rep: 8, rpe: 7 }] });
+    await creaSessione(utente, scheda, { inizio: nuova, serie: [{ esercizio, peso: 82, rep: 8, rpe: 8 }] });
+
+    const { dati } = (await leggi(`/statistiche/progressione/${esercizio.id}`)).corpo;
+    assert.deepEqual(dati, [
+      { data: giorno(vecchia), peso: 80, rip: 8, minuti: null, stimato: 101.5, massimale: null, comeRiserva: false, esercizioPrevisto: null },
+      { data: giorno(nuova), peso: 82, rip: 8, minuti: null, stimato: 109.5, daRpe: 8, massimale: null, comeRiserva: false, esercizioPrevisto: null }
+    ]);
   });
 
   it('the period is between 1 day and 10 years, 30 days if missing', async () => {

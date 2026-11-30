@@ -600,7 +600,8 @@ export default function WorkoutLive() {
     storico: caricoPrecedente?.storico ?? [],
     serieTarget: esercizioAttuale?.serieTarget,
     repTarget: esercizioAttuale?.repTarget,
-    incremento
+    incremento,
+    scalaSforzo
   });
   const usaProposta = () => setForm(p => ({
     ...p,

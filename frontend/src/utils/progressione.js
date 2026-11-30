@@ -8,8 +8,8 @@
 //   start again from the bottom.
 // - Otherwise, same weight, going for one more rep.
 // - Three times in a row at the same weight without even reaching the bottom
-//   of the range: deload by 10% (rounded down to the equipment step, so a
-//   little more on heavy steps) and build back up.
+//   of the range, or with no rep progress while effort rises or stays at the
+//   limit: deload by 10% (rounded down to the equipment step) and build back up.
 // Every suggestion says why, in the current language (progressione.* texts).
 
 import { bilanciereDi } from './dischi.js';
@@ -44,10 +44,41 @@ export function incrementoPer(esercizio) {
   return 2.5;
 }
 
-/** Weight and reps of the working sets: those at the session's highest weight */
+/** Weight, reps and mean effort of the working sets: those at the session's highest weight */
 function serieDiLavoro(seduta) {
   const peso = Math.max(...seduta.serie.map(s => s.pesoEffettivo));
-  return { peso, ripetizioni: seduta.serie.filter(s => s.pesoEffettivo === peso).map(s => s.repEffettive) };
+  const lavoro = seduta.serie.filter(s => s.pesoEffettivo === peso);
+  const sforzi = lavoro.map(s => s.rpe).filter(Number.isFinite);
+  return {
+    peso,
+    ripetizioni: lavoro.map(s => s.repEffettive),
+    sforzoMedio: sforzi.length ? sforzi.reduce((totale, rpe) => totale + rpe, 0) / sforzi.length : null
+  };
+}
+
+const ripetizioniSenzaProgresso = (recente, precedente) =>
+  recente.ripetizioni.length <= precedente.ripetizioni.length &&
+  recente.ripetizioni.every((rip, i) => rip <= precedente.ripetizioni[i]);
+
+/** Three recent sessions at the same load, with no rep progress and rising or limit effort. */
+function derivaSforzo(sedute) {
+  if (sedute.length < 3) return null;
+  const cronologiche = [sedute[2], sedute[1], sedute[0]];
+  if (cronologiche.some(s => s.peso !== cronologiche[0].peso || !Number.isFinite(s.sforzoMedio))) return null;
+  for (let i = 1; i < cronologiche.length; i++) {
+    if (!ripetizioniSenzaProgresso(cronologiche[i], cronologiche[i - 1])) return null;
+  }
+  const medie = cronologiche.map(s => s.sforzoMedio);
+  const inSalita = medie[0] < medie[1] && medie[1] < medie[2];
+  return inSalita || medie.every(rpe => rpe >= 9) ? { medie, inSalita } : null;
+}
+
+const pesoDiScarico = (peso, incremento) =>
+  Math.max(incremento, Math.floor((peso * SCARICO) / incremento) * incremento);
+
+function mediaSforzoPerMotivo(rpe, scalaSforzo) {
+  const valore = scalaSforzo === 'rir' ? Math.max(0, 10 - rpe) : rpe;
+  return `${scalaSforzo === 'rir' ? 'RIR' : 'RPE'} ${kg(Math.round(valore * 10) / 10)}`;
 }
 
 /** Below the range: fewer sets than planned at the working weight, or some below the minimum */
@@ -56,15 +87,16 @@ const sottoForbice = ({ ripetizioni }, serieTarget, { min }) =>
 
 /**
  * @param {object} p
- * @param {{ data: string, serie: { pesoEffettivo: number, repEffettive: number }[] }[]} p.storico
+ * @param {{ data: string, serie: { pesoEffettivo: number, repEffettive: number, rpe?: number|null }[] }[]} p.storico
  *   the exercise's last sessions, most recent first, with the completed sets
  * @param {number} p.serieTarget
  * @param {string|number} p.repTarget
  * @param {number} p.incremento - the weight step (incrementoPer)
+ * @param {'rpe'|'rir'} [p.scalaSforzo='rpe']
  * @returns {{ peso: number, ripetizioni: { min: number, max: number }, esito: 'sali'|'resta'|'scarico', motivo: string } | null}
  *   null if there is nothing to suggest: first time, bodyweight, reps without a range
  */
-export function propostaCarico({ storico = [], serieTarget = 3, repTarget, incremento = 2.5 }) {
+export function propostaCarico({ storico = [], serieTarget = 3, repTarget, incremento = 2.5, scalaSforzo = 'rpe' }) {
   const forbice = leggiForbice(repTarget);
   if (!forbice) return null;
   const sedute = storico.filter(s => s.serie?.length).map(serieDiLavoro);
@@ -74,6 +106,19 @@ export function propostaCarico({ storico = [], serieTarget = 3, repTarget, incre
   const fatte = ultima.ripetizioni.slice(0, serieTarget);
   // What the "motivo" sentences say about the last time
   const ultimaVolta = { fatte: fatte.join('-'), peso: kg(ultima.peso) };
+
+  const deriva = derivaSforzo(sedute);
+  if (deriva) {
+    const sforzi = deriva.medie.map(rpe => mediaSforzoPerMotivo(rpe, scalaSforzo)).join(' → ');
+    return {
+      peso: pesoDiScarico(ultima.peso, incremento),
+      ripetizioni: forbice,
+      esito: 'scarico',
+      motivo: traduci(deriva.inSalita ? 'progressione.motivo.scaricoDerivaSforzo' : 'progressione.motivo.scaricoSforzoLimite', {
+        volte: 3, peso: kg(ultima.peso), sforzi
+      })
+    };
+  }
 
   if (fatte.length >= serieTarget && fatte.every(r => r >= forbice.max)) {
     return {
@@ -92,7 +137,7 @@ export function propostaCarico({ storico = [], serieTarget = 3, repTarget, incre
       difficili++;
     }
     if (difficili >= FALLIMENTI_PRIMA_DELLO_SCARICO) {
-      const scaricato = Math.max(incremento, Math.floor((ultima.peso * SCARICO) / incremento) * incremento);
+      const scaricato = pesoDiScarico(ultima.peso, incremento);
       return {
         peso: scaricato,
         ripetizioni: forbice,
