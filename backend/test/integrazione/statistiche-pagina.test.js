@@ -170,6 +170,56 @@ describe('muscles and exercises', () => {
   });
 });
 
+describe('bodyweight on the trend of an exercise', () => {
+  let panca;
+  const istante = iso => new Date(iso);
+  const pesata = (data, peso, chi = utente) => prisma.misurazioneCorporea.create({ data: { utenteId: chi.id, data: istante(data), peso } });
+  const pesoCorporeo = async (fuso = 'UTC') =>
+    (await server.richiesta('GET', `/statistiche/progressione/${panca.id}`, { token: tokenPer(utente), fuso })).corpo.pesoCorporeo;
+
+  beforeEach(async () => {
+    panca = await creaEsercizio({ nome: 'Panca' });
+    for (const inizio of ['2026-10-05T10:00:00Z', '2026-10-09T10:00:00Z', '2026-10-12T10:00:00Z']) {
+      await creaSessione(utente, scheda, { inizio: istante(inizio), serie: [{ esercizio: panca, peso: 80, rep: 8 }] });
+    }
+    await pesata('2026-10-04T12:00:00Z', 90);
+    await pesata('2026-10-06T07:00:00Z', 80);
+    await pesata('2026-10-06T20:00:00Z', 80.6);
+    await pesata('2026-10-08T12:00:00Z', null);
+    await pesata('2026-10-09T07:00:00Z', 79);
+    await pesata('2026-10-12T23:30:00Z', 81);
+    await pesata('2026-10-13T12:00:00Z', 82);
+    await pesata('2026-10-07T12:00:00Z', 120, await creaUtente());
+  });
+
+  it('the weigh-ins between the first and the last day of the chart, the last of each day', async () => {
+    assert.deepEqual(await pesoCorporeo(), [
+      { data: '2026-10-06', peso: 80.6 },
+      { data: '2026-10-09', peso: 79 },
+      { data: '2026-10-12', peso: 81 }
+    ]);
+  });
+
+  it('days are those of the user\'s time zone', async () => {
+    // In Auckland (UTC+13) the workouts fall on the 5th, 9th and 12th, the
+    // weigh-ins on the 5th, 6th, 7th, 9th, 13th and 14th
+    assert.deepEqual(await pesoCorporeo('Pacific/Auckland'), [
+      { data: '2026-10-05', peso: 90 },
+      { data: '2026-10-06', peso: 80 },
+      { data: '2026-10-07', peso: 80.6 },
+      { data: '2026-10-09', peso: 79 }
+    ]);
+  });
+
+  it('since the statistics reset, and only with at least two points on the chart', async () => {
+    await prisma.utente.update({ where: { id: utente.id }, data: { dataResetStatistiche: istante('2026-10-09T08:00:00Z') } });
+    assert.deepEqual(await pesoCorporeo(), [{ data: '2026-10-12', peso: 81 }]);
+
+    await prisma.utente.update({ where: { id: utente.id }, data: { dataResetStatistiche: istante('2026-10-10T08:00:00Z') } });
+    assert.deepEqual(await pesoCorporeo(), []);
+  });
+});
+
 describe('records', () => {
   it('yours since the reset, the most recent first', async () => {
     const esercizio = await creaEsercizio({ nome: 'Stacco' });

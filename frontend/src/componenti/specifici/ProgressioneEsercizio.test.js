@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Suggerimento } from './ProgressioneEsercizio.jsx';
+import { unisciConPesoCorporeo } from '../../utils/graficoProgressione.js';
 import { formattaCaricoAsse, modoProgressione } from '../../utils/carico.js';
 import { traduci } from '../../i18n/index.js';
-import { nomeEsercizio } from '../../utils/formattatori.js';
+import { nomeEsercizio, formattaNumero } from '../../utils/formattatori.js';
 
 const PANCA = { id: 10, nome: 'Bench Press', nomeIt: 'Panca piana' };
 
@@ -116,5 +117,57 @@ describe('ProgressioneEsercizio tooltip (Suggerimento)', () => {
     }));
     expect(htmlAggiunto).toContain('+10 kg × 8');
     expect(htmlAggiunto).toContain('≈ +12.5 kg');
+  });
+});
+
+describe('ProgressioneEsercizio bodyweight', () => {
+  const punti = [
+    { data: '2026-10-05', peso: 80, rip: 8, stimato: 101, massimale: null },
+    { data: '2026-10-09', peso: 82, rip: 8, stimato: 104, massimale: null },
+    { data: '2026-10-12', peso: 85, rip: 5, stimato: 99, massimale: null }
+  ];
+
+  it('merges the weigh-ins in date order, on the workout days and as days of their own', () => {
+    const pesate = [
+      { data: '2026-10-04', peso: 90 },
+      { data: '2026-10-09', peso: 79.4 },
+      { data: '2026-10-06', peso: 80.6 },
+      { data: '2026-10-13', peso: 82 }
+    ];
+    expect(unisciConPesoCorporeo(punti, pesate)).toEqual([
+      punti[0],
+      { data: '2026-10-06', pesoCorporeo: 80.6 },
+      { ...punti[1], pesoCorporeo: 79.4 },
+      punti[2]
+    ]);
+    // The points it was given stay as they were
+    expect(punti[1].pesoCorporeo).toBeUndefined();
+  });
+
+  it('with no weigh-ins or no points the chart stays the same', () => {
+    expect(unisciConPesoCorporeo(punti, [])).toEqual(punti);
+    expect(unisciConPesoCorporeo([], [{ data: '2026-10-06', peso: 80 }])).toEqual([]);
+  });
+
+  it('the tooltip adds the bodyweight, and a weigh-in-only day shows just that', () => {
+    const valore = `${formattaNumero(79.4)} kg`;
+    const conAllenamento = renderToStaticMarkup(createElement(Suggerimento, {
+      active: true,
+      modo: 'peso',
+      t: traduci,
+      payload: [{ payload: { ...punti[1], pesoCorporeo: 79.4 } }]
+    }));
+    expect(conAllenamento).toContain('82 kg × 8');
+    expect(conAllenamento).toContain(valore);
+
+    const soloPesata = renderToStaticMarkup(createElement(Suggerimento, {
+      active: true,
+      modo: 'peso',
+      t: traduci,
+      payload: [{ payload: { data: '2026-10-06', pesoCorporeo: 79.4 } }]
+    }));
+    expect(soloPesata).toContain(valore);
+    expect(soloPesata).not.toContain('×');
+    expect(soloPesata).not.toContain(traduci('progressioneEsercizio.massimaleStimatoValore', { valore: '' }).split(':')[0]);
   });
 });

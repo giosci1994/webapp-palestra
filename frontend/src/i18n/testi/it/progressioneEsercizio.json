@@ -13,5 +13,7 @@
   "durata": "Durata: <b>{valore}</b>",
   "riserva": "Come riserva",
   "comeRiserva": "Fatta come riserva",
-  "comeRiservaConNome": "Come riserva (al posto di {nome})"
+  "comeRiservaConNome": "Come riserva (al posto di {nome})",
+  "pesoCorporeo": "Peso corporeo",
+  "pesoCorporeoValore": "Peso corporeo: <b>{valore}</b>"
 }

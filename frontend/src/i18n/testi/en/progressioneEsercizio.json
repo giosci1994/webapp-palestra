@@ -13,5 +13,7 @@
   "durata": "Duration: <b>{valore}</b>",
   "riserva": "As backup",
   "comeRiserva": "Done as backup",
-  "comeRiservaConNome": "As backup (instead of {nome})"
+  "comeRiservaConNome": "As backup (instead of {nome})",
+  "pesoCorporeo": "Bodyweight",
+  "pesoCorporeoValore": "Bodyweight: <b>{valore}</b>"
 }
