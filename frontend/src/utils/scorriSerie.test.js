@@ -97,6 +97,19 @@ describe('rinumera', () => {
     const prima = lista();
     expect(rinumera(prima, 'nessuna')).toEqual({ serie: prima, via: [] });
   });
+
+  it('deleting a failure set takes its drop sets and shifts following working and failure sets', () => {
+    const conCedimento = [
+      { idClient: 'l1', esercizioId: 1, tipo: 'LAVORO', serieNumero: 1 },
+      { idClient: 'f2', esercizioId: 1, tipo: 'CEDIMENTO', serieNumero: 2 },
+      { idClient: 'd2', esercizioId: 1, tipo: 'DROP', serieNumero: 2 },
+      { idClient: 'l3', esercizioId: 1, tipo: 'LAVORO', serieNumero: 3 },
+      { idClient: 'f4', esercizioId: 1, tipo: 'CEDIMENTO', serieNumero: 4 }
+    ];
+    const { serie, via } = rinumera(conCedimento, 'f2');
+    expect(via.map(s => s.idClient)).toEqual(['f2', 'd2']);
+    expect(numeri(serie)).toEqual(['l1:1', 'l3:2', 'f4:3']);
+  });
 });
 
 describe('copiaDi', () => {
@@ -122,6 +135,13 @@ describe('copiaDi', () => {
     const riserva = { idClient: 'b1', esercizioId: 20, esercizioPrevistoId: 10, tipo: 'LAVORO', serieNumero: 1, pesoEffettivo: 70, repEffettive: 10 };
     expect(copiaDi(riserva, { prossimoNumero: 2, riscaldamenti: 0 })).toEqual({
       esercizioId: 20, esercizioPrevistoId: 10, tipo: 'LAVORO', serieNumero: 2, pesoEffettivo: 70, repEffettive: 10, completato: true
+    });
+  });
+
+  it('copies a failure set keeping CEDIMENTO type, weight, reps and RPE', () => {
+    const cedimento = { idClient: 'f2', esercizioId: 1, tipo: 'CEDIMENTO', serieNumero: 2, pesoEffettivo: 90, repEffettive: 6, rpe: 10 };
+    expect(copiaDi(cedimento, { prossimoNumero: 3, riscaldamenti: 1 })).toEqual({
+      esercizioId: 1, tipo: 'CEDIMENTO', serieNumero: 3, pesoEffettivo: 90, repEffettive: 6, rpe: 10, completato: true
     });
   });
 });

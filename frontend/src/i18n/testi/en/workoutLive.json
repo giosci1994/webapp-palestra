@@ -90,7 +90,14 @@
     "titolo_other": "{count} sets completed",
     "riscaldamento": "🔥 Warm-up",
     "serie": "Set {numero} ✓",
+    "serieCedimento": "Set {numero}",
     "livello": "(Lvl {livello})"
+  },
+  "cedimento": {
+    "etichetta": "To failure",
+    "suggerimento": "Max effort (RPE 10)",
+    "badge": "Failure",
+    "badgeTitolo": "Failure set"
   },
   "drop": {
     "etichetta": "↳ Drop",
@@ -160,15 +167,18 @@
     "suggerimento": "Swipe a set: left to delete it, right to copy it",
     "capito": "Got it",
     "eliminata": "Set {numero} deleted",
+    "eliminatoCedimento": "Failure set {numero} deleted",
     "eliminatoRiscaldamento": "Warm-up set deleted",
     "eliminatoDrop": "Drop set deleted",
     "copiata": "Copied as set {numero}",
+    "copiatoCedimento": "Copied as failure set {numero}",
     "copiatoRiscaldamento": "Warm-up set copied",
     "annulla": "Undo",
     "azioni": "Actions for {nome}",
     "copia": "Copy",
     "elimina": "Delete",
     "nomeSerie": "set {numero}",
+    "nomeCedimento": "failure set {numero}",
     "nomeRiscaldamento": "warm-up set {numero}",
     "nomeDrop": "the drop set of set {numero}"
   },

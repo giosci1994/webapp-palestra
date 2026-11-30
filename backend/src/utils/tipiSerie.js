@@ -2,7 +2,9 @@
 // GymMaster — Set types
 // ============================================
 //
-// A set is a working set (the plan's sets), a warm-up set or a drop set.
+// A set is a working set (regular or pushed to failure), a warm-up set or a drop set.
+// - Failure: a working set pushed to muscular failure; it counts in sets,
+//   volume, records, maxes and progression, and can be followed by drop sets.
 // - Warm-up: it is logged and shown, but stays out of everything else:
 //   volume, set counts, records, maxes, progression. Before, it inflated
 //   the volume and moved "last time" (set 1 was the one at
@@ -14,13 +16,13 @@
 import { ErroreValidazione } from './errori.js';
 import { t } from '../i18n/index.js';
 
-const TIPI_SERIE = ['LAVORO', 'RISCALDAMENTO', 'DROP'];
+const TIPI_SERIE = ['LAVORO', 'CEDIMENTO', 'RISCALDAMENTO', 'DROP'];
 
 /** Prisma filter: the working sets (counts, records, maxes, progression) */
-export const SOLO_LAVORO = { tipo: 'LAVORO' };
+export const SOLO_LAVORO = { tipo: { in: ['LAVORO', 'CEDIMENTO'] } };
 
 /** A working set? Without a type (test rows, old data) it is */
-export const diLavoro = serie => (serie.tipo ?? 'LAVORO') === 'LAVORO';
+export const diLavoro = serie => ['LAVORO', 'CEDIMENTO'].includes(serie.tipo ?? 'LAVORO');
 
 /** The volume (kg × reps) of the completed sets, warm-up excluded */
 export const volumeDi = serie => serie

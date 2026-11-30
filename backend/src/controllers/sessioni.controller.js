@@ -1378,14 +1378,17 @@ export async function modificaSessione(req, res, next) {
 
         // Numbering 1..n per exercise in the order received: removing a set
         // recorded twice leaves no gap ("1, 3, 4"). Warm-up sets are numbered
-        // on their own, a drop set takes the number of the working set before
+        // on their own; regular and failure working sets share the main
+        // numbering, and a drop set takes the number of the working set before
         const contatori = new Map();
         let volume = 0;
         for (const r of righe) {
           const conto = contatori.get(r.esercizioId) || { LAVORO: 0, RISCALDAMENTO: 0 };
           contatori.set(r.esercizioId, conto);
           const tipo = r.valori.tipo ?? r.esistente?.tipo ?? 'LAVORO';
-          const serieNumero = tipo === 'DROP' ? Math.max(conto.LAVORO, 1) : ++conto[tipo];
+          const serieNumero = tipo === 'DROP'
+            ? Math.max(conto.LAVORO, 1)
+            : tipo === 'RISCALDAMENTO' ? ++conto.RISCALDAMENTO : ++conto.LAVORO;
           const valori = { ...r.valori, serieNumero };
           if (r.esistente) {
             if (Object.entries(valori).some(([campo, v]) => r.esistente[campo] !== v)) {

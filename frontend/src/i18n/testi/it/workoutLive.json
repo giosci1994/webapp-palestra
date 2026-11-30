@@ -90,7 +90,14 @@
     "titolo_other": "{count} serie completate",
     "riscaldamento": "🔥 Riscaldamento",
     "serie": "Serie {numero} ✓",
+    "serieCedimento": "Serie {numero}",
     "livello": "(Liv. {livello})"
+  },
+  "cedimento": {
+    "etichetta": "Al cedimento",
+    "suggerimento": "Sforzo massimo (RPE 10)",
+    "badge": "Cedimento",
+    "badgeTitolo": "Serie a cedimento"
   },
   "drop": {
     "etichetta": "↳ Drop",
@@ -160,15 +167,18 @@
     "suggerimento": "Scorri una serie: a sinistra la elimini, a destra la copi",
     "capito": "Ho capito",
     "eliminata": "Serie {numero} eliminata",
+    "eliminatoCedimento": "Serie a cedimento {numero} eliminata",
     "eliminatoRiscaldamento": "Riscaldamento eliminato",
     "eliminatoDrop": "Drop eliminato",
     "copiata": "Copiata come serie {numero}",
+    "copiatoCedimento": "Copiata a cedimento come serie {numero}",
     "copiatoRiscaldamento": "Riscaldamento copiato",
     "annulla": "Annulla",
     "azioni": "Azioni per {nome}",
     "copia": "Copia",
     "elimina": "Elimina",
     "nomeSerie": "la serie {numero}",
+    "nomeCedimento": "la serie a cedimento {numero}",
     "nomeRiscaldamento": "il riscaldamento {numero}",
     "nomeDrop": "il drop della serie {numero}"
   },

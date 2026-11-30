@@ -2,6 +2,7 @@
   "titolo": "Edit workout",
   "tipo": {
     "LAVORO": "working set",
+    "CEDIMENTO": "failure set",
     "RISCALDAMENTO": "warm-up",
     "DROP": "drop set"
   },
@@ -32,7 +33,7 @@
   "facoltative": "optional",
   "note": "Notes",
   "serie": "Sets",
-  "suggerimentoTipo": "Tap a set's number to mark it as a warm-up 🔥 or a drop set ↳: they don't count as sets, and warm-ups don't count towards volume either.",
+  "suggerimentoTipo": "Tap a set's number to mark it as a failure set ⚡ (counts as a set and towards records), warm-up 🔥 or drop set ↳ (don't count as sets, and warm-ups don't count towards volume either).",
   "nessunaSerieRegistrata": "No sets logged in this workout.",
   "colonne": {
     "numero": "#",
@@ -41,7 +42,7 @@
     "rip": "Reps"
   },
   "cambiaTipoAria": "Set {numero}: {tipo}. Tap to change type",
-  "cambiaTipoTitolo": "Tap to change type: set, warm-up, drop set",
+  "cambiaTipoTitolo": "Tap to change type: set, failure, warm-up, drop set",
   "aria": {
     "minuti": "Minutes, set {numero}",
     "livello": "Level, set {numero}",

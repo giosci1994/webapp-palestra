@@ -5,18 +5,24 @@
 
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { X, Save, Pencil, Plus, Trash2, AlertTriangle, Shuffle } from 'lucide-react';
+import { X, Save, Pencil, Plus, Trash2, AlertTriangle, Shuffle, Zap } from 'lucide-react';
 import { api } from '../../config/api.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import Testo from '../../i18n/Testo.jsx';
 import { nomeEsercizio, formattaDurata, aStringaData, aStringaOra, eCardioNelloStorico, titoloAllenamento } from '../../utils/formattatori.js';
+import { diLavoro } from '../../utils/tipiSerie.js';
 import { DURATA_SOSPETTA_MINUTI, TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
 
 // The type of a set (utils/tipiSerie.js) changes by tapping its number:
-// working set → warm-up → drop set → working set again
-const PROSSIMO_TIPO = { LAVORO: 'RISCALDAMENTO', RISCALDAMENTO: 'DROP', DROP: 'LAVORO' };
+// working set → failure set → warm-up → drop set → working set again
+const PROSSIMO_TIPO = { LAVORO: 'CEDIMENTO', CEDIMENTO: 'RISCALDAMENTO', RISCALDAMENTO: 'DROP', DROP: 'LAVORO' };
 // Translation keys: show them with t()
-const NOME_TIPO = { LAVORO: 'modificaAllenamento.tipo.LAVORO', RISCALDAMENTO: 'modificaAllenamento.tipo.RISCALDAMENTO', DROP: 'modificaAllenamento.tipo.DROP' };
+const NOME_TIPO = {
+  LAVORO: 'modificaAllenamento.tipo.LAVORO',
+  CEDIMENTO: 'modificaAllenamento.tipo.CEDIMENTO',
+  RISCALDAMENTO: 'modificaAllenamento.tipo.RISCALDAMENTO',
+  DROP: 'modificaAllenamento.tipo.DROP'
+};
 
 const DURATA_MAX = 600;          // like the server: over 10 hours it is not a workout
 const MINUTI_GIORNO = 24 * 60;
@@ -295,7 +301,7 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato }) {
               <p className="text-xs text-[var(--testo-terziario)]">{t('modificaAllenamento.nessunaSerieRegistrata')}</p>
             )}
             {gruppi.map((g, gi) => {
-              const colonne = g.cardio ? 'grid-cols-[1.5rem_1fr_1fr_2.25rem]' : 'grid-cols-[2rem_1fr_1fr_1fr_2.25rem]';
+              const colonne = g.cardio ? 'grid-cols-[1.5rem_1fr_1fr_2.25rem]' : 'grid-cols-[2.5rem_1fr_1fr_1fr_2.25rem]';
               const previstiUnici = [];
               const vistiPrevisti = new Set();
               for (const s of g.serie) {
@@ -331,12 +337,24 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato }) {
                         {g.cardio ? (
                           <span className="text-xs text-center text-[var(--testo-terziario)]">{i + 1}</span>
                         ) : (
-                          // Cardio has no warm-up or drop sets: only here can the number be tapped
+                          // Cardio has no warm-up, failure or drop sets: only here can the number be tapped
                           <button type="button" onClick={() => aggiornaSerie(gi, s.chiave, 'tipo', PROSSIMO_TIPO[s.tipo])}
                                   aria-label={t('modificaAllenamento.cambiaTipoAria', { numero: i + 1, tipo: t(NOME_TIPO[s.tipo]) })}
                                   title={t('modificaAllenamento.cambiaTipoTitolo')}
-                                  className="h-9 text-xs text-center rounded-[var(--raggio-sm)] border border-dashed border-[var(--bordo)] text-[var(--testo-secondario)] hover:border-[var(--accent)] transition-colors">
-                            {s.tipo === 'RISCALDAMENTO' ? '🔥' : s.tipo === 'DROP' ? '↳' : g.serie.slice(0, i + 1).filter(x => x.tipo === 'LAVORO').length}
+                                  className={`h-9 text-xs text-center rounded-[var(--raggio-sm)] border transition-colors ${
+                                    s.tipo === 'CEDIMENTO'
+                                      ? 'border-[var(--pericolo)] bg-[var(--pericolo-dim)] text-[var(--pericolo)] font-bold'
+                                      : 'border-dashed border-[var(--bordo)] text-[var(--testo-secondario)] hover:border-[var(--accent)]'
+                                  }`}>
+                            {s.tipo === 'RISCALDAMENTO' ? '🔥' : s.tipo === 'DROP' ? '↳' : (() => {
+                              const numeroLavoro = g.serie.slice(0, i + 1).filter(diLavoro).length;
+                              return s.tipo === 'CEDIMENTO' ? (
+                                <span className="inline-flex items-center justify-center gap-0.5">
+                                  <span>{numeroLavoro}</span>
+                                  <Zap size={11} aria-hidden="true" />
+                                </span>
+                              ) : numeroLavoro;
+                            })()}
                           </button>
                         )}
                         {g.cardio ? (

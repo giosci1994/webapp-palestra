@@ -36,6 +36,8 @@
   },
   "riscaldamento": "Warm-up",
   "dropDellaSerie": "Drop set after set {numero}",
+  "cedimento": "Failure set",
+  "cedimentoBreve": "FAIL",
   "riprendi": "↩️ I closed it by mistake, resume",
   "riprendiChiusoDaSolo": "↩️ It was left open: resume it",
   "unAttimo": "One moment…",

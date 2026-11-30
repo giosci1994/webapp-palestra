@@ -67,8 +67,8 @@ describe('leggiValoriSerie', () => {
 
   it('accetta i valori al limite', () => {
     assert.deepEqual(
-      leggiValoriSerie({ pesoEffettivo: 1000, repEffettive: 0, rpe: 10, durataMinuti: 600 }, 1),
-      { pesoEffettivo: 1000, repEffettive: 0, rpe: 10, durataMinuti: 600 }
+      leggiValoriSerie({ pesoEffettivo: 1000, repEffettive: 0, rpe: 10, durataMinuti: 600, tipo: 'CEDIMENTO' }, 1),
+      { pesoEffettivo: 1000, repEffettive: 0, rpe: 10, durataMinuti: 600, tipo: 'CEDIMENTO' }
     );
   });
 });
@@ -274,6 +274,16 @@ describe('eserciziDaSessione', () => {
       { esercizioId: 12, ordine: 1 }
     ]);
   });
+
+  it('includes failure sets in target sets and rep range', () => {
+    const [esercizio] = eserciziDaSessione([
+      serie(1, 10, { tipo: 'RISCALDAMENTO' }),
+      serie(1, 10, { tipo: 'LAVORO' }),
+      serie(1, 7, { tipo: 'CEDIMENTO' }),
+      serie(1, 6, { tipo: 'DROP' })
+    ]);
+    assert.deepEqual([esercizio.serieTarget, esercizio.repTarget], [2, '7-10']);
+  });
 });
 
 describe('serieDaRinumerare', () => {
@@ -308,5 +318,16 @@ describe('serieDaRinumerare', () => {
   prova('a missing esercizioPrevistoId is the same slot as null', () => {
     const senza = [{ id: 1, esercizioId: 1, tipo: 'LAVORO', serieNumero: 1 }, { id: 2, esercizioId: 1, esercizioPrevistoId: null, tipo: 'LAVORO', serieNumero: 2 }];
     assert.deepEqual(ids(serieDaRinumerare(senza, senza[0])), { via: [1], dopo: [2] });
+  });
+
+  prova('a failure set takes its drops and shifts following working and failure sets', () => {
+    const serieConCedimento = [
+      { id: 1, esercizioId: 1, esercizioPrevistoId: null, tipo: 'LAVORO', serieNumero: 1 },
+      { id: 2, esercizioId: 1, esercizioPrevistoId: null, tipo: 'CEDIMENTO', serieNumero: 2 },
+      { id: 3, esercizioId: 1, esercizioPrevistoId: null, tipo: 'DROP', serieNumero: 2 },
+      { id: 4, esercizioId: 1, esercizioPrevistoId: null, tipo: 'LAVORO', serieNumero: 3 },
+      { id: 5, esercizioId: 1, esercizioPrevistoId: null, tipo: 'CEDIMENTO', serieNumero: 4 }
+    ];
+    assert.deepEqual(ids(serieDaRinumerare(serieConCedimento, serieConCedimento[1])), { via: [2, 3], dopo: [4, 5] });
   });
 });

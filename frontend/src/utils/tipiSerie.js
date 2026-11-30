@@ -1,15 +1,17 @@
 // ============================================
-// GymMaster — Warm-up and drop sets
+// GymMaster — Set types (working, failure, warm-up and drop sets)
 // ============================================
 //
 // The same rules as the server (backend/src/utils/tipiSerie.js):
+// - failure: a working set pushed to muscular failure; counts in volume,
+//   counts, records and progression;
 // - warm-up: before the working sets; it is shown, but stays out of
 //   volume, counts, records and progression;
 // - drop: right after a working set, at a lower weight and with no rest;
 //   it counts in the volume but not as a set of its own.
 
 /** A working set? Without a tipo (saved before it existed) it is */
-export const diLavoro = s => (s?.tipo ?? 'LAVORO') === 'LAVORO';
+export const diLavoro = s => ['LAVORO', 'CEDIMENTO'].includes(s?.tipo ?? 'LAVORO');
 
 /** How many working sets: warm-up and drop sets do not count as sets */
 export const contaDiLavoro = serie => serie.filter(diLavoro).length;
