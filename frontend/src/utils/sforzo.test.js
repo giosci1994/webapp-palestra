@@ -10,7 +10,9 @@ import {
   chiaveEtichettaSforzo,
   valoreSelectSforzo,
   statoRispettoTarget,
-  formattaObiettivoSforzo
+  formattaObiettivoSforzo,
+  sforzoInScala,
+  formattaMediaSforzo
 } from './sforzo.js';
 
 describe('effort scale helpers (RPE / RIR)', () => {
@@ -97,6 +99,16 @@ describe('effort scale helpers (RPE / RIR)', () => {
     expect(statoRispettoTarget(null, 8)).toBeNull();
     expect(statoRispettoTarget(8, null)).toBeNull();
     expect(statoRispettoTarget('', 8)).toBeNull();
+  });
+
+  it('converts and formats mean effort without losing decimal RIR values', () => {
+    expect(sforzoInScala(8.4, 'rir')).toBe(1.6);
+    expect(sforzoInScala(8.4, 'rpe')).toBe(8.4);
+    expect(sforzoInScala(4, 'rir')).toBe(5);
+    expect(sforzoInScala(null, 'rir')).toBeNull();
+    expect(formattaMediaSforzo(8, 'rir')).toBe('RIR 2');
+    expect(formattaMediaSforzo(8, 'rpe')).toBe('RPE 8');
+    expect(formattaMediaSforzo(null, 'rpe')).toBeNull();
   });
 
   it('formats effort target with scale label in RPE or RIR', () => {

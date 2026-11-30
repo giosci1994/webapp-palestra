@@ -6,17 +6,20 @@
 // It opens from the exercise's card in the Corpo (body) section and only then
 // loads the data. The estimated max makes days with different reps comparable
 // (60 kg x 3 and 50 kg x 10): it is dashed because it is an estimate.
-// With at least two weigh-ins in the chart's days a switch, off by default,
-// lays the bodyweight over the load on a second axis on the right.
+// With at least two weigh-ins or effort sessions, switches off by default lay
+// bodyweight or mean effort over the load. They share the right axis, so only
+// one of the two overlays can be active at a time.
 
 import { useState, useEffect } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { api } from '../../config/api.js';
 import { useLingua } from '../../hooks/useLingua.js';
+import { useAuth } from '../../contesti/AuthContesto.jsx';
 import Testo from '../../i18n/Testo.jsx';
 import { localeCorrente } from '../../i18n/index.js';
 import { nomeEsercizio, formattaNumero } from '../../utils/formattatori.js';
-import { unisciConPesoCorporeo } from '../../utils/graficoProgressione.js';
+import { puoMostrareSforzo, unisciConPesoCorporeo } from '../../utils/graficoProgressione.js';
+import { formattaMediaSforzo, scalaDi, sforzoInScala } from '../../utils/sforzo.js';
 import { supportaCaricoConSegno, formattaCarico, formattaCaricoAsse, modoProgressione } from '../../utils/carico.js';
 
 const COLORI = {
@@ -26,11 +29,12 @@ const COLORI = {
   massimale: 'var(--avviso)',       // like the trophy next to the max
   superficie: 'var(--vetro)',       // ring around the dots, on the card background
   pesoCorporeo: 'var(--successo)',
+  sforzo: 'var(--accent-alt)',
 };
 
 const dataBreve = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(localeCorrente(), { day: 'numeric', month: 'short' });
 
-export function Suggerimento({ active, payload, modo, tipoCarico = 'NORMALE', t }) {
+export function Suggerimento({ active, payload, modo, tipoCarico = 'NORMALE', t, scalaSforzo = 'rpe', mostraSforzo = false }) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   const componenti = { b: <strong className="text-[var(--testo-primario)]" /> };
@@ -47,6 +51,7 @@ export function Suggerimento({ active, payload, modo, tipoCarico = 'NORMALE', t 
       {modo === 'minuti' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.durata" valori={{ valore: `${p.minuti} min` }} componenti={componenti} /></p>}
       </>}
       {p.pesoCorporeo != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.pesoCorporeoValore" valori={{ valore: `${formattaNumero(p.pesoCorporeo)} kg` }} componenti={componenti} /></p>}
+      {mostraSforzo && p.rpeMedio != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.sforzoMedioValore" valori={{ valore: formattaMediaSforzo(p.rpeMedio, scalaSforzo) }} componenti={componenti} /></p>}
       {p.comeRiserva && (
         <p className="text-[11px] font-medium mt-1" style={{ color: COLORI.riserva }}>
           {p.esercizioPrevisto && t
@@ -73,10 +78,13 @@ function Chiave({ colore, tratteggio, punto, rombo, children }) {
 
 export default function ProgressioneEsercizio({ esercizioId }) {
   const { t } = useLingua();
+  const { utente } = useAuth();
+  const scalaSforzo = scalaDi(utente);
   const [punti, setPunti] = useState(null);
   const [tipoCarico, setTipoCarico] = useState('NORMALE');
   const [pesate, setPesate] = useState([]);
   const [conPesoCorporeo, setConPesoCorporeo] = useState(false);
+  const [conSforzo, setConSforzo] = useState(false);
   const [errore, setErrore] = useState(false);
 
   useEffect(() => {
@@ -107,10 +115,13 @@ export default function ProgressioneEsercizio({ esercizioId }) {
   const conRiserva = punti.some(p => p.comeRiserva);
   const attraversaZero = conSegno && modo === 'peso' && punti.some(p => p.peso < 0) && punti.some(p => p.peso >= 0);
   const unita = modo === 'peso' ? 'kg' : modo === 'minuti' ? 'min' : t('progressioneEsercizio.unitaRip');
-  // Bodyweight: only for whoever weighs in, and only when asked for
+  // The two overlays share the right axis: effort takes precedence if both are on.
   const puoPesoCorporeo = pesate.length >= 2;
-  const mostraPeso = puoPesoCorporeo && conPesoCorporeo;
-  const datiGrafico = mostraPeso ? unisciConPesoCorporeo(punti, pesate) : punti;
+  const puoSforzo = puoMostrareSforzo(punti);
+  const mostraSforzo = puoSforzo && conSforzo;
+  const mostraPeso = puoPesoCorporeo && conPesoCorporeo && !mostraSforzo;
+  const puntiConSforzo = punti.map(p => ({ ...p, sforzo: sforzoInScala(p.rpeMedio, scalaSforzo) }));
+  const datiGrafico = mostraPeso ? unisciConPesoCorporeo(puntiConSforzo, pesate) : puntiConSforzo;
 
   const anello = (colore) => ({ r: 4, fill: colore, stroke: COLORI.superficie, strokeWidth: 2 });
   const puntoCarico = (raggioNormale, raggioRombo) => ({ cx, cy, payload, index }) => {
@@ -142,30 +153,43 @@ export default function ProgressioneEsercizio({ esercizioId }) {
 
   return (
     <div className="pt-2">
-      {puoPesoCorporeo && (
-        <div className="flex justify-end mb-2">
-          <button
-            type="button"
-            onClick={() => setConPesoCorporeo(v => !v)}
-            aria-pressed={conPesoCorporeo}
-            className={`text-[11px] px-2.5 py-0.5 rounded-full border transition-colors ${conPesoCorporeo ? 'border-[var(--successo)] bg-[var(--successo-dim)] text-[var(--testo-primario)]' : 'border-[var(--bordo)] text-[var(--testo-secondario)] hover:border-[var(--successo)]'}`}
-          >
-            {t('progressioneEsercizio.pesoCorporeo')}
-          </button>
+      {(puoPesoCorporeo || puoSforzo) && (
+        <div className="flex flex-wrap justify-end gap-2 mb-2">
+          {puoPesoCorporeo && (
+            <button
+              type="button"
+              onClick={() => { setConPesoCorporeo(v => !v); setConSforzo(false); }}
+              aria-pressed={mostraPeso}
+              className={`text-[11px] px-2.5 py-0.5 rounded-full border transition-colors ${mostraPeso ? 'border-[var(--successo)] bg-[var(--successo-dim)] text-[var(--testo-primario)]' : 'border-[var(--bordo)] text-[var(--testo-secondario)] hover:border-[var(--successo)]'}`}
+            >
+              {t('progressioneEsercizio.pesoCorporeo')}
+            </button>
+          )}
+          {puoSforzo && (
+            <button
+              type="button"
+              onClick={() => { setConSforzo(v => !v); setConPesoCorporeo(false); }}
+              aria-pressed={mostraSforzo}
+              className={`text-[11px] px-2.5 py-0.5 rounded-full border transition-colors ${mostraSforzo ? 'border-[var(--accent-alt)] bg-[var(--accent-dim)] text-[var(--testo-primario)]' : 'border-[var(--bordo)] text-[var(--testo-secondario)] hover:border-[var(--accent-alt)]'}`}
+            >
+              {t('progressioneEsercizio.sforzoScala', { scala: scalaSforzo.toUpperCase() })}
+            </button>
+          )}
         </div>
       )}
       {/* Legend: with more than one series, identity does not rely on color alone */}
-      {(conStima || conMassimali || conRiserva || mostraPeso) && (
+      {(conStima || conMassimali || conRiserva || mostraPeso || mostraSforzo) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--testo-secondario)] mb-2">
           <Chiave colore={COLORI.carico}>{t('progressioneEsercizio.carico')}</Chiave>
           {conRiserva && <Chiave colore={COLORI.riserva} rombo>{t('progressioneEsercizio.riserva')}</Chiave>}
           {conStima && <Chiave colore={COLORI.stimato} tratteggio>{t('progressioneEsercizio.massimaleStimato')}</Chiave>}
           {conMassimali && <Chiave colore={COLORI.massimale} punto>{t('progressioneEsercizio.massimale')}</Chiave>}
           {mostraPeso && <Chiave colore={COLORI.pesoCorporeo} tratteggio>{t('progressioneEsercizio.pesoCorporeo')}</Chiave>}
+          {mostraSforzo && <Chiave colore={COLORI.sforzo}>{t('progressioneEsercizio.sforzoScala', { scala: scalaSforzo.toUpperCase() })}</Chiave>}
         </div>
       )}
       <ResponsiveContainer width="100%" height={170}>
-        <LineChart data={datiGrafico} margin={{ top: 8, right: mostraPeso ? 0 : 8, bottom: 0, left: conSegno && modo === 'peso' ? -2 : -8 }}>
+        <LineChart data={datiGrafico} margin={{ top: 8, right: (mostraPeso || mostraSforzo) ? 0 : 8, bottom: 0, left: conSegno && modo === 'peso' ? -2 : -8 }}>
           <CartesianGrid vertical={false} stroke="var(--griglia)" />
           <XAxis dataKey="data" tickFormatter={dataBreve} tick={{ fontSize: 10, fill: 'var(--testo-terziario)' }}
                  axisLine={false} tickLine={false} minTickGap={16} />
@@ -176,10 +200,14 @@ export default function ProgressioneEsercizio({ esercizioId }) {
             <YAxis yAxisId="pesoCorporeo" orientation="right" tick={{ fontSize: 10, fill: COLORI.pesoCorporeo }} axisLine={false}
                    tickLine={false} width={44} domain={['auto', 'auto']} allowDecimals={false} unit=" kg" />
           )}
+          {mostraSforzo && (
+            <YAxis yAxisId="sforzo" orientation="right" tick={{ fontSize: 10, fill: COLORI.sforzo }} axisLine={false}
+                   tickLine={false} width={32} domain={scalaSforzo === 'rir' ? [0, 5] : [1, 10]} allowDecimals={false} />
+          )}
           {attraversaZero && (
             <ReferenceLine yAxisId="carico" y={0} stroke="var(--bordo-light)" strokeDasharray="3 3" />
           )}
-          <Tooltip content={<Suggerimento modo={modo} tipoCarico={tipoCarico} t={t} />} cursor={{ stroke: 'var(--cursore-grafico)' }} />
+          <Tooltip content={<Suggerimento modo={modo} tipoCarico={tipoCarico} t={t} scalaSforzo={scalaSforzo} mostraSforzo={mostraSforzo} />} cursor={{ stroke: 'var(--cursore-grafico)' }} />
           <Line yAxisId="carico" type="linear" dataKey={campo} name={t('progressioneEsercizio.carico')} stroke={COLORI.carico} strokeWidth={2}
                 dot={puntoCarico(4, 5.5)} activeDot={puntoCarico(5, 6.5)} connectNulls isAnimationActive={false} />
           {conStima && (
@@ -194,6 +222,11 @@ export default function ProgressioneEsercizio({ esercizioId }) {
             <Line yAxisId="pesoCorporeo" type="linear" dataKey="pesoCorporeo" name={t('progressioneEsercizio.pesoCorporeo')}
                   stroke={COLORI.pesoCorporeo} strokeWidth={2} strokeDasharray="2 2" dot={{ r: 3, fill: COLORI.pesoCorporeo, stroke: 'none' }}
                   activeDot={false} connectNulls isAnimationActive={false} />
+          )}
+          {mostraSforzo && (
+            <Line yAxisId="sforzo" type="linear" dataKey="sforzo" name={t('progressioneEsercizio.sforzoScala', { scala: scalaSforzo.toUpperCase() })}
+                  stroke={COLORI.sforzo} strokeWidth={2} dot={{ r: 3.5, fill: COLORI.sforzo, stroke: 'none' }}
+                  activeDot={{ r: 5, fill: COLORI.sforzo }} connectNulls isAnimationActive={false} />
           )}
         </LineChart>
       </ResponsiveContainer>

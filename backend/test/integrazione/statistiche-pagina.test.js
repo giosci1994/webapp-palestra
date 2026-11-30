@@ -173,12 +173,15 @@ describe('muscles and exercises', () => {
     const vecchia = new Date('2026-11-29T12:00:00.000Z');
     const nuova = new Date();
     await creaSessione(utente, scheda, { inizio: vecchia, serie: [{ esercizio, peso: 80, rep: 8, rpe: 7 }] });
-    await creaSessione(utente, scheda, { inizio: nuova, serie: [{ esercizio, peso: 82, rep: 8, rpe: 8 }] });
+    await creaSessione(utente, scheda, { inizio: nuova, serie: [
+      { esercizio, peso: 82, rep: 8, rpe: 8 },
+      { esercizio, peso: 80, rep: 6, rpe: 9 }
+    ] });
 
     const { dati } = (await leggi(`/statistiche/progressione/${esercizio.id}`)).corpo;
     assert.deepEqual(dati, [
-      { data: giorno(vecchia), peso: 80, rip: 8, minuti: null, stimato: 101.5, massimale: null, comeRiserva: false, esercizioPrevisto: null },
-      { data: giorno(nuova), peso: 82, rip: 8, minuti: null, stimato: 109.5, daRpe: 8, massimale: null, comeRiserva: false, esercizioPrevisto: null }
+      { data: giorno(vecchia), peso: 80, rip: 8, minuti: null, stimato: 101.5, rpeMedio: 7, massimale: null, comeRiserva: false, esercizioPrevisto: null },
+      { data: giorno(nuova), peso: 82, rip: 8, minuti: null, stimato: 109.5, rpeMedio: 8.5, daRpe: 8, massimale: null, comeRiserva: false, esercizioPrevisto: null }
     ]);
   });
 
@@ -198,8 +201,8 @@ describe('muscles and exercises', () => {
     assert.equal(risposta.stato, 200);
     assert.deepEqual(risposta.corpo.dati, [
       // The heaviest set of the day; the best estimate comes from 80 × 8
-      { data: giorno(a.dataInizio), peso: 100, rip: 1, minuti: null, stimato: 101.5, massimale: 100, comeRiserva: false, esercizioPrevisto: null },
-      { data: giorno(b.dataInizio), peso: 82, rip: 8, minuti: null, stimato: 104, massimale: null, comeRiserva: false, esercizioPrevisto: null }
+      { data: giorno(a.dataInizio), peso: 100, rip: 1, minuti: null, stimato: 101.5, rpeMedio: null, massimale: 100, comeRiserva: false, esercizioPrevisto: null },
+      { data: giorno(b.dataInizio), peso: 82, rip: 8, minuti: null, stimato: 104, rpeMedio: null, massimale: null, comeRiserva: false, esercizioPrevisto: null }
     ]);
 
     // Since the statistics reset only

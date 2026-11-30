@@ -120,9 +120,38 @@ describe('clients', () => {
     assert.deepEqual(d.statistiche, {
       // The five old workouts are from before the reset
       totaleSessioni: 1, totaleDurata: 50, totaleVolume: 1480, totaleRecord: 1,
+      rpeMedio30g: null, serieDure30g: 0,
       sessioni: [{ data: giorniFa(4, 'UTC').toISOString().slice(0, 10), sessioni: 1, durata: 50, volume: 1480 }],
       gruppiMuscolari: [{ nome: 'Petto', serie: 2 }, { nome: 'Bicipiti', serie: 1 }]
     });
+  });
+
+  it('shows session effort, target deviations and the last 30 days of hard sets', async () => {
+    const panca = await creaEsercizio();
+    const scheda = await creaScheda(cliente, [panca]);
+    await prisma.esercizioScheda.updateMany({ where: { schedaId: scheda.id, esercizioId: panca.id }, data: { rpeTarget: 8 } });
+    await creaSessione(cliente, scheda, { inizio: giorniFa(40), serie: [{ esercizio: panca, peso: 80, rep: 8, rpe: 10 }] });
+    await creaSessione(cliente, scheda, { inizio: giorniFa(3), serie: [
+      { esercizio: panca, peso: 80, rep: 8, rpe: 6 }, { esercizio: panca, peso: 80, rep: 8, rpe: 6 }
+    ] });
+    await creaSessione(cliente, scheda, { inizio: giorniFa(2), serie: [
+      { esercizio: panca, peso: 80, rep: 8, rpe: 8 }, { esercizio: panca, peso: 80, rep: 8, rpe: 9 }
+    ] });
+    await creaSessione(cliente, scheda, { inizio: giorniFa(1), serie: [
+      { esercizio: panca, peso: 80, rep: 8, rpe: null, tipo: 'CEDIMENTO' }
+    ] });
+    await creaSessione(cliente, scheda, { inizio: new Date(), serie: [
+      { esercizio: panca, peso: 80, rep: 8, rpe: 10 }, { esercizio: panca, peso: 80, rep: 8, rpe: 10 },
+      { esercizio: panca, peso: 40, rep: 10, rpe: 10, tipo: 'RISCALDAMENTO' }
+    ] });
+
+    const { dati } = (await comePT('GET', `/pt/clienti/${cliente.id}`)).corpo;
+    assert.deepEqual(dati.ultime5Sessioni.slice(0, 4).map(s => [s.rpeMedio, s.serieConSforzo, s.scartoTarget]), [
+      [10, 2, 'duro'], [null, 0, null], [8.5, 2, 'in_linea'], [6, 2, 'leggero']
+    ]);
+    assert.equal(dati.ultime5Sessioni[0].scheda.esercizi, undefined);
+    assert.equal(dati.statistiche.rpeMedio30g, 8.2);
+    assert.equal(dati.statistiche.serieDure30g, 5);
   });
 
   it('a plan assigned by the trainer is removed; not the client\'s own', async () => {
