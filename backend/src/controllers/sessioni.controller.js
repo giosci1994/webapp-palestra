@@ -878,8 +878,10 @@ export async function logSerie(req, res, next) {
 
 /**
  * The sets whose number moves down when the set `eliminata` is deleted, and
- * by how much: the following ones of the same exercise in the same
- * numbering. Warm-up sets are numbered on their own; working sets (done or
+ * by how much: the following ones of the same exercise in the same slot
+ * (same esercizioPrevistoId: null for a plain set, the planned exercise for
+ * a backup set, so a backup also planned in another slot keeps two
+ * numberings) and in the same numbering. Warm-up sets are numbered on their own; working sets (done or
  * skipped) and the drop sets that carry their number share the other
  * numbering; deleting a drop set moves nothing. Pure, so the phone's
  * renumbering (frontend utils/scorriSerie.js) can follow the same rule.
@@ -887,7 +889,8 @@ export async function logSerie(req, res, next) {
  *   (a working set with its drop sets); dopo: the rows to number one lower
  */
 export function serieDaRinumerare(serie, eliminata) {
-  const stesso = serie.filter(s => s.esercizioId === eliminata.esercizioId);
+  const slot = eliminata.esercizioPrevistoId ?? null;
+  const stesso = serie.filter(s => s.esercizioId === eliminata.esercizioId && (s.esercizioPrevistoId ?? null) === slot);
   if (eliminata.tipo === 'DROP') return { via: [eliminata], dopo: [] };
   if (eliminata.tipo === 'RISCALDAMENTO') {
     return {

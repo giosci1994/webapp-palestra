@@ -3,7 +3,8 @@
 import { describe, it as prova } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  leggiValoriSerie, leggiInizio, leggiDurata, formattaPerStorico, eserciziDaSessione, orarioDalTelefono
+  leggiValoriSerie, leggiInizio, leggiDurata, formattaPerStorico, eserciziDaSessione, orarioDalTelefono,
+  serieDaRinumerare
 } from '../../src/controllers/sessioni.controller.js';
 import { ErroreValidazione } from '../../src/utils/errori.js';
 import { conLingua } from '../../src/i18n/index.js';
@@ -272,5 +273,40 @@ describe('eserciziDaSessione', () => {
       { esercizioId: 9, ordine: 0 },
       { esercizioId: 12, ordine: 1 }
     ]);
+  });
+});
+
+describe('serieDaRinumerare', () => {
+  // Exercise 1 planned (sets 1-2, warm-up 1) and as exercise 3's backup
+  // (warm-up 1, sets 1-2, a drop on set 1); exercise 2's set 1
+  const righe = [
+    { id: 1, esercizioId: 1, esercizioPrevistoId: null, tipo: 'RISCALDAMENTO', serieNumero: 1 },
+    { id: 2, esercizioId: 1, esercizioPrevistoId: null, tipo: 'LAVORO', serieNumero: 1 },
+    { id: 3, esercizioId: 1, esercizioPrevistoId: null, tipo: 'LAVORO', serieNumero: 2 },
+    { id: 4, esercizioId: 1, esercizioPrevistoId: 3, tipo: 'RISCALDAMENTO', serieNumero: 1 },
+    { id: 5, esercizioId: 1, esercizioPrevistoId: 3, tipo: 'LAVORO', serieNumero: 1 },
+    { id: 6, esercizioId: 1, esercizioPrevistoId: 3, tipo: 'DROP', serieNumero: 1 },
+    { id: 7, esercizioId: 1, esercizioPrevistoId: 3, tipo: 'LAVORO', serieNumero: 2 },
+    { id: 8, esercizioId: 2, esercizioPrevistoId: null, tipo: 'LAVORO', serieNumero: 1 }
+  ];
+  const ids = ({ via, dopo }) => ({ via: via.map(r => r.id), dopo: dopo.map(r => r.id) });
+  const riga = id => righe.find(r => r.id === id);
+
+  prova('a plain working set moves only the plain sets of its exercise', () => {
+    assert.deepEqual(ids(serieDaRinumerare(righe, riga(2))), { via: [2], dopo: [3] });
+  });
+
+  prova('a backup working set goes with its drop and moves only the backup sets of that slot', () => {
+    assert.deepEqual(ids(serieDaRinumerare(righe, riga(5))), { via: [5, 6], dopo: [7] });
+  });
+
+  prova('warm-up sets are numbered per slot too', () => {
+    assert.deepEqual(ids(serieDaRinumerare([...righe, { ...riga(4), id: 9, serieNumero: 2 }], riga(4))), { via: [4], dopo: [9] });
+    assert.deepEqual(ids(serieDaRinumerare(righe, riga(1))), { via: [1], dopo: [] });
+  });
+
+  prova('a missing esercizioPrevistoId is the same slot as null', () => {
+    const senza = [{ id: 1, esercizioId: 1, tipo: 'LAVORO', serieNumero: 1 }, { id: 2, esercizioId: 1, esercizioPrevistoId: null, tipo: 'LAVORO', serieNumero: 2 }];
+    assert.deepEqual(ids(serieDaRinumerare(senza, senza[0])), { via: [1], dopo: [2] });
   });
 });

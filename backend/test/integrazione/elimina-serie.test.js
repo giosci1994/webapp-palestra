@@ -129,4 +129,22 @@ describe('eliminare una serie dall\'allenamento in corso', () => {
     const dopo = await prisma.sessioneAllenamento.findUnique({ where: { id: sessione.id } });
     assert.equal(dopo.volumeTotaleKg, null);
   });
+  it('an exercise also done as a backup: only the sets of the same slot move down', async () => {
+    const sessione = await creaSessione(utente, scheda, {
+      inizio: new Date(Date.now() - 30 * MINUTO),
+      conclusa: false,
+      serie: [
+        { esercizio: rematore, peso: 50, rep: 10, serieNumero: 1, esercizioPrevistoId: panca.id, idClient: id(1) },
+        { esercizio: rematore, peso: 50, rep: 10, serieNumero: 2, esercizioPrevistoId: panca.id, idClient: id(2) },
+        { esercizio: rematore, peso: 55, rep: 8, serieNumero: 1, idClient: id(3) },
+        { esercizio: rematore, peso: 55, rep: 8, serieNumero: 2, idClient: id(4) }
+      ]
+    });
+    const conSlot = async () => (await prisma.logSerie.findMany({ where: { sessioneId: sessione.id }, orderBy: { id: 'asc' } }))
+      .map(l => `${l.esercizioPrevistoId ? 'riserva' : 'scheda'}:${l.serieNumero}`);
+    assert.equal((await elimina(sessione, id(1))).stato, 200);
+    assert.deepEqual(await conSlot(), ['riserva:1', 'scheda:1', 'scheda:2']);
+    assert.equal((await elimina(sessione, id(3))).stato, 200);
+    assert.deepEqual(await conSlot(), ['riserva:1', 'scheda:1']);
+  });
 });

@@ -44,7 +44,8 @@ export function azioneDelGesto({ inizioX, larghezzaSchermo, dx, dy, velocita, la
 /**
  * The sets after deleting the one with key `idClient`: with its drop sets if
  * it is a working set, and the following ones of the same exercise in the
- * same numbering one number lower.
+ * same slot (same esercizioPrevistoId, none for a plain set) and in the same
+ * numbering one number lower.
  * @param {object[]} serie - the sets done (with idClient, esercizioId, serieNumero, tipo)
  * @returns {{ serie: object[], via: object[] }} via: the rows taken out (empty if the key is not there)
  */
@@ -53,7 +54,8 @@ export function rinumera(serie, idClient) {
   if (!eliminata) return { serie, via: [] };
   const tipo = tipoDi(eliminata);
   const numero = eliminata.serieNumero;
-  const stesso = s => s.esercizioId === eliminata.esercizioId;
+  const slot = eliminata.esercizioPrevistoId ?? null;
+  const stesso = s => s.esercizioId === eliminata.esercizioId && (s.esercizioPrevistoId ?? null) === slot;
   const stessaNumerazione = s => stesso(s) && (tipoDi(s) === 'RISCALDAMENTO') === (tipo === 'RISCALDAMENTO');
 
   const va = s => s === eliminata || (tipo === 'LAVORO' && stesso(s) && tipoDi(s) === 'DROP' && s.serieNumero === numero);

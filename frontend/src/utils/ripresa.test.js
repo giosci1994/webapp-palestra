@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { statoDaSessione, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA } from './ripresa.js';
+import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA } from './ripresa.js';
 
 const PANCA = { esercizioId: 1, esercizio: { id: 1, nome: 'Panca' }, serieTarget: 3 };
 const SQUAT = { esercizioId: 2, esercizio: { id: 2, nome: 'Squat' }, serieTarget: 2 };
@@ -151,6 +151,42 @@ describe('limitaSerieOggi', () => {
       const stato = statoDaSessione(sessione(serie(1), serieRiserva(20, 1), serieRiserva(20, 1)));
       expect(stato.eserciziLive).toHaveLength(2);
       expect([stato.esercizioIdx, stato.serieCorrente]).toEqual([1, 1]);
+    });
+
+    describe('an extra exercise done with a backup', () => {
+      // The server sends the exercise done with its muscle group and
+      // equipment, the exercise it replaced with only its id and names
+      const PIENO = id => ({ id, nome: `Esercizio ${id}`, gruppoMuscoloPrimario: 'Petto', attrezzatura: { id: 7, nome: 'Manubri' } });
+      const conDati = s => ({ ...s, esercizio: PIENO(s.esercizioId) });
+
+      it('takes the full data from a set of the extra itself, also when the backup came first', () => {
+        const stato = statoDaSessione(sessione(conDati(serieRiserva(20, 30)), conDati(serie(30))));
+        const extra = stato.eserciziLive[2];
+        expect(extra.esercizioId).toBe(30);
+        expect(extra.esercizioOriginale).toBeUndefined();
+        expect(extra.esercizio).toEqual(PIENO(30));
+        expect(eserciziIncompleti([extra])).toEqual([]);
+      });
+
+      it('done only as a backup: it is listed as incomplete and completed from the catalog', () => {
+        const stato = statoDaSessione(sessione(conDati(serieRiserva(20, 30)), conDati(serieRiserva(20, 30))));
+        const extra = stato.eserciziLive[2];
+        expect(extra.esercizio).toEqual(PIENO(20));
+        expect(extra.esercizioOriginale.esercizio).toEqual({ id: 30, nome: 'Esercizio 30' });
+        expect(eserciziIncompleti([extra])).toEqual([{ id: 30, nome: 'Esercizio 30' }]);
+
+        const completati = completaEsercizi(stato.eserciziLive, [PIENO(30), null]);
+        expect(completati[2].esercizioOriginale).toEqual({ esercizioId: 30, esercizio: PIENO(30) });
+        expect(completati[2].esercizio).toBe(extra.esercizio);
+        expect(completati[0]).toBe(stato.eserciziLive[0]);
+        expect(eserciziIncompleti([completati[2]])).toEqual([]);
+      });
+
+      it('nothing found: the exercises stay as they are', () => {
+        const live = statoDaSessione(sessione(conDati(serieRiserva(20, 30)))).eserciziLive;
+        expect(completaEsercizi(live, [null])).toBe(live);
+        expect(completaEsercizi(live, [PIENO(99)])).toEqual(live);
+      });
     });
   });
 });

@@ -11,6 +11,9 @@ import {
   serieFatteNelSlot,
   serieRimanenti,
   prossimoNumeroSerie,
+  chiaveSlotDi,
+  chiaveSlotDiSerie,
+  saltateNelSlot,
   statoRiservaCarico,
   unisciProposteECatalogo
 } from './riserva.js';
@@ -123,6 +126,50 @@ describe('slot sets, remaining sets and next set number', () => {
     expect(prossimoNumeroSerie(scambiata, slotMix, 4, { [CHEST_PRESS.id]: 1 })).toBe(3);
     // Untouched exercise preserves serieCorrente (including non-grouped skips)
     expect(prossimoNumeroSerie(VOCE_PANCA, [slotMix[0]], 3)).toBe(3);
+  });
+
+  describe('when the backup is also planned in another slot', () => {
+    // Chest press is the plan's next exercise and the bench press backup today
+    const VOCE_CHEST = { id: 102, esercizioId: CHEST_PRESS.id, esercizio: CHEST_PRESS, serieTarget: 3 };
+    const nelSuoSlot = [
+      { esercizioId: CHEST_PRESS.id, tipo: 'LAVORO', serieNumero: 1 },
+      { esercizioId: CHEST_PRESS.id, tipo: 'LAVORO', serieNumero: 2 },
+      { esercizioId: CHEST_PRESS.id, tipo: 'LAVORO', serieNumero: 3 }
+    ];
+
+    it('numbers the backup sets of this slot only, from 1', () => {
+      expect(prossimoNumeroSerie(scambiata, nelSuoSlot, 1)).toBe(1);
+      const unaComeRiserva = [...nelSuoSlot, { esercizioId: CHEST_PRESS.id, esercizioPrevistoId: PANCA.id, tipo: 'LAVORO', serieNumero: 1 }];
+      expect(prossimoNumeroSerie(scambiata, unaComeRiserva, 2)).toBe(2);
+    });
+
+    it('skips count per slot: those of the planned chest press do not move the backup', () => {
+      const saltate = { [chiaveSlotDi(VOCE_CHEST)]: 2 };
+      expect(prossimoNumeroSerie(scambiata, [], 1, saltate)).toBe(1);
+      expect(prossimoNumeroSerie(scambiata, [], 2, { ...saltate, [chiaveSlotDi(scambiata)]: 1 })).toBe(2);
+    });
+
+    it('the planned chest press keeps its own numbering', () => {
+      const conRiserva = [{ esercizioId: CHEST_PRESS.id, esercizioPrevistoId: PANCA.id, tipo: 'LAVORO', serieNumero: 1 }];
+      expect(prossimoNumeroSerie(VOCE_CHEST, conRiserva, 1)).toBe(1);
+    });
+  });
+
+  it('skips saved by an older version (by exercise id) are not lost by a new skip', () => {
+    const vecchie = { [CHEST_PRESS.id]: 2 };
+    expect(saltateNelSlot(scambiata, vecchie)).toBe(2);
+    // The workout screen adds a skip from saltateNelSlot, as WorkoutLive does
+    const dopo = { ...vecchie, [chiaveSlotDi(scambiata)]: saltateNelSlot(scambiata, vecchie) + 1 };
+    expect(saltateNelSlot(scambiata, dopo)).toBe(3);
+    expect(prossimoNumeroSerie(scambiata, [], 4, dopo)).toBe(4);
+    expect(saltateNelSlot(scambiata, {})).toBe(0);
+  });
+
+  it('a set and the entry showing it have the same slot key', () => {
+    const riserva = { esercizioId: CHEST_PRESS.id, esercizioPrevistoId: PANCA.id };
+    expect(chiaveSlotDiSerie(riserva)).toBe(chiaveSlotDi(scambiata));
+    expect(chiaveSlotDiSerie({ esercizioId: PANCA.id, esercizioPrevistoId: null })).toBe(chiaveSlotDi(VOCE_PANCA));
+    expect(chiaveSlotDi(scambiata)).not.toBe(chiaveSlotDi({ esercizioId: CHEST_PRESS.id }));
   });
 });
 
