@@ -35,5 +35,6 @@
   "circuito": "Circuito con {altri}",
   "giri_one": "{count} giro",
   "giri_other": "{count} giri",
-  "riserva": "Riserva: {nomi}"
+  "riserva": "Riserva: {nomi}",
+  "pagina": "Pagina {numero} di {totale}"
 }

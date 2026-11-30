@@ -4,7 +4,9 @@
 
 import prisma from '../config/database.js';
 import { ErroreNonTrovato, ErroreNonAutorizzato, ErroreValidazione } from '../utils/errori.js';
-import { generaDocxSchede, nomeFileDocumento } from '../services/schedaDocx.service.js';
+import { generaDocxSchede } from '../services/schedaDocx.service.js';
+import { generaPdfSchede } from '../services/schedaPdf.service.js';
+import { nomeFileDocumento } from '../services/schedaDocumento.js';
 import { t } from '../i18n/index.js';
 import { ID_MASSIMO } from '../middleware/validazione.js';
 import {
@@ -416,7 +418,7 @@ export async function rimuoviEsercizio(req, res, next) {
   } catch (errore) { next(errore); }
 }
 
-const INCLUDI_PER_DOCX = {
+const INCLUDI_PER_DOCUMENTO = {
   creatore: { select: { id: true, nome: true } },
   esercizi: {
     include: {
@@ -428,10 +430,10 @@ const INCLUDI_PER_DOCX = {
 };
 
 /** Loads the requested plans, checking access one by one. */
-async function caricaSchedePerDocx(ids, utente) {
+async function caricaSchedePerDocumento(ids, utente) {
   const schede = await prisma.schedaAllenamento.findMany({
     where: { id: { in: ids } },
-    include: INCLUDI_PER_DOCX
+    include: INCLUDI_PER_DOCUMENTO
   });
 
   const trovate = new Map(schede.map(s => [s.id, s]));
@@ -451,12 +453,50 @@ async function caricaSchedePerDocx(ids, utente) {
   return ordinate;
 }
 
-function inviaDocx(res, buffer, titolo) {
-  const nomeFile = nomeFileDocumento(titolo);
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+// The two export formats: same content, same rules, a different file
+const FORMATI = {
+  docx: { genera: generaDocxSchede, tipo: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+  pdf: { genera: generaPdfSchede, tipo: 'application/pdf' }
+};
+
+function inviaDocumento(res, buffer, titolo, formato) {
+  const nomeFile = nomeFileDocumento(titolo, formato);
+  res.setHeader('Content-Type', FORMATI[formato].tipo);
   res.setHeader('Content-Disposition', `attachment; filename="${nomeFile}"`);
   res.setHeader('Content-Length', buffer.length);
   res.send(buffer);
+}
+
+/** One plan as a document, if the user can see it. */
+async function esportaScheda(req, res, formato) {
+  const id = parseInt(req.params.id);
+  if (Number.isNaN(id)) throw new ErroreValidazione(t('schedeController.idNonValido'));
+
+  const schede = await caricaSchedePerDocumento([id], req.utente);
+  const buffer = await FORMATI[formato].genera(schede);
+  inviaDocumento(res, buffer, schede[0].titolo, formato);
+}
+
+/**
+ * Several plans in one document. A weekly program is not one plan repeated
+ * every day but different sessions spread over the week: here each plan
+ * becomes a numbered session of the same document, in the order it is
+ * requested (`?ids=3,4,6&titolo=...`, at most 10 plans).
+ */
+async function esportaSchedeMultiplo(req, res, formato) {
+  const grezzi = String(req.query.ids || '').split(',').map(v => v.trim()).filter(Boolean);
+  const ids = grezzi.map(v => parseInt(v, 10));
+
+  if (ids.length === 0) throw new ErroreValidazione(t('schedeController.indicareAlmenoUnaScheda'));
+  if (ids.some(id => !(id >= 1 && id <= ID_MASSIMO))) throw new ErroreValidazione(t('schedeController.idsNonValido'));
+  if (ids.length > 10) throw new ErroreValidazione(t('schedeController.massimoSchedePerDocumento'));
+  if (new Set(ids).size !== ids.length) throw new ErroreValidazione(t('schedeController.stessaSchedaPiuVolte'));
+
+  const schede = await caricaSchedePerDocumento(ids, req.utente);
+  const titolo = req.query.titolo?.toString().slice(0, 120);
+
+  const buffer = await FORMATI[formato].genera(schede, { titolo });
+  inviaDocumento(res, buffer, titolo || t('schedeController.programmaSedute', { count: schede.length }), formato);
 }
 
 /**
@@ -466,37 +506,20 @@ function inviaDocx(res, buffer, titolo) {
  * opening it with Word, Google Docs or LibreOffice.
  */
 export async function esportaSchedaDocx(req, res, next) {
-  try {
-    const id = parseInt(req.params.id);
-    if (Number.isNaN(id)) throw new ErroreValidazione(t('schedeController.idNonValido'));
-
-    const schede = await caricaSchedePerDocx([id], req.utente);
-    const buffer = await generaDocxSchede(schede);
-    inviaDocx(res, buffer, schede[0].titolo);
-  } catch (errore) { next(errore); }
+  try { await esportaScheda(req, res, 'docx'); } catch (errore) { next(errore); }
 }
 
-/**
- * GET /api/v1/schede/docx?ids=3,4,6&titolo=... — Several plans in one document
- *
- * A weekly program is not one plan repeated every day but different sessions
- * spread over the week: here each plan becomes a numbered session of the same
- * document, in the order it is requested.
- */
+/** GET /api/v1/schede/docx?ids=3,4,6&titolo=... — Several plans in one Word document */
 export async function esportaSchedeDocxMultiplo(req, res, next) {
-  try {
-    const grezzi = String(req.query.ids || '').split(',').map(v => v.trim()).filter(Boolean);
-    const ids = grezzi.map(v => parseInt(v, 10));
+  try { await esportaSchedeMultiplo(req, res, 'docx'); } catch (errore) { next(errore); }
+}
 
-    if (ids.length === 0) throw new ErroreValidazione(t('schedeController.indicareAlmenoUnaScheda'));
-    if (ids.some(id => !(id >= 1 && id <= ID_MASSIMO))) throw new ErroreValidazione(t('schedeController.idsNonValido'));
-    if (ids.length > 10) throw new ErroreValidazione(t('schedeController.massimoSchedePerDocumento'));
-    if (new Set(ids).size !== ids.length) throw new ErroreValidazione(t('schedeController.stessaSchedaPiuVolte'));
+/** GET /api/v1/schede/:id/pdf — Downloads a plan as a PDF, the same content as the Word document */
+export async function esportaSchedaPdf(req, res, next) {
+  try { await esportaScheda(req, res, 'pdf'); } catch (errore) { next(errore); }
+}
 
-    const schede = await caricaSchedePerDocx(ids, req.utente);
-    const titolo = req.query.titolo?.toString().slice(0, 120);
-
-    const buffer = await generaDocxSchede(schede, { titolo });
-    inviaDocx(res, buffer, titolo || t('schedeController.programmaSedute', { count: schede.length }));
-  } catch (errore) { next(errore); }
+/** GET /api/v1/schede/pdf?ids=3,4,6&titolo=... — Several plans in one PDF */
+export async function esportaSchedePdfMultiplo(req, res, next) {
+  try { await esportaSchedeMultiplo(req, res, 'pdf'); } catch (errore) { next(errore); }
 }
