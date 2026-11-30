@@ -13,6 +13,7 @@ import { idNumerico } from '../middleware/validazione.js';
 import { SOLO_LAVORO } from '../utils/tipiSerie.js';
 import { ErroreValidazione } from '../utils/errori.js';
 import { t } from '../i18n/index.js';
+import { stimaMassimale, isSerieDura } from '../utils/massimali.js';
 
 const router = Router();
 // Ids in the URL are positive integers (middleware/validazione.js)
@@ -159,15 +160,6 @@ const inSintesi = (s) => ({
   minuti: s.durataMinuti
 });
 
-// Above 12 reps the estimate of the max is not reliable
-const RIPETIZIONI_MAX_STIMA = 12;
-
-/** Max estimated with the Epley formula, to the nearest half kilo; null where it makes no sense. */
-function stimaMassimale(peso, rip) {
-  if (!(peso > 0) || rip < 2 || rip > RIPETIZIONI_MAX_STIMA) return null;
-  return Math.round(peso * (1 + rip / 30) * 2) / 2;
-}
-
 const unDecimale = (n) => Math.round(n * 10) / 10;
 
 // GET /api/v1/statistiche/muscoli?giorni=30 — Muscle groups in the period, exercises and loads
@@ -188,7 +180,7 @@ router.get('/muscoli', async (req, res, next) => {
     const serie = await prisma.logSerie.findMany({
       where: { completato: true, ...SOLO_LAVORO, sessione: { utenteId: req.utente.id, dataInizio: { gte: inizioPeriodo } } },
       select: {
-        sessioneId: true, pesoEffettivo: true, repEffettive: true, durataMinuti: true,
+        sessioneId: true, pesoEffettivo: true, repEffettive: true, durataMinuti: true, rpe: true, tipo: true,
         esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, gruppoMuscoloSecondario: true, tipoCarico: true } },
         sessione: { select: { dataInizio: true } }
       }
@@ -198,7 +190,10 @@ router.get('/muscoli', async (req, res, next) => {
     const gruppi = new Map();
     const gruppo = (nome) => {
       if (!gruppi.has(nome)) {
-        gruppi.set(nome, { nome, seriePeriodo: 0, serieDirettePeriodo: 0, ultimaData: null, ultimaDataDiretta: null, esercizi: new Set(), eserciziSecondari: new Set() });
+        gruppi.set(nome, {
+          nome, seriePeriodo: 0, serieDirettePeriodo: 0, serieDurePeriodo: 0, serieConSforzoPeriodo: 0,
+          ultimaData: null, ultimaDataDiretta: null, esercizi: new Set(), eserciziSecondari: new Set()
+        });
       }
       return gruppi.get(nome);
     };
@@ -229,9 +224,9 @@ router.get('/muscoli', async (req, res, next) => {
           (!v.massimale || s.pesoEffettivo > v.massimale.peso || (s.pesoEffettivo === v.massimale.peso && piuRecente(v.massimale)))) {
         v.massimale = { peso: s.pesoEffettivo, data };
       }
-      const stima = stimaMassimale(s.pesoEffettivo, s.repEffettive);
-      if (stima != null && (!v.stimato || stima > v.stimato.peso || (stima === v.stimato.peso && piuRecente(v.stimato)))) {
-        v.stimato = { peso: stima, data, daPeso: s.pesoEffettivo, daRip: s.repEffettive };
+      const stima = stimaMassimale(s.pesoEffettivo, s.repEffettive, { rpe: s.rpe, data });
+      if (stima != null && (!v.stimato || stima.peso > v.stimato.peso || (stima.peso === v.stimato.peso && piuRecente(v.stimato)))) {
+        v.stimato = { ...stima, data, daPeso: s.pesoEffettivo, daRip: s.repEffettive };
       }
 
       for (const { gruppo: nome, peso, secondario } of gruppiDiEsercizio(e.gruppoMuscoloPrimario, e.gruppoMuscoloSecondario)) {
@@ -242,6 +237,8 @@ router.get('/muscoli', async (req, res, next) => {
         if (nelPeriodo) {
           g.seriePeriodo += peso;
           if (!secondario) g.serieDirettePeriodo += peso;
+          if (s.rpe != null) g.serieConSforzoPeriodo += peso;
+          if (isSerieDura(s)) g.serieDurePeriodo += peso;
         }
       }
     }
@@ -260,6 +257,9 @@ router.get('/muscoli', async (req, res, next) => {
             seriePeriodo: unDecimale(g.seriePeriodo),
             serieDirettePeriodo: unDecimale(g.serieDirettePeriodo),
             serieSettimanali: unDecimale(g.seriePeriodo / settimane),
+            serieDurePeriodo: unDecimale(g.serieDurePeriodo),
+            serieDureSettimanali: unDecimale(g.serieDurePeriodo / settimane),
+            serieConSforzoPeriodo: unDecimale(g.serieConSforzoPeriodo),
             ultimaData: g.ultimaData,
             ultimaDataDiretta: g.ultimaDataDiretta,
             esercizi: [...g.esercizi],
@@ -366,7 +366,7 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
           sessione: { utenteId: req.utente.id, dataInizio: { gte: resetDate } }
         },
         select: {
-          pesoEffettivo: true, repEffettive: true, durataMinuti: true,
+          pesoEffettivo: true, repEffettive: true, durataMinuti: true, rpe: true,
           esercizioPrevistoId: true,
           esercizioPrevisto: { select: { id: true, nome: true, nomeIt: true } },
           sessione: { select: { dataInizio: true } }
@@ -384,8 +384,11 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
         perGiorno.set(giorno, p);
       }
       if (serieMigliore(s, p.migliore)) p.migliore = s;
-      const stima = stimaMassimale(s.pesoEffettivo, s.repEffettive);
-      if (stima != null && (p.stimato == null || stima > p.stimato)) p.stimato = stima;
+      const stima = stimaMassimale(s.pesoEffettivo, s.repEffettive, { rpe: s.rpe, data: s.sessione.dataInizio });
+      if (stima != null && (p.stimato == null || stima.peso > p.stimato)) {
+        p.stimato = stima.peso;
+        p.daRpe = stima.daRpe;
+      }
       if (s.repEffettive === 1 && s.pesoEffettivo > 0 && (p.massimale == null || s.pesoEffettivo > p.massimale)) {
         p.massimale = s.pesoEffettivo;
       }
@@ -403,6 +406,7 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
         rip: p.migliore.repEffettive,
         minuti: p.migliore.durataMinuti,
         stimato: p.stimato,
+        daRpe: p.daRpe,
         massimale: p.massimale,
         comeRiserva: Boolean(p.migliore.esercizioPrevistoId),
         esercizioPrevisto: p.migliore.esercizioPrevisto ?? null

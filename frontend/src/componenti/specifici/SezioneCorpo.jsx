@@ -12,9 +12,11 @@
 import { useState, useMemo, useRef } from 'react';
 import { PersonStanding, Trophy, X, TrendingUp } from 'lucide-react';
 import { useLingua } from '../../hooks/useLingua.js';
+import { useAuth } from '../../contesti/AuthContesto.jsx';
 import { localeCorrente } from '../../i18n/index.js';
 import { formattaPeso, nomeEsercizio, nomeGruppo } from '../../utils/formattatori.js';
 import { supportaCaricoConSegno, formattaCarico } from '../../utils/carico.js';
+import { formattaObiettivoSforzo, scalaDi } from '../../utils/sforzo.js';
 import { SCALA_ALLENAMENTO, gradinoAllenamento, STATI_RECUPERO, statoRecupero } from '../../utils/costanti.js';
 import SezioneCollassabile from '../comuni/SezioneCollassabile.jsx';
 import MappaCorpo from './MappaCorpo.jsx';
@@ -76,7 +78,9 @@ function descriviSerie(s, t, tipoCarico) {
 
 function SchedaEsercizio({ esercizio: e, nelPeriodo, periodoTesto }) {
   const { t } = useLingua();
+  const { utente } = useAuth();
   const [andamento, setAndamento] = useState(false);
+  const sforzoStima = e.stimato?.daRpe != null ? formattaObiettivoSforzo(e.stimato.daRpe, scalaDi(utente)) : null;
   return (
     <li className={`rounded-[var(--raggio-sm)] bg-[var(--bg-primario)] border border-[var(--bordo)] p-3 ${nelPeriodo ? '' : 'opacity-70'}`}>
       <p className="font-semibold text-sm leading-snug">{nomeEsercizio(e)}</p>
@@ -102,10 +106,13 @@ function SchedaEsercizio({ esercizio: e, nelPeriodo, periodoTesto }) {
           </div>
         ) : e.stimato && (
           // Without a real test, the estimate from the working sets: always labeled as such
-          <div className="min-w-0" title={t('sezioneCorpo.formulaEpley', { peso: formattaPeso(e.stimato.daPeso), rep: e.stimato.daRip, data: dataBreve(e.stimato.data) })}>
+          <div className="min-w-0" title={t(sforzoStima ? 'sezioneCorpo.formulaEpleySforzo' : 'sezioneCorpo.formulaEpley', {
+            peso: formattaPeso(e.stimato.daPeso), rep: e.stimato.daRip, data: dataBreve(e.stimato.data), sforzo: sforzoStima
+          })}>
             <p className="text-[10px] uppercase tracking-wider text-[var(--testo-terziario)]">{t('sezioneCorpo.massimale')}</p>
             <p className="text-base font-bold leading-tight mt-0.5">≈ {formattaCarico(e.stimato.peso, e.tipoCarico, t)}</p>
             <p className="text-[10px] text-[var(--testo-terziario)] mt-0.5">{t('sezioneCorpo.stimatoDa', { peso: formattaPeso(e.stimato.daPeso), rep: e.stimato.daRip })}</p>
+            {sforzoStima && <p className="text-[10px] font-semibold text-[var(--accent)] mt-0.5">@ {sforzoStima}</p>}
           </div>
         )}
       </div>
@@ -151,6 +158,9 @@ function SchedaGruppo({ gruppo: g, esercizi, colore, periodoTesto, stato }) {
                 count: g.seriePeriodo, numero: numero(g.seriePeriodo), periodo: periodoTesto, indirette: numero(indirette)
               })
               : t('sezioneCorpo.nessunaSerie', { periodo: periodoTesto })}
+            {g.serieConSforzoPeriodo > 0 && <> · <span className="whitespace-nowrap font-semibold text-[var(--testo-secondario)]">
+              {t('sezioneCorpo.serieDureSettimanali', { count: g.serieDureSettimanali, numero: numero(g.serieDureSettimanali) })}
+            </span></>}
             {g.ultimaData && <> · <span className="whitespace-nowrap">{t('sezioneCorpo.ultimaVolta', { data: dataBreve(g.ultimaData) })}</span></>}
           </p>
         </div>

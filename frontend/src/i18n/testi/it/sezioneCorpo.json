@@ -27,7 +27,10 @@
   "carico": "Carico",
   "massimale": "Massimale",
   "formulaEpley": "Formula di Epley sulla serie da {peso} kg × {rep} del {data}",
+  "formulaEpleySforzo": "Formula di Epley sulla serie da {peso} kg × {rep}, {sforzo}, del {data}",
   "stimatoDa": "stimato da {peso} × {rep}",
+  "serieDureSettimanali_one": "{numero} serie dura/settimana",
+  "serieDureSettimanali_other": "{numero} serie dure/settimana",
   "andamento": "Andamento",
   "nascondiAndamento": "Nascondi andamento",
   "lavoratoAnche": "Lavorato anche in",
@@ -54,5 +57,5 @@
   "nessunEsercizio": "Nessun esercizio registrato per questo muscolo.",
   "notaMassimale": "Il massimale è la serie più pesante fatta con una sola ripetizione.",
   "notaTest": "Quando fai un test di massimale, registra la serie con 1 ripetizione e comparirà qui.",
-  "notaStima": "Senza un test, ≈ indica una stima dalle serie fino a 12 ripetizioni."
+  "notaStima": "Senza un test, ≈ indica una stima dalle serie fino a 12 ripetizioni, o 15 ripetizioni possibili con lo sforzo."
 }

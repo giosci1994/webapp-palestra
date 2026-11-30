@@ -14,6 +14,10 @@ afterEach(() => scegli('it'));
 /** A session with the sets [weight, reps] */
 const seduta = (...serie) => ({ data: '2026-10-01', serie: serie.map(([pesoEffettivo, repEffettive]) => ({ pesoEffettivo, repEffettive })) });
 const proposta = (storico, altro = {}) => propostaCarico({ storico, serieTarget: 3, repTarget: '8-12', incremento: 2.5, ...altro });
+const sedutaSforzo = (rpe, ripetizioni = [8, 8, 8], peso = 62.5) => ({
+  data: '2026-10-01',
+  serie: ripetizioni.map(repEffettive => ({ pesoEffettivo: peso, repEffettive, rpe }))
+});
 
 describe('leggiForbice', () => {
   it('legge forbici e numeri singoli, anche con spazi o trattini lunghi', () => {
@@ -104,6 +108,52 @@ describe('propostaCarico', () => {
 
   it('il gradino dipende dall\'attrezzo', () => {
     expect(proposta([seduta([20, 12], [20, 12], [20, 12])], { incremento: 2 }).peso).toBe(22);
+  });
+
+  it('deloads after three sessions with no rep progress and rising effort, using the RIR scale', () => {
+    expect(proposta([sedutaSforzo(9), sedutaSforzo(8), sedutaSforzo(7)], { scalaSforzo: 'rir' })).toMatchObject({
+      peso: 55,
+      esito: 'scarico',
+      motivo: '3 sedute di fila a 62,5 kg senza progredire, con sforzo in aumento (RIR 3 → RIR 2 → RIR 1): si scarica del 10% e si risale'
+    });
+  });
+
+  it('deloads after three sessions with no progress and effort fixed at the limit', () => {
+    expect(proposta([sedutaSforzo(9), sedutaSforzo(9), sedutaSforzo(9)])).toMatchObject({
+      peso: 55,
+      esito: 'scarico',
+      motivo: '3 sedute di fila a 62,5 kg senza progredire, con sforzo al limite (RPE 9 → RPE 9 → RPE 9): si scarica del 10% e si risale'
+    });
+  });
+
+  it('accepts declining reps and prioritises effort drift over increasing the weight', () => {
+    expect(proposta([
+      sedutaSforzo(9, [7, 7, 7]), sedutaSforzo(8, [8, 8, 8]), sedutaSforzo(7, [8, 8, 8])
+    ]).esito).toBe('scarico');
+    expect(proposta([
+      sedutaSforzo(9, [12, 12, 12]), sedutaSforzo(8, [12, 12, 12]), sedutaSforzo(7, [12, 12, 12])
+    ]).esito).toBe('scarico');
+  });
+
+  it('does not deload for effort when reps progress, weight changes or one measurement is missing', () => {
+    expect(proposta([
+      sedutaSforzo(9, [9, 9, 9]), sedutaSforzo(8, [8, 8, 8]), sedutaSforzo(7, [7, 7, 7])
+    ]).esito).not.toBe('scarico');
+    expect(proposta([
+      sedutaSforzo(9, [8, 8, 8], 65), sedutaSforzo(8), sedutaSforzo(7)
+    ]).esito).not.toBe('scarico');
+    expect(proposta([sedutaSforzo(9), sedutaSforzo(8)]).esito).not.toBe('scarico');
+    expect(proposta([sedutaSforzo(9), sedutaSforzo(8), seduta([62.5, 8], [62.5, 8], [62.5, 8])]).esito).not.toBe('scarico');
+  });
+
+  it('does not deload for stable effort below the limit', () => {
+    expect(proposta([sedutaSforzo(8), sedutaSforzo(8), sedutaSforzo(8)]).esito).toBe('resta');
+  });
+
+  it('translates the effort-drift reason and uses the RPE scale', () => {
+    scegli('en');
+    expect(proposta([sedutaSforzo(9), sedutaSforzo(8), sedutaSforzo(7)]).motivo)
+      .toBe('3 sessions in a row at 62.5 kg with no progress and rising effort (RPE 7 → RPE 8 → RPE 9): deload by 10% and build back up');
   });
 
   it('in inglese il motivo e il numero seguono la lingua', () => {

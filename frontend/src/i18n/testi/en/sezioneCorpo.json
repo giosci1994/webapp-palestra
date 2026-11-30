@@ -27,7 +27,10 @@
   "carico": "Load",
   "massimale": "Max",
   "formulaEpley": "Epley formula applied to the {peso} kg × {rep} set of {data}",
+  "formulaEpleySforzo": "Epley formula applied to the {peso} kg × {rep} set at {sforzo} on {data}",
   "stimatoDa": "estimated from {peso} × {rep}",
+  "serieDureSettimanali_one": "{numero} hard set/week",
+  "serieDureSettimanali_other": "{numero} hard sets/week",
   "andamento": "Progress",
   "nascondiAndamento": "Hide progress",
   "lavoratoAnche": "Also worked in",
@@ -54,5 +57,5 @@
   "nessunEsercizio": "No exercises logged for this muscle.",
   "notaMassimale": "Your max is the heaviest set done for a single rep.",
   "notaTest": "When you test your max, log the set with 1 rep and it will show up here.",
-  "notaStima": "Without a test, ≈ is an estimate from sets of up to 12 reps."
+  "notaStima": "Without a test, ≈ is an estimate from sets of up to 12 reps, or 15 possible reps when effort is logged."
 }
