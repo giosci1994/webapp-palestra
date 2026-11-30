@@ -16,8 +16,8 @@ import { entro, chiudiNotificheRecupero } from '../utils/push.js';
 import { indicizzaEsercizi, cerca, preferitiPrima } from '../utils/ricerca.js';
 import { usePreferiti } from '../hooks/usePreferiti.js';
 import { useAPezzi } from '../hooks/useAPezzi.js';
-import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA } from '../utils/ripresa.js';
-import { propostaCarico, propostaAggiustamentoSessione, incrementoPer } from '../utils/progressione.js';
+import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA, formDaProgressiSalvati } from '../utils/ripresa.js';
+import { propostaCarico, propostaAggiustamentoSessione, incrementoPer, aggiornaAggiustamentiPerEsercizio } from '../utils/progressione.js';
 import { diLavoro, contaDiLavoro, volumeDi, ordinaSerie, rampaRiscaldamento, pesoDrop } from '../utils/tipiSerie.js';
 import { usePushNotifiche } from '../hooks/usePushNotifiche.js';
 import { bilanciereDi, dischiPerLato, descriviDischi } from '../utils/dischi.js';
@@ -143,9 +143,12 @@ export default function WorkoutLive() {
   const [esercizioIdx, setEsercizioIdx] = useState(ss ? ss.esercizioIdx : 0);
   const [serieCorrente, setSerieCorrente] = useState(ss ? ss.serieCorrente : 1);
   const [form, setForm] = useState(ss
-    ? { modalitaCarico: null, alCedimento: false, rpe: null, ...ss.form }
+    ? formDaProgressiSalvati(ss)
     : { peso: '', rep: '', rpe: null, minuti: '', resistenza: '', drop: [], alCedimento: false, modalitaCarico: null });
-  const [aggiustamentoSessione, setAggiustamentoSessione] = useState(null);
+  const [aggiustamentiSessione, setAggiustamentiSessione] = useState({});
+  const aggiustamentoSessione = aggiustamentiSessione[esercizioIdx] ?? null;
+  const aggiornaAggiustamentoSessione = (indice, proposta) =>
+    setAggiustamentiSessione(prec => aggiornaAggiustamentiPerEsercizio(prec, indice, proposta));
   const [serieCompletate, setSerieCompletate] = useState(ss ? ss.serieCompletate : []);
   const [mostraRiepilogo, setMostraRiepilogo] = useState(false);
   const [riprendendo, setRiprendendo] = useState(false);
@@ -616,7 +619,7 @@ export default function WorkoutLive() {
       ...(conSegno && { modalitaCarico: modalitaDaPeso(nuovoPeso, tipoCaricoCorrente) }),
       peso: conSegno ? (nuovoPeso === 0 ? '' : String(Math.abs(nuovoPeso))) : String(nuovoPeso)
     }));
-    setAggiustamentoSessione(null);
+    aggiornaAggiustamentoSessione(esercizioIdx, null);
   };
 
   const riferimentoCompatibile = riferimento && !riferimentoCardio
@@ -734,31 +737,30 @@ export default function WorkoutLive() {
     const passo = passoDopoSerie(esercizi, fatteDopoQuesta(), esercizioIdx);
     const verso = passo.prossimoIdx;
     const passaAvanti = verso !== -1 && verso !== esercizioIdx;
+    const propostaAgg = !isCardio && (serieCorrente + 1) <= serieDiOggi(esercizioAttuale)
+      ? propostaAggiustamentoSessione({
+          peso: datiSerie.pesoEffettivo,
+          rpeFatto: datiSerie.rpe,
+          rpeTarget: esercizioAttuale?.rpeTarget,
+          incremento,
+          tipoCarico: tipoCaricoCorrente,
+          scalaSforzo
+        })
+      : null;
+    aggiornaAggiustamentoSessione(esercizioIdx, propostaAgg);
     if (passaAvanti) {
       const stato = statoEsercizio(verso, form);
       salvaProgressi({ ...statoAttuale(), serieCompletate: nuoveCompletate, esercizioIdx: verso, ...stato });
       setSerieCompletate(nuoveCompletate);
-      setAggiustamentoSessione(null);
       apriEsercizio(verso);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       // Weight, reps and load mode stay for the next set; effort, drop sets and failure flag reset
       const formDopo = { ...form, ...(conSegno && { modalitaCarico }), rpe: null, drop: [], alCedimento: false };
-      const propostaAgg = !isCardio && (serieCorrente + 1) <= serieDiOggi(esercizioAttuale)
-        ? propostaAggiustamentoSessione({
-            peso: datiSerie.pesoEffettivo,
-            rpeFatto: datiSerie.rpe,
-            rpeTarget: esercizioAttuale?.rpeTarget,
-            incremento,
-            tipoCarico: tipoCaricoCorrente,
-            scalaSforzo
-          })
-        : null;
       salvaProgressi({ ...statoAttuale(), serieCompletate: nuoveCompletate, serieCorrente: serieCorrente + 1, form: formDopo });
       setSerieCompletate(nuoveCompletate);
       setSerieCorrente(serieCorrente + 1);
       setForm(formDopo);
-      setAggiustamentoSessione(propostaAgg);
     }
 
     avviaRecuperoDopo(passo, nuoveCompletate);
@@ -819,7 +821,7 @@ export default function WorkoutLive() {
     const verso = passo.prossimoIdx;
     if (verso !== -1 && verso !== esercizioIdx) {
       salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, esercizioIdx: verso, ...statoEsercizio(verso, form) });
-      setAggiustamentoSessione(null);
+      aggiornaAggiustamentoSessione(esercizioIdx, null);
       cambiaEsercizio(verso);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
@@ -827,7 +829,7 @@ export default function WorkoutLive() {
       salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, serieCorrente: serieCorrente + 1, form: formDopo });
       setSerieCorrente(serieCorrente + 1);
       setForm(formDopo);
-      setAggiustamentoSessione(null);
+      aggiornaAggiustamentoSessione(esercizioIdx, null);
     }
     if (inGruppo && passo.fineGiro) {
       const letteraGruppo = gruppi[esercizioIdx].lettera;
@@ -896,7 +898,6 @@ export default function WorkoutLive() {
     setEsercizioIdx(nuovoIndice);
     setSerieCorrente(stato.serieCorrente);
     setForm(stato.form);
-    setAggiustamentoSessione(null);
     setMostraSelettoreEsercizi(false);
     setMostraFoglioRiserva(false);
     setMostraVideo(false);
@@ -912,7 +913,7 @@ export default function WorkoutLive() {
     const nuovoForm = formDaUltimaSerie(form, nuovaVoce, ultima);
     setEserciziLive(eserciziDopo);
     setForm(nuovoForm);
-    setAggiustamentoSessione(null);
+    aggiornaAggiustamentoSessione(esercizioIdx, null);
     setMostraFoglioRiserva(false);
     setMostraVideo(false);
     salvaProgressi({ ...statoAttuale(), eserciziLive: eserciziDopo, form: nuovoForm });
@@ -975,7 +976,7 @@ export default function WorkoutLive() {
     salvaProgressi({ ...statoAttuale(), serieCompletate: dopo, serieCorrente: serieDopo });
     setSerieCompletate(dopo);
     setSerieCorrente(serieDopo);
-    setAggiustamentoSessione(null);
+    aggiornaAggiustamentoSessione(esercizioIdx, null);
     const messaggio = tipoDi(serie) === 'RISCALDAMENTO' ? t('workoutLive.scorri.eliminatoRiscaldamento')
       : tipoDi(serie) === 'DROP' ? t('workoutLive.scorri.eliminatoDrop')
         : tipoDi(serie) === 'CEDIMENTO' ? t('workoutLive.scorri.eliminatoCedimento', { numero: serie.serieNumero })
@@ -1983,7 +1984,7 @@ export default function WorkoutLive() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAggiustamentoSessione(null)}
+                    onClick={() => aggiornaAggiustamentoSessione(esercizioIdx, null)}
                     aria-label={t('workoutLive.aggiustamento.ignoraAria')}
                     className="w-7 h-7 flex items-center justify-center rounded-[var(--raggio-sm)] text-[var(--testo-terziario)] hover:text-[var(--testo-primario)]"
                   >

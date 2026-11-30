@@ -15,7 +15,7 @@ import {
   schemaNuovaScheda, schemaAssegnaScheda, schemaAccettaRichiesta, schemaNuovoAnnuncio
 } from '../validators/pt.schema.js';
 import { SOLO_LAVORO } from '../utils/tipiSerie.js';
-import { isSerieDura } from '../utils/massimali.js';
+import { isSerieDura, isSforzoAffidabile } from '../utils/massimali.js';
 import { t, localeDi } from '../i18n/index.js';
 import { fusoDiUtenteId, linguaDiUtenteId } from '../i18n/destinatario.js';
 import { creaNotifica } from '../services/notifiche.service.js';
@@ -31,6 +31,14 @@ const router = Router();
 const mediaUnDecimale = valori => valori.length
   ? Math.round((valori.reduce((totale, valore) => totale + valore, 0) / valori.length) * 10) / 10
   : null;
+
+// Same thresholds as the 7A frontend statoRispettoTarget: 1 < |delta| < 2 has no state.
+function statoScartoTarget(scarto) {
+  if (scarto == null) return null;
+  if (scarto >= 2) return 'duro';
+  if (scarto <= -2) return 'leggero';
+  return Math.abs(scarto) <= 1 ? 'in_linea' : null;
+}
 // Ids in the URL are positive integers (middleware/validazione.js)
 router.param('id', idNumerico);
 router.param('clienteId', idNumerico);
@@ -203,9 +211,10 @@ router.get('/clienti/:id', async (req, res, next) => {
 
     const ultime5ConSforzo = ultime5Sessioni.map(sessione => {
       const serie = logSerie.filter(l => l.sessioneId === sessione.id);
-      const sforzi = serie.map(l => l.rpe).filter(Number.isFinite);
+      const serieAffidabili = serie.filter(l => isSforzoAffidabile(l.sessione.dataInizio));
+      const sforzi = serieAffidabili.map(l => l.rpe).filter(Number.isFinite);
       const target = new Map(sessione.scheda?.esercizi.map(e => [e.esercizioId, e.rpeTarget]) || []);
-      const scarti = serie.flatMap(l => {
+      const scarti = serieAffidabili.flatMap(l => {
         const rpeTarget = target.get(l.esercizioPrevistoId || l.esercizioId);
         return Number.isFinite(l.rpe) && Number.isFinite(rpeTarget) ? [l.rpe - rpeTarget] : [];
       });
@@ -215,12 +224,12 @@ router.get('/clienti/:id', async (req, res, next) => {
         scheda: sessione.scheda ? { titolo: sessione.scheda.titolo } : null,
         rpeMedio: mediaUnDecimale(sforzi),
         serieConSforzo: sforzi.length,
-        scartoTarget: scartoMedio == null ? null : scartoMedio >= 2 ? 'duro' : scartoMedio <= -2 ? 'leggero' : 'in_linea'
+        scartoTarget: statoScartoTarget(scartoMedio)
       };
     });
     const inizio30g = resetDate > da30g ? resetDate : da30g;
     const serie30g = logSerie.filter(l => l.sessione.dataInizio >= inizio30g);
-    const sforzi30g = serie30g.map(l => l.rpe).filter(Number.isFinite);
+    const sforzi30g = serie30g.filter(l => isSforzoAffidabile(l.sessione.dataInizio)).map(l => l.rpe).filter(Number.isFinite);
 
     res.json({
       successo: true,
@@ -232,7 +241,7 @@ router.get('/clienti/:id', async (req, res, next) => {
           totaleVolume: Math.round(sv.reduce((s, x) => s + (x.volumeTotaleKg || 0), 0)),
           totaleRecord: record.length,
           rpeMedio30g: mediaUnDecimale(sforzi30g),
-          serieDure30g: serie30g.filter(isSerieDura).length,
+          serieDure30g: serie30g.filter(l => isSerieDura(l, l.sessione.dataInizio)).length,
           sessioni: Object.values(perGiorno),
           gruppiMuscolari: Object.values(contGruppi).sort((a, b) => b.serie - a.serie)
         }

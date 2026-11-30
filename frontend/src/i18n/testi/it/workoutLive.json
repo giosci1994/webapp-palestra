@@ -213,8 +213,8 @@
     "azzeraAria": "Azzera sforzo a non segnato",
     "obiettivo": "Obiettivo: {valore}",
     "statoInLinea": "in linea",
-    "statoDuro": "più duro",
-    "statoLeggero": "leggero"
+    "statoDuro": "troppo duro",
+    "statoLeggero": "troppo leggero"
   },
   "aggiustamento": {
     "prova": "Prova {carico}",

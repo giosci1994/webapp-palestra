@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { avviaServer } from '../supporto/server.js';
 import { prisma, svuotaDatabase } from '../supporto/database.js';
 import { creaUtente, creaEsercizio, creaScheda, creaSessione, creaRecord, tokenPer, giorniFa as giorniFaNelFuso, GIORNO } from '../supporto/dati.js';
+import { DATA_PRE_TAGLIO, dataSforzoRecente } from '../supporto/date-sforzo.js';
 
 let server;
 let utente;
@@ -148,7 +149,11 @@ describe('muscles and exercises', () => {
 
   it('uses reliable effort for the estimate and counts hard sets per week', async () => {
     const esercizio = await creaEsercizio({ nome: 'Panca inclinata', gruppoMuscoloPrimario: 'Petto', gruppoMuscoloSecondario: 'Tricipiti' });
-    const sessione = await creaSessione(utente, scheda, { inizio: new Date(), serie: [
+    await creaSessione(utente, scheda, { inizio: DATA_PRE_TAGLIO, serie: [
+      { esercizio, peso: 80, rep: 8, rpe: 7 },
+      { esercizio, peso: 70, rep: 5, rpe: null, tipo: 'CEDIMENTO' }
+    ] });
+    const sessione = await creaSessione(utente, scheda, { inizio: dataSforzoRecente(), serie: [
       { esercizio, peso: 80, rep: 8, rpe: 8 },
       { esercizio, peso: 60, rep: 6, rpe: 6 },
       { esercizio, peso: 70, rep: 5, rpe: 10, tipo: 'CEDIMENTO' }
@@ -170,8 +175,8 @@ describe('muscles and exercises', () => {
 
   it('applies effort only after the cutoff in the exercise trend', async () => {
     const esercizio = await creaEsercizio({ nome: 'Panca con manubri' });
-    const vecchia = new Date('2026-11-29T12:00:00.000Z');
-    const nuova = new Date();
+    const vecchia = DATA_PRE_TAGLIO;
+    const nuova = dataSforzoRecente();
     await creaSessione(utente, scheda, { inizio: vecchia, serie: [{ esercizio, peso: 80, rep: 8, rpe: 7 }] });
     await creaSessione(utente, scheda, { inizio: nuova, serie: [
       { esercizio, peso: 82, rep: 8, rpe: 8 },
@@ -180,7 +185,7 @@ describe('muscles and exercises', () => {
 
     const { dati } = (await leggi(`/statistiche/progressione/${esercizio.id}`)).corpo;
     assert.deepEqual(dati, [
-      { data: giorno(vecchia), peso: 80, rip: 8, minuti: null, stimato: 101.5, rpeMedio: 7, massimale: null, comeRiserva: false, esercizioPrevisto: null },
+      { data: giorno(vecchia), peso: 80, rip: 8, minuti: null, stimato: 101.5, rpeMedio: null, massimale: null, comeRiserva: false, esercizioPrevisto: null },
       { data: giorno(nuova), peso: 82, rip: 8, minuti: null, stimato: 109.5, rpeMedio: 8.5, daRpe: 8, massimale: null, comeRiserva: false, esercizioPrevisto: null }
     ]);
   });

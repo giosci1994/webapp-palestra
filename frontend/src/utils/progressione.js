@@ -14,7 +14,7 @@
 
 import { bilanciereDi } from './dischi.js';
 import { localeCorrente, traduci } from '../i18n/index.js';
-import { formattaObiettivoSforzo, statoRispettoTarget } from './sforzo.js';
+import { formattaObiettivoSforzo, isSforzoAffidabile, statoRispettoTarget } from './sforzo.js';
 
 /** How many times in a row below the range, at the same weight, before deloading */
 export const FALLIMENTI_PRIMA_DELLO_SCARICO = 3;
@@ -48,7 +48,7 @@ export function incrementoPer(esercizio) {
 function serieDiLavoro(seduta) {
   const peso = Math.max(...seduta.serie.map(s => s.pesoEffettivo));
   const lavoro = seduta.serie.filter(s => s.pesoEffettivo === peso);
-  const sforzi = lavoro.map(s => s.rpe).filter(Number.isFinite);
+  const sforzi = isSforzoAffidabile(seduta.data) ? lavoro.map(s => s.rpe).filter(Number.isFinite) : [];
   return {
     peso,
     ripetizioni: lavoro.map(s => s.repEffettive),
@@ -159,6 +159,14 @@ export function propostaCarico({ storico = [], serieTarget = 3, repTarget, incre
     esito: 'resta',
     motivo: traduci('progressione.motivo.restaUnaInPiu', { ...ultimaVolta, max: forbice.max })
   };
+}
+
+/** Keep each exercise's pending in-session proposal while moving through a superset. */
+export function aggiornaAggiustamentiPerEsercizio(aggiustamenti = {}, indice, proposta) {
+  const nuovo = { ...aggiustamenti };
+  if (proposta) nuovo[indice] = proposta;
+  else delete nuovo[indice];
+  return nuovo;
 }
 
 /**

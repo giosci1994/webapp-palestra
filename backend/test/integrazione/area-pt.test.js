@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { avviaServer } from '../supporto/server.js';
 import { prisma, svuotaDatabase } from '../supporto/database.js';
 import { creaUtente, creaEsercizio, creaScheda, creaSessione, creaRecord, tokenPer, giorniFa, GIORNO } from '../supporto/dati.js';
+import { DATA_PRE_TAGLIO, dataSforzoRecente } from '../supporto/date-sforzo.js';
 import { localeDi } from '../../src/i18n/index.js';
 
 let server;
@@ -130,28 +131,34 @@ describe('clients', () => {
     const panca = await creaEsercizio();
     const scheda = await creaScheda(cliente, [panca]);
     await prisma.esercizioScheda.updateMany({ where: { schedaId: scheda.id, esercizioId: panca.id }, data: { rpeTarget: 8 } });
-    await creaSessione(cliente, scheda, { inizio: giorniFa(40), serie: [{ esercizio: panca, peso: 80, rep: 8, rpe: 10 }] });
-    await creaSessione(cliente, scheda, { inizio: giorniFa(3), serie: [
+    await creaSessione(cliente, scheda, { inizio: DATA_PRE_TAGLIO, serie: [{ esercizio: panca, peso: 80, rep: 8, rpe: 10 }] });
+    await creaSessione(cliente, scheda, { inizio: dataSforzoRecente(3), serie: [
       { esercizio: panca, peso: 80, rep: 8, rpe: 6 }, { esercizio: panca, peso: 80, rep: 8, rpe: 6 }
     ] });
-    await creaSessione(cliente, scheda, { inizio: giorniFa(2), serie: [
+    await creaSessione(cliente, scheda, { inizio: dataSforzoRecente(2), serie: [
       { esercizio: panca, peso: 80, rep: 8, rpe: 8 }, { esercizio: panca, peso: 80, rep: 8, rpe: 9 }
     ] });
-    await creaSessione(cliente, scheda, { inizio: giorniFa(1), serie: [
+    await creaSessione(cliente, scheda, { inizio: dataSforzoRecente(1), serie: [
+      { esercizio: panca, peso: 80, rep: 8, rpe: 10 },
+      { esercizio: panca, peso: 80, rep: 8, rpe: 9 },
       { esercizio: panca, peso: 80, rep: 8, rpe: null, tipo: 'CEDIMENTO' }
     ] });
-    await creaSessione(cliente, scheda, { inizio: new Date(), serie: [
+    await creaSessione(cliente, scheda, { inizio: dataSforzoRecente(), serie: [
       { esercizio: panca, peso: 80, rep: 8, rpe: 10 }, { esercizio: panca, peso: 80, rep: 8, rpe: 10 },
       { esercizio: panca, peso: 40, rep: 10, rpe: 10, tipo: 'RISCALDAMENTO' }
     ] });
 
     const { dati } = (await comePT('GET', `/pt/clienti/${cliente.id}`)).corpo;
     assert.deepEqual(dati.ultime5Sessioni.slice(0, 4).map(s => [s.rpeMedio, s.serieConSforzo, s.scartoTarget]), [
-      [10, 2, 'duro'], [null, 0, null], [8.5, 2, 'in_linea'], [6, 2, 'leggero']
+      [10, 2, 'duro'],
+      // Target deviations +2 and +1 average +1.5: no state, exactly as in the 7A helper.
+      [9.5, 2, null],
+      [8.5, 2, 'in_linea'], [6, 2, 'leggero']
     ]);
+    assert.deepEqual([dati.ultime5Sessioni[4].rpeMedio, dati.ultime5Sessioni[4].serieConSforzo, dati.ultime5Sessioni[4].scartoTarget], [null, 0, null]);
     assert.equal(dati.ultime5Sessioni[0].scheda.esercizi, undefined);
-    assert.equal(dati.statistiche.rpeMedio30g, 8.2);
-    assert.equal(dati.statistiche.serieDure30g, 5);
+    assert.equal(dati.statistiche.rpeMedio30g, 8.5);
+    assert.equal(dati.statistiche.serieDure30g, 7);
   });
 
   it('a plan assigned by the trainer is removed; not the client\'s own', async () => {

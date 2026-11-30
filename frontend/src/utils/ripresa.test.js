@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA } from './ripresa.js';
+import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA, formDaProgressiSalvati } from './ripresa.js';
 
 const PANCA = { esercizioId: 1, esercizio: { id: 1, nome: 'Panca' }, serieTarget: 3 };
 const SQUAT = { esercizioId: 2, esercizio: { id: 2, nome: 'Squat' }, serieTarget: 2 };
@@ -7,6 +7,15 @@ let prossimoId = 100;
 const serie = (esercizioId, completato = true, tipo = 'LAVORO') =>
   ({ id: ++prossimoId, esercizioId, completato, tipo, esercizio: { id: esercizioId, nome: `Esercizio ${esercizioId}` } });
 const sessione = (...logSerie) => ({ dataInizio: '2026-10-11T16:00:00.000Z', scheda: { esercizi: [PANCA, SQUAT] }, logSerie });
+
+describe('formDaProgressiSalvati', () => {
+  it('clears only the automatic RPE 7 from sessions saved before PR 7A', () => {
+    const vecchio = { tempoInizio: Date.parse('2026-11-30T15:00:00.000Z'), form: { peso: '80', rpe: 7 } };
+    const recente = { tempoInizio: Date.parse('2026-12-01T09:00:00.000Z'), form: { peso: '80', rpe: 7 } };
+    expect(formDaProgressiSalvati(vecchio)).toMatchObject({ peso: '80', rpe: null });
+    expect(formDaProgressiSalvati(recente)).toMatchObject({ peso: '80', rpe: 7 });
+  });
+});
 
 describe('statoDaSessione', () => {
   it('senza serie: primo esercizio, prima serie, cronometro dall\'inizio vero', () => {

@@ -11,6 +11,11 @@ import { localeCorrente } from '../i18n/index.js';
 
 export const SCALE_SFORZO = ['rpe', 'rir'];
 export const OPZIONI_RIR = [0, 1, 2, 3, 4, 5];
+export const DATA_SFORZO_AFFIDABILE = new Date('2026-12-01T00:00:00.000Z');
+
+export function isSforzoAffidabile(data) {
+  return data != null && new Date(data) >= DATA_SFORZO_AFFIDABILE;
+}
 
 /** Whether the user has chosen the RIR effort scale (default / null = RPE). */
 export function usaRir(utente) {

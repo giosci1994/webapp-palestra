@@ -13,7 +13,7 @@ import { idNumerico } from '../middleware/validazione.js';
 import { SOLO_LAVORO } from '../utils/tipiSerie.js';
 import { ErroreValidazione } from '../utils/errori.js';
 import { t } from '../i18n/index.js';
-import { stimaMassimale, isSerieDura } from '../utils/massimali.js';
+import { stimaMassimale, isSerieDura, isSforzoAffidabile } from '../utils/massimali.js';
 
 const router = Router();
 // Ids in the URL are positive integers (middleware/validazione.js)
@@ -237,8 +237,8 @@ router.get('/muscoli', async (req, res, next) => {
         if (nelPeriodo) {
           g.seriePeriodo += peso;
           if (!secondario) g.serieDirettePeriodo += peso;
-          if (s.rpe != null) g.serieConSforzoPeriodo += peso;
-          if (isSerieDura(s)) g.serieDurePeriodo += peso;
+          if (s.rpe != null && isSforzoAffidabile(data)) g.serieConSforzoPeriodo += peso;
+          if (isSerieDura(s, data)) g.serieDurePeriodo += peso;
         }
       }
     }
@@ -384,7 +384,7 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
         perGiorno.set(giorno, p);
       }
       if (serieMigliore(s, p.migliore)) p.migliore = s;
-      if (Number.isFinite(s.rpe)) p.sforzi.push(s.rpe);
+      if (Number.isFinite(s.rpe) && isSforzoAffidabile(s.sessione.dataInizio)) p.sforzi.push(s.rpe);
       const stima = stimaMassimale(s.pesoEffettivo, s.repEffettive, { rpe: s.rpe, data: s.sessione.dataInizio });
       if (stima != null && (p.stimato == null || stima.peso > p.stimato)) {
         p.stimato = stima.peso;

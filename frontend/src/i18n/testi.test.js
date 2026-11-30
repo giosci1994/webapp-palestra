@@ -16,6 +16,14 @@ const tags = testo => [...String(testo).matchAll(/<\/?(\w+)>/g)].map(m => m[0]).
 describe('translation files', () => {
   const base = testiDi(LINGUA_BASE);
 
+  it('uses explicit too hard/too light wording for Italian effort states', () => {
+    const italiano = testiDi('it');
+    expect(italiano['workoutLive.sforzo.statoDuro']).toBe('troppo duro');
+    expect(italiano['workoutLive.sforzo.statoLeggero']).toBe('troppo leggero');
+    expect(base['workoutLive.sforzo.statoDuro']).toBe('too hard');
+    expect(base['workoutLive.sforzo.statoLeggero']).toBe('too light');
+  });
+
   for (const lingua of LINGUE.filter(l => l !== LINGUA_BASE)) {
     describe(lingua, () => {
       const testi = testiDi(lingua);
