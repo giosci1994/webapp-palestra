@@ -14,6 +14,7 @@ import {
 import { titoloAllenamento } from '../utils/titoloAllenamento.js';
 import { avvisaSeDiUnAltro } from '../services/allenamentiDaControllare.service.js';
 import { SOLO_LAVORO, diLavoro, volumeDi, leggiTipo, ordineSerie } from '../utils/tipiSerie.js';
+import { pesoCorporeoDi, pesoPerVolume, supportaCaricoConSegno } from '../utils/carico.js';
 import { annullaFineRecupero } from '../services/push.service.js';
 import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 import { gruppiPerEsercizio, normalizzaGruppi } from '../utils/superset.js';
@@ -119,7 +120,7 @@ export const INCLUDI_STORICO = {
     where: { completato: true },
     include: {
       esercizio: {
-        select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true }
+        select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true }
       },
       esercizioPrevisto: {
         select: SELEZIONE_ESERCIZIO_PREVISTO
@@ -246,7 +247,7 @@ export async function ultimaSessioneScheda(req, res, next) {
           where: { completato: true },
           include: {
             esercizio: {
-              select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true }
+              select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true }
             },
             esercizioPrevisto: {
               select: SELEZIONE_ESERCIZIO_PREVISTO
@@ -467,7 +468,7 @@ export async function dettaglioSessione(req, res, next) {
           include: {
             esercizio: {
               select: {
-                id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true,
+                id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true,
                 attrezzatura: { select: { id: true, nome: true, categoria: true } }
               }
             },
@@ -834,6 +835,16 @@ export async function logSerie(req, res, next) {
       if (arrivata) return res.json({ successo: true, dati: arrivata });
     }
 
+    const esercizio = await prisma.esercizio.findUnique({
+      where: { id: idEsercizio },
+      select: { id: true, tipoCarico: true }
+    });
+    if (!esercizio) throw new ErroreValidazione(t('sessioniController.esercizioNonTrovato'));
+    const minPeso = supportaCaricoConSegno(esercizio.tipoCarico) ? -500 : 0;
+    if (valori.pesoEffettivo < minPeso || valori.pesoEffettivo > 1000) {
+      throw new ErroreValidazione(t('sessioniController.pesoNonValido'));
+    }
+
     await verificaEserciziPrevistiEsistenti([idPrevisto]);
 
     const gruppo = (await gruppiDellaScheda(sessione.schedaId)).get(idPrevisto ?? idEsercizio) ?? null;
@@ -928,7 +939,7 @@ export async function eliminaSerie(req, res, next) {
 
     const sessione = await prisma.sessioneAllenamento.findUnique({
       where: { id: sessioneId },
-      include: { logSerie: true }
+      include: { logSerie: { include: { esercizio: { select: { tipoCarico: true } } } } }
     });
     if (!sessione) throw new ErroreNonTrovato(t('sessioniController.sessioneNonTrovata'));
     if (sessione.utenteId !== req.utente.id && req.utente.ruolo !== 'SUPERADMIN') {
@@ -952,9 +963,10 @@ export async function eliminaSerie(req, res, next) {
       // realigned as after a correction from the history
       const tolte = new Set(via.map(l => l.id));
       const restano = sessione.logSerie.filter(l => !tolte.has(l.id));
+      const pesoCorporeo = await pesoCorporeoDi(tx, sessione.utenteId);
       await tx.sessioneAllenamento.update({
         where: { id: sessioneId },
-        data: { volumeTotaleKg: Math.round(volumeDi(restano) * 10) / 10 }
+        data: { volumeTotaleKg: Math.round(volumeDi(restano, pesoCorporeo) * 10) / 10 }
       });
       const pesi = new Set(sessione.logSerie
         .filter(l => l.esercizioId === eliminata.esercizioId && l.completato)
@@ -1095,7 +1107,8 @@ export async function registraSessionePassata(req, res, next) {
       const rep = r.repEffettive != null ? parseInt(r.repEffettive) : 0;
       if (!Number.isFinite(peso)) throw new ErroreValidazione(t('sessioniController.serie.pesoNonValido', { n }));
       if (Number.isNaN(rep) || Math.abs(rep) > ID_MASSIMO) throw new ErroreValidazione(t('sessioniController.serie.ripetizioniNonValide', { n }));
-      if (peso < 0 || rep < 0) throw new ErroreValidazione(t('sessioniController.serie.negativi', { n }));
+      if (rep < 0) throw new ErroreValidazione(t('sessioniController.serie.negativi', { n }));
+      if (peso < -500 || peso > 1000) throw new ErroreValidazione(t('sessioniController.serie.pesoNonValido', { n }));
       const esercizioPrevistoId = leggiEsercizioPrevistoId(r.esercizioPrevistoId, esercizioId);
       // The optional numbers: empty or not a number means none
       const opzionale = (campo, intero) => (r[campo] != null ? leggiNumero(r[campo], campo, { intero, n }) : null);
@@ -1118,13 +1131,19 @@ export async function registraSessionePassata(req, res, next) {
     });
 
     // An exercise that does not exist would make the database refuse the sets: a 400, saying which
+    let tipoPerEsercizio = new Map();
     if (preparate.length > 0) {
-      const esistenti = new Set((await prisma.esercizio.findMany({
+      const trovati = await prisma.esercizio.findMany({
         where: { id: { in: [...new Set(preparate.map(r => r.esercizioId))] } },
-        select: { id: true }
-      })).map(e => e.id));
-      const mancante = preparate.findIndex(r => !esistenti.has(r.esercizioId));
+        select: { id: true, tipoCarico: true }
+      });
+      tipoPerEsercizio = new Map(trovati.map(e => [e.id, e.tipoCarico]));
+      const mancante = preparate.findIndex(r => !tipoPerEsercizio.has(r.esercizioId));
       if (mancante !== -1) throw new ErroreValidazione(t('sessioniController.serie.esercizioNonTrovato', { n: mancante + 1 }));
+      const pesoNegativo = preparate.findIndex(
+        r => !supportaCaricoConSegno(tipoPerEsercizio.get(r.esercizioId)) && r.pesoEffettivo < 0
+      );
+      if (pesoNegativo !== -1) throw new ErroreValidazione(t('sessioniController.serie.pesoNonValido', { n: pesoNegativo + 1 }));
       await verificaEserciziPrevistiEsistenti(preparate.map(r => r.esercizioPrevistoId));
     }
 
@@ -1133,7 +1152,11 @@ export async function registraSessionePassata(req, res, next) {
     const gruppi = await gruppiDellaScheda(idScheda);
     for (const r of preparate) r.gruppo = gruppi.get(r.esercizioPrevistoId ?? r.esercizioId) ?? null;
 
-    const volume = volumeDi(preparate);
+    const pesoCorporeo = await pesoCorporeoDi(prisma, req.utente.id);
+    const volume = volumeDi(
+      preparate.map(r => ({ ...r, tipoCarico: tipoPerEsercizio.get(r.esercizioId) })),
+      pesoCorporeo
+    );
 
     const fine = new Date(inizio.getTime() + durata * 60000);
 
@@ -1197,7 +1220,7 @@ const SERIE_MAX = 300;
 const prefissoSerie = n => `${t('sessioniController.prefissoSerie', { n })} `;
 
 /** Values of a received set: a missing field stays as it was, an empty one is cleared. */
-export function leggiValoriSerie(riga, n) {
+export function leggiValoriSerie(riga, n, { tipoCarico = 'NORMALE' } = {}) {
   const valori = {};
   for (const [campo, regola] of Object.entries(CAMPI_SERIE)) {
     const grezzo = riga[campo];
@@ -1207,7 +1230,8 @@ export function leggiValoriSerie(riga, n) {
       continue;
     }
     const v = Number(grezzo);
-    if (!Number.isFinite(v) || v < (regola.min ?? 0) || v > regola.max || (regola.intero && !Number.isInteger(v))) {
+    const min = campo === 'pesoEffettivo' && supportaCaricoConSegno(tipoCarico) ? -500 : (regola.min ?? 0);
+    if (!Number.isFinite(v) || v < min || v > regola.max || (regola.intero && !Number.isInteger(v))) {
       throw new ErroreValidazione(t(regola.errore, { n }));
     }
     valori[campo] = v;
@@ -1232,19 +1256,29 @@ export function leggiValoriSerie(riga, n) {
 async function riallineaRecord(tx, utenteId, pesiPrima) {
   const creati = [];
   for (const [esercizioId, pesi] of pesiPrima) {
-    const migliore = await tx.logSerie.findFirst({
-      where: { esercizioId, completato: true, ...SOLO_LAVORO, sessione: { utenteId } },
-      orderBy: [{ pesoEffettivo: 'desc' }, { sessione: { dataInizio: 'asc' } }],
-      select: { pesoEffettivo: true, sessione: { select: { dataInizio: true } } }
-    });
-    const massimo = migliore?.pesoEffettivo || 0;
+    const [migliore, esercizio] = await Promise.all([
+      tx.logSerie.findFirst({
+        where: { esercizioId, completato: true, ...SOLO_LAVORO, sessione: { utenteId } },
+        orderBy: [{ pesoEffettivo: 'desc' }, { sessione: { dataInizio: 'asc' } }],
+        select: { pesoEffettivo: true, sessione: { select: { dataInizio: true } } }
+      }),
+      tx.esercizio.findUnique({ where: { id: esercizioId }, select: { tipoCarico: true } })
+    ]);
 
     if (pesi.size > 0) {
       await tx.recordPersonale.deleteMany({
-        where: { utenteId, esercizioId, pesoMaxRaggiunto: { gt: massimo, in: [...pesi] } }
+        where: {
+          utenteId,
+          esercizioId,
+          pesoMaxRaggiunto: migliore
+            ? { gt: migliore.pesoEffettivo, in: [...pesi] }
+            : { in: [...pesi] }
+        }
       });
     }
-    if (massimo <= 0) continue;
+    if (!migliore) continue;
+    const massimo = migliore.pesoEffettivo;
+    if (!supportaCaricoConSegno(esercizio?.tipoCarico) && massimo <= 0) continue;
 
     const record = await tx.recordPersonale.findFirst({
       where: { utenteId, esercizioId },
@@ -1253,7 +1287,7 @@ async function riallineaRecord(tx, utenteId, pesiPrima) {
     if (!record || massimo > record.pesoMaxRaggiunto) {
       creati.push(await tx.recordPersonale.create({
         data: { utenteId, esercizioId, pesoMaxRaggiunto: massimo, dataRecord: migliore.sessione.dataInizio },
-        include: { esercizio: { select: { nome: true, nomeIt: true } } }
+        include: { esercizio: { select: { nome: true, nomeIt: true, tipoCarico: true } } }
       }));
     }
   }
@@ -1282,7 +1316,7 @@ export async function modificaSessione(req, res, next) {
     const id = parseInt(req.params.id);
     const sessione = await prisma.sessioneAllenamento.findUnique({
       where: { id },
-      include: { logSerie: true }
+      include: { logSerie: { include: { esercizio: { select: { tipoCarico: true } } } } }
     });
     if (!sessione) throw new ErroreNonTrovato(t('sessioniController.sessioneNonTrovata'));
     if (sessione.utenteId !== req.utente.id && req.utente.ruolo !== 'SUPERADMIN') {
@@ -1327,6 +1361,9 @@ export async function modificaSessione(req, res, next) {
 
     // The received sets are compared with the done sets already recorded
     const svolte = sessione.logSerie.filter(l => l.completato);
+    const tipoPerEsercizio = new Map(
+      sessione.logSerie.map(l => [l.esercizioId, l.esercizio?.tipoCarico ?? 'NORMALE'])
+    );
     let righe = null;
     if (serie !== undefined) {
       if (!Array.isArray(serie)) throw new ErroreValidazione(t('sessioniController.serieDeveEssereElenco'));
@@ -1349,7 +1386,7 @@ export async function modificaSessione(req, res, next) {
         if (!esistente && !eserciziSessione.has(esercizioId)) {
           throw new ErroreValidazione(t('sessioniController.serie.soloEserciziPresenti', { n }));
         }
-        const valori = leggiValoriSerie(riga, n);
+        const valori = leggiValoriSerie(riga, n, { tipoCarico: tipoPerEsercizio.get(esercizioId) });
         if (riga.esercizioPrevistoId !== undefined) {
           valori.esercizioPrevistoId = leggiEsercizioPrevistoId(riga.esercizioPrevistoId, esercizioId);
         }
@@ -1381,6 +1418,7 @@ export async function modificaSessione(req, res, next) {
         // on their own; regular and failure working sets share the main
         // numbering, and a drop set takes the number of the working set before
         const contatori = new Map();
+        const pesoCorporeo = await pesoCorporeoDi(tx, sessione.utenteId);
         let volume = 0;
         for (const r of righe) {
           const conto = contatori.get(r.esercizioId) || { LAVORO: 0, RISCALDAMENTO: 0 };
@@ -1415,8 +1453,13 @@ export async function modificaSessione(req, res, next) {
             tocca(r.esercizioId);
           }
           if (tipo !== 'RISCALDAMENTO') {
-            volume += (valori.pesoEffettivo ?? r.esistente?.pesoEffettivo ?? 0) *
-                      (valori.repEffettive ?? r.esistente?.repEffettive ?? 0);
+            volume += pesoPerVolume(
+              {
+                pesoEffettivo: valori.pesoEffettivo ?? r.esistente?.pesoEffettivo ?? 0,
+                tipoCarico: tipoPerEsercizio.get(r.esercizioId)
+              },
+              pesoCorporeo
+            ) * (valori.repEffettive ?? r.esistente?.repEffettive ?? 0);
           }
         }
         dati.volumeTotaleKg = Math.round(volume * 10) / 10;

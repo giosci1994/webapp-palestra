@@ -14,6 +14,7 @@ import { PersonStanding, Trophy, X, TrendingUp } from 'lucide-react';
 import { useLingua } from '../../hooks/useLingua.js';
 import { localeCorrente } from '../../i18n/index.js';
 import { formattaPeso, nomeEsercizio, nomeGruppo } from '../../utils/formattatori.js';
+import { supportaCaricoConSegno, formattaCarico } from '../../utils/carico.js';
 import { SCALA_ALLENAMENTO, gradinoAllenamento, STATI_RECUPERO, statoRecupero } from '../../utils/costanti.js';
 import SezioneCollassabile from '../comuni/SezioneCollassabile.jsx';
 import MappaCorpo from './MappaCorpo.jsx';
@@ -62,9 +63,12 @@ function dataBreve(data) {
 }
 
 /** A set in readable form: load and reps, or duration for cardio. */
-function descriviSerie(s, t) {
+function descriviSerie(s, t, tipoCarico) {
   if (!s) return '—';
   if (s.minuti) return `${s.minuti} min`;
+  if (supportaCaricoConSegno(tipoCarico)) {
+    return s.rep > 0 ? `${formattaCarico(s.peso, tipoCarico, t)} × ${s.rep}` : '—';
+  }
   if (s.peso > 0) return `${formattaPeso(s.peso)} kg × ${s.rep}`;
   if (s.rep > 0) return t('sezioneCorpo.corpoLibero', { rep: s.rep });
   return '—';
@@ -85,14 +89,14 @@ function SchedaEsercizio({ esercizio: e, nelPeriodo, periodoTesto }) {
       <div className="flex gap-6 mt-2.5">
         <div className="min-w-0">
           <p className="text-[10px] uppercase tracking-wider text-[var(--testo-terziario)]">{t('sezioneCorpo.carico')}</p>
-          <p className="text-base font-bold leading-tight mt-0.5">{descriviSerie(e.ultimo, t)}</p>
+          <p className="text-base font-bold leading-tight mt-0.5">{descriviSerie(e.ultimo, t, e.tipoCarico)}</p>
         </div>
         {e.massimale ? (
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider text-[var(--testo-terziario)]">{t('sezioneCorpo.massimale')}</p>
             <p className="text-base font-bold leading-tight mt-0.5 flex items-center gap-1">
               <Trophy size={14} className="text-[var(--avviso)] shrink-0" />
-              {formattaPeso(e.massimale.peso)} kg
+              {formattaCarico(e.massimale.peso, e.tipoCarico, t)}
               <span className="text-[11px] font-normal text-[var(--testo-terziario)] ml-1">{dataBreve(e.massimale.data)}</span>
             </p>
           </div>
@@ -100,7 +104,7 @@ function SchedaEsercizio({ esercizio: e, nelPeriodo, periodoTesto }) {
           // Without a real test, the estimate from the working sets: always labeled as such
           <div className="min-w-0" title={t('sezioneCorpo.formulaEpley', { peso: formattaPeso(e.stimato.daPeso), rep: e.stimato.daRip, data: dataBreve(e.stimato.data) })}>
             <p className="text-[10px] uppercase tracking-wider text-[var(--testo-terziario)]">{t('sezioneCorpo.massimale')}</p>
-            <p className="text-base font-bold leading-tight mt-0.5">≈ {formattaPeso(e.stimato.peso)} kg</p>
+            <p className="text-base font-bold leading-tight mt-0.5">≈ {formattaCarico(e.stimato.peso, e.tipoCarico, t)}</p>
             <p className="text-[10px] text-[var(--testo-terziario)] mt-0.5">{t('sezioneCorpo.stimatoDa', { peso: formattaPeso(e.stimato.daPeso), rep: e.stimato.daRip })}</p>
           </div>
         )}

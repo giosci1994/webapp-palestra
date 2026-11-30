@@ -15,6 +15,7 @@
 
 import { ErroreValidazione } from './errori.js';
 import { t } from '../i18n/index.js';
+import { pesoPerVolume } from './carico.js';
 
 const TIPI_SERIE = ['LAVORO', 'CEDIMENTO', 'RISCALDAMENTO', 'DROP'];
 
@@ -25,9 +26,9 @@ export const SOLO_LAVORO = { tipo: { in: ['LAVORO', 'CEDIMENTO'] } };
 export const diLavoro = serie => ['LAVORO', 'CEDIMENTO'].includes(serie.tipo ?? 'LAVORO');
 
 /** The volume (kg × reps) of the completed sets, warm-up excluded */
-export const volumeDi = serie => serie
+export const volumeDi = (serie, pesoCorporeoUtente = null) => serie
   .filter(s => s.completato !== false && s.tipo !== 'RISCALDAMENTO')
-  .reduce((somma, s) => somma + (s.pesoEffettivo || 0) * (s.repEffettive || 0), 0);
+  .reduce((somma, s) => somma + pesoPerVolume(s, pesoCorporeoUtente) * (s.repEffettive || 0), 0);
 
 /**
  * The type sent by the client; missing means LAVORO. `dove` starts the error

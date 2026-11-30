@@ -20,6 +20,7 @@ export const INCLUDI_ALTERNATIVE = {
         nome: true,
         nomeIt: true,
         gruppoMuscoloPrimario: true,
+        tipoCarico: true,
         attrezzatura: { select: { id: true, nome: true, categoria: true } }
       }
     }

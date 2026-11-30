@@ -1,0 +1,10 @@
+{
+  "corpoLibero": "Bodyweight",
+  "aggiunto": "+ Added",
+  "assistito": "− Assisted",
+  "tipi": {
+    "NORMALE": "Normal",
+    "CORPO_LIBERO": "Bodyweight",
+    "ASSISTITO": "Assisted"
+  }
+}

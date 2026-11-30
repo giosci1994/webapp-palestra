@@ -13,6 +13,7 @@ import { nomeEsercizio, formattaDurata, aStringaData, aStringaOra, titoloAllenam
 import { diLavoro } from '../../utils/tipiSerie.js';
 import { DURATA_SOSPETTA_MINUTI, TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
 import { DURATA_MAX, numero, campo, gruppiDaSessione, impronta, erroreSerie, serieDaInviare } from '../../utils/modificaAllenamento.js';
+import { supportaCaricoConSegno } from '../../utils/carico.js';
 import { OPZIONI_RIR, formattaRir, rirInRpe, valoreSelectSforzo } from '../../utils/sforzo.js';
 
 // The type of a set (utils/tipiSerie.js) changes by tapping its number:
@@ -238,6 +239,7 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, sca
               <p className="text-xs text-[var(--testo-terziario)]">{t('modificaAllenamento.nessunaSerieRegistrata')}</p>
             )}
             {gruppi.map((g, gi) => {
+              const conSegno = !g.cardio && supportaCaricoConSegno(g.esercizio);
               const colonne = g.cardio ? 'grid-cols-[1.5rem_1fr_1fr_2.25rem]' : 'grid-cols-[2.5rem_1fr_1fr_1fr_2.25rem]';
               const previstiUnici = [];
               const vistiPrevisti = new Set();
@@ -258,6 +260,11 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, sca
                       <p className="text-[11px] font-medium text-[var(--accent)] flex items-center gap-1 truncate mt-0.5">
                         <Shuffle size={11} className="shrink-0" aria-hidden="true" />
                         <span className="truncate">{t('modificaAllenamento.alPostoDi', { nome: nomeEsercizio(previstoComune) })}</span>
+                      </p>
+                    )}
+                    {conSegno && (
+                      <p className="text-[11px] text-[var(--testo-terziario)] mt-0.5">
+                        {t('modificaAllenamento.suggerimentoSegno')}
                       </p>
                     )}
                   </div>
@@ -305,7 +312,7 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, sca
                           </>
                         ) : (
                           <>
-                            <input type="number" min="0" step="0.5" inputMode="decimal" value={s.peso} placeholder="0"
+                            <input type="number" min={conSegno ? '-500' : '0'} max="1000" step="0.5" inputMode="decimal" value={s.peso} placeholder={conSegno ? '±0' : '0'}
                                    onChange={e => aggiornaSerie(gi, s.chiave, 'peso', e.target.value)}
                                    aria-label={t('modificaAllenamento.aria.peso', { numero: i + 1 })} className={CAMPO_SERIE} />
                             <input type="number" min="0" inputMode="numeric" value={s.rep}

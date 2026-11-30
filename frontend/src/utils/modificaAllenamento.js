@@ -6,6 +6,7 @@
 // them for changes, validates them and serializes them for PATCH /sessioni/:id.
 
 import { nomeEsercizio, eCardioNelloStorico } from './formattatori.js';
+import { supportaCaricoConSegno } from './carico.js';
 
 export const DURATA_MAX = 600; // like the server: over 10 hours it is not a workout
 
@@ -53,8 +54,9 @@ export function erroreSerie(gruppi, t) {
         const livello = numero(s.livello);
         if (livello != null && (!Number.isInteger(livello) || livello < 0)) return t('modificaAllenamento.errori.livelloNonValido', dove);
       } else {
+        const minPeso = supportaCaricoConSegno(g.esercizio) ? -500 : 0;
         const peso = numero(s.peso);
-        if (peso != null && !(peso >= 0 && peso <= 1000)) return t('modificaAllenamento.errori.pesoNonValido', dove);
+        if (peso != null && !(peso >= minPeso && peso <= 1000)) return t('modificaAllenamento.errori.pesoNonValido', dove);
         const rep = numero(s.rep);
         if (rep == null) return t('modificaAllenamento.errori.ripMancanti', dove);
         if (!Number.isInteger(rep) || rep < 0 || rep > 1000) return t('modificaAllenamento.errori.ripNonValide', dove);

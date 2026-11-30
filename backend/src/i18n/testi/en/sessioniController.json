@@ -21,6 +21,7 @@
   "riaperturaScaduta_other": "A workout can only be resumed within {count} minutes of finishing",
   "orarioNonValido": "Invalid time",
   "esercizioESerieObbligatori": "esercizioId and serieNumero are required",
+  "pesoNonValido": "Invalid weight",
   "campoNonValido": "\"{campo}\" is not valid",
   "testoTroppoLungo": "\"{campo}\" can't be longer than {max} characters",
   "esercizioNonTrovato": "The exercise doesn't exist",

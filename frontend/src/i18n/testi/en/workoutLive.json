@@ -120,6 +120,9 @@
     "durata": "Duration (minutes)",
     "resistenza": "Resistance / Lvl",
     "peso": "Weight (kg)",
+    "pesoAggiunto": "Added weight (kg)",
+    "pesoAssistito": "Assistance (kg)",
+    "modalitaCarico": "Load mode",
     "ripetizioni": "Reps",
     "rpe": "RPE (perceived effort)",
     "rir": "RIR (reps in reserve)"
@@ -201,6 +204,7 @@
     "inUso": "Active",
     "alPostoDi": "instead of {nome}",
     "torna": "Back to {nome}",
-    "sullOriginale": "On original: {peso} kg"
+    "sullOriginale": "On original: {peso} kg",
+    "sullOriginaleCarico": "On original: {carico}"
   }
 }

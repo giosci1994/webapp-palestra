@@ -71,6 +71,25 @@ describe('leggiValoriSerie', () => {
       { pesoEffettivo: 1000, repEffettive: 0, rpe: 10, durataMinuti: 600, tipo: 'CEDIMENTO' }
     );
   });
+
+  it('accetta pesi negativi fino a -500 solo per CORPO_LIBERO e ASSISTITO', () => {
+    assert.deepEqual(
+      leggiValoriSerie({ pesoEffettivo: -20, repEffettive: 8 }, 1, { tipoCarico: 'ASSISTITO' }),
+      { pesoEffettivo: -20, repEffettive: 8 }
+    );
+    assert.deepEqual(
+      leggiValoriSerie({ pesoEffettivo: -500, repEffettive: 5 }, 1, { tipoCarico: 'CORPO_LIBERO' }),
+      { pesoEffettivo: -500, repEffettive: 5 }
+    );
+    assert.throws(
+      () => leggiValoriSerie({ pesoEffettivo: -501 }, 2, { tipoCarico: 'ASSISTITO' }),
+      erroreValidazione('Serie 2: peso non valido')
+    );
+    assert.throws(
+      () => leggiValoriSerie({ pesoEffettivo: -5 }, 2, { tipoCarico: 'NORMALE' }),
+      erroreValidazione('Serie 2: peso non valido')
+    );
+  });
 });
 
 describe('leggiInizio', () => {

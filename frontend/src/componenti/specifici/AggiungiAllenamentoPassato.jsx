@@ -10,6 +10,7 @@ import { motion } from 'framer-motion';
 import { X, Save, Dumbbell } from 'lucide-react';
 import { api } from '../../config/api.js';
 import { TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
+import { supportaCaricoConSegno } from '../../utils/carico.js';
 
 /** First number of a target like "8-12", used as a placeholder. */
 function repIniziali(repTarget) {
@@ -184,10 +185,10 @@ export default function AggiungiAllenamentoPassato({ schede, onChiudi, onSalvato
                         <div key={n} className="flex items-center gap-2">
                           <span className="text-xs text-[var(--testo-terziario)] w-10 shrink-0">{t('aggiungiAllenamentoPassato.numeroSerie', { numero: n })}</span>
                           <input
-                            type="number" min="0" step="0.5" inputMode="decimal"
+                            type="number" min={supportaCaricoConSegno(voce.esercizio) ? '-500' : '0'} max="1000" step="0.5" inputMode="decimal"
                             value={valori[chiave]?.peso || ''}
                             onChange={e => aggiornaValore(chiave, 'peso', e.target.value)}
-                            placeholder="kg"
+                            placeholder={supportaCaricoConSegno(voce.esercizio) ? '±kg' : 'kg'}
                             className="campo-input flex-1 min-w-0 text-sm"
                           />
                           <input

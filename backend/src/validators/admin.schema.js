@@ -11,7 +11,7 @@
 // the schema accepts them too.
 
 import { z } from 'zod';
-import { CategoriaAttrezzatura, StatoSuggerimento } from '@prisma/client';
+import { CategoriaAttrezzatura, StatoSuggerimento, TipoCarico } from '@prisma/client';
 import { ID_MASSIMO } from '../middleware/validazione.js';
 
 /** The limit of a Postgres 32-bit integer column (ordine): beyond it the database fails */
@@ -86,6 +86,7 @@ export const schemaApprovaSuggerimento = z.object({
   gruppoMuscoloPrimario: testoFacoltativo(200),
   gruppoMuscoloSecondario: testoFacoltativo(200),
   attrezzaturaRichiestaId: idAttrezzatura,
+  tipoCarico: z.enum(TipoCarico, { error: 'adminSchema.tipoCaricoNonValido' }).optional(),
   descrizione: testoFacoltativo(2000),
   linkVideo: testoFacoltativo(500)
 }, corpo);

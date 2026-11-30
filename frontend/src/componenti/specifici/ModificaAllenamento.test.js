@@ -3,10 +3,12 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ModificaAllenamento from './ModificaAllenamento.jsx';
 import { traduci } from '../../i18n/index.js';
-import { gruppiDaSessione, serieDaInviare } from '../../utils/modificaAllenamento.js';
+import { gruppiDaSessione, erroreSerie, serieDaInviare } from '../../utils/modificaAllenamento.js';
 import { rirInRpe } from '../../utils/sforzo.js';
 
-const PANCA = { id: 1, nome: 'Bench Press', nomeIt: 'Panca piana', gruppoMuscoloPrimario: 'Petto' };
+const PANCA = { id: 1, nome: 'Bench Press', nomeIt: 'Panca piana', gruppoMuscoloPrimario: 'Petto', tipoCarico: 'NORMALE' };
+const TRAZIONI = { id: 2, nome: 'Pull Up', nomeIt: 'Trazioni alla sbarra', gruppoMuscoloPrimario: 'Schiena', tipoCarico: 'CORPO_LIBERO' };
+const DIP_ASSISTITE = { id: 3, nome: 'Assisted Dip', nomeIt: 'Dip assistite', gruppoMuscoloPrimario: 'Petto', tipoCarico: 'ASSISTITO' };
 
 const SESSIONE_ESEMPIO = {
   id: 10,
@@ -93,5 +95,51 @@ describe('ModificaAllenamento', () => {
 
     expect(daInviare[0].rpe).toBe(3);
     expect(daInviare[1].rpe).toBe(9);
+  });
+
+  it('uses min="-500" for bodyweight/assisted sets and keeps min="0" for normal ones', () => {
+    const gruppi = gruppiDaSessione({
+      esercizi: [
+        {
+          esercizio: PANCA,
+          serie: [{ id: 1, serieNumero: 1, tipo: 'LAVORO', pesoEffettivo: 80, repEffettive: 8, rpe: 8 }]
+        },
+        {
+          esercizio: TRAZIONI,
+          serie: [
+            { id: 2, serieNumero: 1, tipo: 'LAVORO', pesoEffettivo: 0, repEffettive: 10, rpe: 7 },
+            { id: 3, serieNumero: 2, tipo: 'LAVORO', pesoEffettivo: 15, repEffettive: 6, rpe: 9 }
+          ]
+        },
+        {
+          esercizio: DIP_ASSISTITE,
+          serie: [{ id: 4, serieNumero: 1, tipo: 'LAVORO', pesoEffettivo: -20, repEffettive: 8, rpe: 8 }]
+        }
+      ]
+    });
+
+    expect(erroreSerie(gruppi, traduci)).toBeNull();
+    gruppi[0].serie[0].peso = '-5';
+    expect(erroreSerie(gruppi, traduci)).toBeTruthy();
+
+    const html = renderToStaticMarkup(createElement(ModificaAllenamento, {
+      sessione: {
+        id: 22,
+        titolo: 'Upper',
+        dataInizio: '2026-11-28T09:00:00Z',
+        dataFine: '2026-11-28T10:00:00Z',
+        durataMinuti: 60,
+        esercizi: [
+          { esercizio: PANCA, serie: [{ id: 1, serieNumero: 1, tipo: 'LAVORO', pesoEffettivo: 80, repEffettive: 8, rpe: 8 }] },
+          { esercizio: DIP_ASSISTITE, serie: [{ id: 2, serieNumero: 1, tipo: 'LAVORO', pesoEffettivo: -20, repEffettive: 8, rpe: 8 }] }
+        ]
+      },
+      onChiudi: () => {},
+      onSalvato: () => {}
+    }));
+    expect(html).toContain('min="0"');
+    expect(html).toContain('min="-500"');
+    expect(html).toContain('value="-20"');
+    expect(html).toContain(traduci('modificaAllenamento.suggerimentoSegno'));
   });
 });

@@ -13,6 +13,7 @@ import { ErroreNonTrovato, ErroreValidazione } from '../utils/errori.js';
 import { t } from '../i18n/index.js';
 import { linguaDiUtenteId } from '../i18n/destinatario.js';
 import { volumeDi } from '../utils/tipiSerie.js';
+import { pesoCorporeoDi } from '../utils/carico.js';
 import { titoloAllenamento } from '../utils/titoloAllenamento.js';
 import { chiudiAperta } from './conclusioneSessione.service.js';
 import { creaNotifica } from './notifiche.service.js';
@@ -107,7 +108,13 @@ export async function unisciAllenamenti(ids, io) {
   // An open one without sets is deleted by chiudiAperta: the others are merged
   const sessioni = await prisma.sessioneAllenamento.findMany({
     where: { id: { in: daUnire } },
-    include: { scheda: { select: { titolo: true } }, logSerie: { orderBy: { id: 'asc' } } },
+    include: {
+      scheda: { select: { titolo: true } },
+      logSerie: {
+        orderBy: { id: 'asc' },
+        include: { esercizio: { select: { tipoCarico: true } } }
+      }
+    },
     orderBy: { dataInizio: 'asc' }
   });
   if (sessioni.length === 0) throw new ErroreNonTrovato(t('allenamentiDaControllare.nonTrovato'));
@@ -136,6 +143,7 @@ export async function unisciAllenamenti(ids, io) {
     await tx.sessioneAllenamento.deleteMany({ where: { id: { in: altre.map(s => s.id) } } });
 
     const serie = sessioni.flatMap(s => s.logSerie).filter(s => s.completato);
+    const pesoCorporeo = await pesoCorporeoDi(tx, utenteId);
     const inizio = principale.dataInizio;
     const fineUltima = new Date(Math.max(...sessioni.map(s => s.dataFine.getTime())));
     await tx.sessioneAllenamento.update({
@@ -145,7 +153,7 @@ export async function unisciAllenamenti(ids, io) {
         titolo,
         dataFine: fineUltima,
         durataMinuti: Math.round((fineUltima - inizio) / MINUTO),
-        volumeTotaleKg: Math.round(volumeDi(serie) * 10) / 10,
+        volumeTotaleKg: Math.round(volumeDi(serie, pesoCorporeo) * 10) / 10,
         noteFinali: sessioni.map(s => s.noteFinali).filter(Boolean).join('\n') || null,
         chiusaAutomaticamente: false,
         controllataIl: new Date()

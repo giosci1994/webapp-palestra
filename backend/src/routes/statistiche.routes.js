@@ -189,7 +189,7 @@ router.get('/muscoli', async (req, res, next) => {
       where: { completato: true, ...SOLO_LAVORO, sessione: { utenteId: req.utente.id, dataInizio: { gte: inizioPeriodo } } },
       select: {
         sessioneId: true, pesoEffettivo: true, repEffettive: true, durataMinuti: true,
-        esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, gruppoMuscoloSecondario: true } },
+        esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, gruppoMuscoloSecondario: true, tipoCarico: true } },
         sessione: { select: { dataInizio: true } }
       }
     });
@@ -210,7 +210,7 @@ router.get('/muscoli', async (req, res, next) => {
 
       let v = esercizi.get(e.id);
       if (!v) {
-        v = { id: e.id, nome: e.nome, nomeIt: e.nomeIt, serie: 0, seriePeriodo: 0, sessioni: new Set(),
+        v = { id: e.id, nome: e.nome, nomeIt: e.nomeIt, tipoCarico: e.tipoCarico, serie: 0, seriePeriodo: 0, sessioni: new Set(),
               ultimaSessione: null, serieUltima: null, massimale: null, stimato: null };
         esercizi.set(e.id, v);
       }
@@ -267,7 +267,7 @@ router.get('/muscoli', async (req, res, next) => {
           }))
           .sort((a, b) => b.seriePeriodo - a.seriePeriodo || (b.ultimaData || 0) - (a.ultimaData || 0)),
         esercizi: Object.fromEntries([...esercizi.values()].map(v => [v.id, {
-          id: v.id, nome: v.nome, nomeIt: v.nomeIt,
+          id: v.id, nome: v.nome, nomeIt: v.nomeIt, tipoCarico: v.tipoCarico,
           serie: v.serie, seriePeriodo: v.seriePeriodo, sessioni: v.sessioni.size,
           ultimo: inSintesi(v.serieUltima),
           massimale: v.massimale,
@@ -286,7 +286,7 @@ router.get('/record', async (req, res, next) => {
 
     const record = await prisma.recordPersonale.findMany({
       where: { utenteId: req.utente.id, dataRecord: { gte: resetDate } },
-      include: { esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true } } },
+      include: { esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } } },
       orderBy: { dataRecord: 'desc' }
     });
 
@@ -321,21 +321,24 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
     const utenteDb = await prisma.utente.findUnique({ where: { id: req.utente.id }, select: { dataResetStatistiche: true } });
     const resetDate = utenteDb?.dataResetStatistiche || new Date(0);
 
-    const serie = await prisma.logSerie.findMany({
-      where: {
-        esercizioId,
-        completato: true,
-        ...SOLO_LAVORO,
-        sessione: { utenteId: req.utente.id, dataInizio: { gte: resetDate } }
-      },
-      select: {
-        pesoEffettivo: true, repEffettive: true, durataMinuti: true,
-        esercizioPrevistoId: true,
-        esercizioPrevisto: { select: { id: true, nome: true, nomeIt: true } },
-        sessione: { select: { dataInizio: true } }
-      },
-      orderBy: { sessione: { dataInizio: 'asc' } }
-    });
+    const [esercizio, serie] = await Promise.all([
+      prisma.esercizio.findUnique({ where: { id: esercizioId }, select: { tipoCarico: true } }),
+      prisma.logSerie.findMany({
+        where: {
+          esercizioId,
+          completato: true,
+          ...SOLO_LAVORO,
+          sessione: { utenteId: req.utente.id, dataInizio: { gte: resetDate } }
+        },
+        select: {
+          pesoEffettivo: true, repEffettive: true, durataMinuti: true,
+          esercizioPrevistoId: true,
+          esercizioPrevisto: { select: { id: true, nome: true, nomeIt: true } },
+          sessione: { select: { dataInizio: true } }
+        },
+        orderBy: { sessione: { dataInizio: 'asc' } }
+      })
+    ]);
 
     const perGiorno = new Map();
     for (const s of serie) {
@@ -355,6 +358,7 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
 
     res.json({
       successo: true,
+      tipoCarico: esercizio?.tipoCarico ?? 'NORMALE',
       dati: [...perGiorno.values()].map(p => ({
         data: p.data,
         peso: p.migliore.pesoEffettivo,

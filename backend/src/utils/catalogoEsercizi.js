@@ -12,6 +12,7 @@
 // hand, and a new installation had the catalogue in English only.
 
 import { traduciNomeEsercizio } from './traduzioneEsercizi.js';
+import { tipoCaricoCatalogo } from './carico.js';
 
 /**
  * @param {object} es - an entry of esercizi.json
@@ -19,13 +20,15 @@ import { traduciNomeEsercizio } from './traduzioneEsercizi.js';
  * @returns {object} the data for prisma.esercizio.create
  */
 export function datiEsercizioCatalogo(es, attrezzaturaId = null) {
+  const nomeIt = traduciNomeEsercizio(es.nome).nomeIt;
   return {
     nome: es.nome,
     // null when the name is already Italian: there is nothing to add
-    nomeIt: traduciNomeEsercizio(es.nome).nomeIt,
+    nomeIt,
     gruppoMuscoloPrimario: es.gruppoMuscoloPrimario,
     gruppoMuscoloSecondario: es.gruppoMuscoloSecondario || null,
     attrezzaturaRichiestaId: attrezzaturaId,
+    tipoCarico: tipoCaricoCatalogo({ ...es, nomeIt }),
     descrizione: es.descrizione || null,
     linkVideo: es.linkVideo || null,
     difficulty: es.difficulty || null,

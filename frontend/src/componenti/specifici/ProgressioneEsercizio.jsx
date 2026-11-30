@@ -8,12 +8,13 @@
 // (60 kg x 3 and 50 kg x 10): it is dashed because it is an estimate.
 
 import { useState, useEffect } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { api } from '../../config/api.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import Testo from '../../i18n/Testo.jsx';
 import { localeCorrente } from '../../i18n/index.js';
-import { formattaPeso, nomeEsercizio } from '../../utils/formattatori.js';
+import { nomeEsercizio } from '../../utils/formattatori.js';
+import { supportaCaricoConSegno, formattaCarico, formattaCaricoAsse, modoProgressione } from '../../utils/carico.js';
 
 const COLORI = {
   carico: 'var(--accent)',
@@ -25,16 +26,16 @@ const COLORI = {
 
 const dataBreve = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(localeCorrente(), { day: 'numeric', month: 'short' });
 
-export function Suggerimento({ active, payload, modo, t }) {
+export function Suggerimento({ active, payload, modo, tipoCarico = 'NORMALE', t }) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   const componenti = { b: <strong className="text-[var(--testo-primario)]" /> };
   return (
     <div className="glass-card px-3 py-2 text-xs" style={{ border: '1px solid var(--bordo)' }}>
       <p className="font-semibold mb-1 text-[var(--testo-primario)]">{dataBreve(p.data)}</p>
-      {modo === 'peso' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.serieMigliore" valori={{ valore: `${formattaPeso(p.peso)} kg × ${p.rip}` }} componenti={componenti} /></p>}
-      {modo === 'peso' && p.stimato != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.massimaleStimatoValore" valori={{ valore: `≈ ${formattaPeso(p.stimato)} kg` }} componenti={componenti} /></p>}
-      {modo === 'peso' && p.massimale != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.massimaleValore" valori={{ valore: `${formattaPeso(p.massimale)} kg` }} componenti={componenti} /></p>}
+      {modo === 'peso' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.serieMigliore" valori={{ valore: `${formattaCarico(p.peso, tipoCarico, t)} × ${p.rip}` }} componenti={componenti} /></p>}
+      {modo === 'peso' && p.stimato != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.massimaleStimatoValore" valori={{ valore: `≈ ${formattaCarico(p.stimato, tipoCarico, t)}` }} componenti={componenti} /></p>}
+      {modo === 'peso' && p.massimale != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.massimaleValore" valori={{ valore: formattaCarico(p.massimale, tipoCarico, t) }} componenti={componenti} /></p>}
       {modo === 'rip' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.ripetizioni" valori={{ valore: p.rip }} componenti={componenti} /></p>}
       {modo === 'minuti' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.durata" valori={{ valore: `${p.minuti} min` }} componenti={componenti} /></p>}
       {p.comeRiserva && (
@@ -64,12 +65,17 @@ function Chiave({ colore, tratteggio, punto, rombo, children }) {
 export default function ProgressioneEsercizio({ esercizioId }) {
   const { t } = useLingua();
   const [punti, setPunti] = useState(null);
+  const [tipoCarico, setTipoCarico] = useState('NORMALE');
   const [errore, setErrore] = useState(false);
 
   useEffect(() => {
     let annullato = false;
     api.get(`/statistiche/progressione/${esercizioId}`)
-      .then(r => { if (!annullato) setPunti(r.dati || []); })
+      .then(r => {
+        if (annullato) return;
+        setPunti(r.dati || []);
+        setTipoCarico(r.tipoCarico || 'NORMALE');
+      })
       .catch(() => { if (!annullato) setErrore(true); });
     return () => { annullato = true; };
   }, [esercizioId]);
@@ -80,12 +86,14 @@ export default function ProgressioneEsercizio({ esercizioId }) {
     return <p className="text-xs text-[var(--testo-terziario)] py-3">{t('progressioneEsercizio.serveAltroAllenamento')}</p>;
   }
 
-  // What to measure: the weight if there is one, otherwise the minutes (cardio) or the reps (bodyweight)
-  const modo = punti.some(p => p.peso > 0) ? 'peso' : punti.some(p => p.minuti > 0) ? 'minuti' : 'rip';
+  // What to measure: the weight if there is one (including signed loads), otherwise cardio minutes or reps
+  const conSegno = supportaCaricoConSegno(tipoCarico);
+  const modo = modoProgressione(punti, tipoCarico);
   const campo = modo === 'peso' ? 'peso' : modo;
   const conStima = modo === 'peso' && punti.some(p => p.stimato != null);
   const conMassimali = modo === 'peso' && punti.some(p => p.massimale != null);
   const conRiserva = punti.some(p => p.comeRiserva);
+  const attraversaZero = conSegno && modo === 'peso' && punti.some(p => p.peso < 0) && punti.some(p => p.peso >= 0);
   const unita = modo === 'peso' ? 'kg' : modo === 'minuti' ? 'min' : t('progressioneEsercizio.unitaRip');
 
   const anello = (colore) => ({ r: 4, fill: colore, stroke: COLORI.superficie, strokeWidth: 2 });
@@ -128,13 +136,17 @@ export default function ProgressioneEsercizio({ esercizioId }) {
         </div>
       )}
       <ResponsiveContainer width="100%" height={170}>
-        <LineChart data={punti} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
+        <LineChart data={punti} margin={{ top: 8, right: 8, bottom: 0, left: conSegno && modo === 'peso' ? -2 : -8 }}>
           <CartesianGrid vertical={false} stroke="var(--griglia)" />
           <XAxis dataKey="data" tickFormatter={dataBreve} tick={{ fontSize: 10, fill: 'var(--testo-terziario)' }}
                  axisLine={false} tickLine={false} minTickGap={16} />
           <YAxis tick={{ fontSize: 10, fill: 'var(--testo-terziario)' }} axisLine={false} tickLine={false}
-                 width={52} domain={['auto', 'auto']} allowDecimals={false} unit={` ${unita}`} />
-          <Tooltip content={<Suggerimento modo={modo} t={t} />} cursor={{ stroke: 'var(--cursore-grafico)' }} />
+                 width={conSegno && modo === 'peso' ? 58 : 52} domain={['auto', 'auto']} allowDecimals={false}
+                 tickFormatter={v => (modo === 'peso' ? formattaCaricoAsse(v, tipoCarico) : `${v} ${unita}`)} />
+          {attraversaZero && (
+            <ReferenceLine y={0} stroke="var(--bordo-light)" strokeDasharray="3 3" />
+          )}
+          <Tooltip content={<Suggerimento modo={modo} tipoCarico={tipoCarico} t={t} />} cursor={{ stroke: 'var(--cursore-grafico)' }} />
           <Line type="linear" dataKey={campo} name={t('progressioneEsercizio.carico')} stroke={COLORI.carico} strokeWidth={2}
                 dot={puntoCarico(4, 5.5)} activeDot={puntoCarico(5, 6.5)} isAnimationActive={false} />
           {conStima && (

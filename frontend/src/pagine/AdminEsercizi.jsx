@@ -12,6 +12,13 @@ import { useAPezzi } from '../hooks/useAPezzi.js';
 import { useLingua } from '../hooks/useLingua.js';
 import { localeCorrente } from '../i18n/index.js';
 import { formattaNumero, nomeAttrezzatura, nomeEsercizio, nomeGruppo } from '../utils/formattatori.js';
+import { TIPI_CARICO } from '../utils/carico.js';
+
+const ETICHETTE_TIPO_CARICO = {
+  NORMALE: 'carico.tipi.NORMALE',
+  CORPO_LIBERO: 'carico.tipi.CORPO_LIBERO',
+  ASSISTITO: 'carico.tipi.ASSISTITO'
+};
 
 // label is a translation key: show it with t()
 const STATI_BADGE = {
@@ -29,7 +36,7 @@ export default function AdminEsercizi() {
   const [editId, setEditId] = useState(null);
   const [filtroGruppo, setFiltroGruppo] = useState('');
   const [ricerca, setRicerca] = useState('');
-  const [form, setForm] = useState({ nome: '', gruppoMuscoloPrimario: '', gruppoMuscoloSecondario: '', attrezzaturaRichiestaId: '', descrizione: '', linkVideo: '' });
+  const [form, setForm] = useState({ nome: '', gruppoMuscoloPrimario: '', gruppoMuscoloSecondario: '', attrezzaturaRichiestaId: '', tipoCarico: 'NORMALE', descrizione: '', linkVideo: '' });
 
   // --- Suggestions ---
   const [suggerimenti, setSuggerimenti] = useState([]);
@@ -46,8 +53,8 @@ export default function AdminEsercizi() {
 
   // --- Exercises CRUD ---
   const apriForm = (e = null) => {
-    if (e) { setEditId(e.id); setForm({ nome: e.nome, gruppoMuscoloPrimario: e.gruppoMuscoloPrimario, gruppoMuscoloSecondario: e.gruppoMuscoloSecondario || '', attrezzaturaRichiestaId: e.attrezzaturaRichiestaId || '', descrizione: e.descrizione || '', linkVideo: e.linkVideo || '' }); }
-    else { setEditId(null); setForm({ nome: '', gruppoMuscoloPrimario: '', gruppoMuscoloSecondario: '', attrezzaturaRichiestaId: '', descrizione: '', linkVideo: '' }); }
+    if (e) { setEditId(e.id); setForm({ nome: e.nome, gruppoMuscoloPrimario: e.gruppoMuscoloPrimario, gruppoMuscoloSecondario: e.gruppoMuscoloSecondario || '', attrezzaturaRichiestaId: e.attrezzaturaRichiestaId || '', tipoCarico: e.tipoCarico || 'NORMALE', descrizione: e.descrizione || '', linkVideo: e.linkVideo || '' }); }
+    else { setEditId(null); setForm({ nome: '', gruppoMuscoloPrimario: '', gruppoMuscoloSecondario: '', attrezzaturaRichiestaId: '', tipoCarico: 'NORMALE', descrizione: '', linkVideo: '' }); }
     setMostraForm(true);
   };
 
@@ -82,6 +89,7 @@ export default function AdminEsercizi() {
         gruppoMuscoloPrimario: modifiche.gruppoMuscoloPrimario || sugg.gruppoMuscoloPrimario,
         gruppoMuscoloSecondario: modifiche.gruppoMuscoloSecondario !== undefined ? modifiche.gruppoMuscoloSecondario : sugg.gruppoMuscoloSecondario,
         attrezzaturaRichiestaId: modifiche.attrezzaturaRichiestaId || '',
+        tipoCarico: modifiche.tipoCarico || 'NORMALE',
         descrizione: modifiche.descrizione !== undefined ? modifiche.descrizione : sugg.descrizione,
         linkVideo: modifiche.linkVideo || ''
       };
@@ -207,6 +215,14 @@ export default function AdminEsercizi() {
                       <option value="">{t('adminEsercizi.attrezzatura')}</option>
                       {attrezzature.map(a => <option key={a.id} value={a.id}>{nomeAttrezzatura(a.nome)} ({a.categoria})</option>)}
                     </select>
+                    <select
+                      value={mod.tipoCarico || 'NORMALE'}
+                      onChange={e => aggiornaEditSugg(sugg.id, 'tipoCarico', e.target.value)}
+                      aria-label={t('adminEsercizi.tipoCarico')}
+                      className="campo-input text-sm"
+                    >
+                      {TIPI_CARICO.map(tc => <option key={tc} value={tc}>{t(ETICHETTE_TIPO_CARICO[tc])}</option>)}
+                    </select>
                   </div>
 
                   {/* Notes suggested by the user */}
@@ -307,6 +323,12 @@ export default function AdminEsercizi() {
                   <option value="">{t('adminEsercizi.attrezzatura')}</option>
                   {attrezzature.map(a => <option key={a.id} value={a.id}>{nomeAttrezzatura(a.nome)} ({a.categoria})</option>)}
                 </select>
+                <div>
+                  <label className="block text-[11px] text-[var(--testo-terziario)] mb-1">{t('adminEsercizi.tipoCarico')}</label>
+                  <select value={form.tipoCarico} onChange={e => setForm(p => ({...p, tipoCarico: e.target.value}))} aria-label={t('adminEsercizi.tipoCarico')} className="campo-input">
+                    {TIPI_CARICO.map(tc => <option key={tc} value={tc}>{t(ETICHETTE_TIPO_CARICO[tc])}</option>)}
+                  </select>
+                </div>
                 <textarea value={form.descrizione} onChange={e => setForm(p => ({...p, descrizione: e.target.value}))} className="campo-input" placeholder={t('adminEsercizi.descrizione')} rows={2} />
                 <input type="url" value={form.linkVideo} onChange={e => setForm(p => ({...p, linkVideo: e.target.value}))} className="campo-input" placeholder={t('adminEsercizi.linkVideo')} />
               </div>
@@ -340,7 +362,12 @@ export default function AdminEsercizi() {
               <span className="text-lg">{GRUPPI_MUSCOLARI[e.gruppoMuscoloPrimario]?.emoji || '💪'}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{nomeEsercizio(e)}</p>
-                <p className="text-[10px] text-[var(--testo-terziario)]">{nomeGruppo(e.gruppoMuscoloPrimario)}{e.gruppoMuscoloSecondario ? ` + ${nomeGruppo(e.gruppoMuscoloSecondario)}` : ''}{e.attrezzatura ? ` · ${nomeAttrezzatura(e.attrezzatura.nome)}` : ''}</p>
+                <p className="text-[10px] text-[var(--testo-terziario)]">
+                  {nomeGruppo(e.gruppoMuscoloPrimario)}
+                  {e.gruppoMuscoloSecondario ? ` + ${nomeGruppo(e.gruppoMuscoloSecondario)}` : ''}
+                  {e.attrezzatura ? ` · ${nomeAttrezzatura(e.attrezzatura.nome)}` : ''}
+                  {e.tipoCarico && e.tipoCarico !== 'NORMALE' ? ` · ${t(ETICHETTE_TIPO_CARICO[e.tipoCarico])}` : ''}
+                </p>
               </div>
               <div className="flex gap-1">
                 <button onClick={() => apriForm(e)} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-xs text-[var(--accent)] hover:bg-[var(--accent-dim)] transition-colors">✏️</button>
