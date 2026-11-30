@@ -12,10 +12,16 @@ import {
   statoRispettoTarget,
   formattaObiettivoSforzo,
   sforzoInScala,
-  formattaMediaSforzo
+  formattaMediaSforzo,
+  DATA_SFORZO_AFFIDABILE
 } from './sforzo.js';
+import { DATA_SFORZO_AFFIDABILE as DATA_SFORZO_BACKEND } from '../../../backend/src/utils/massimali.js';
 
 describe('effort scale helpers (RPE / RIR)', () => {
+  it('shares the exact reliable-effort cutoff with the backend', () => {
+    expect(DATA_SFORZO_AFFIDABILE.getTime()).toBe(DATA_SFORZO_BACKEND.getTime());
+  });
+
   it('detects user effort scale preference (null and "rpe" default to RPE)', () => {
     expect(usaRir(null)).toBe(false);
     expect(usaRir(undefined)).toBe(false);

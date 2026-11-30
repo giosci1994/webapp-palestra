@@ -11,9 +11,21 @@
 import { diLavoro } from './tipiSerie.js';
 import { normalizzaGruppi, membroDiTurno } from './superset.js';
 import { appartieneASlot, scambiaConRiserva } from './riserva.js';
+import { DATA_SFORZO_AFFIDABILE } from './sforzo.js';
 
 /** Values for an exercise added during the workout (WorkoutLive uses them too) */
 export const ESERCIZIO_EXTRA = { serieTarget: 3, repTarget: 10, recuperoSecondi: 90 };
+
+// Local resume uses the actual 7A merge time to migrate its old default RPE 7.
+// It is intentionally earlier than the shared reliable-effort cutoff for statistics.
+const DATA_RIPRESA_PRE_7A = Date.parse('2026-11-30T16:01:00.000Z');
+
+/** Old saved workouts had an automatic RPE 7; real RPE 7 values after PR 7A stay untouched. */
+export function formDaProgressiSalvati(ss) {
+  const form = { modalitaCarico: null, alCedimento: false, rpe: null, ...ss?.form };
+  if (ss?.tempoInizio < DATA_RIPRESA_PRE_7A && ss?.tempoInizio < DATA_SFORZO_AFFIDABILE.getTime() && form.rpe === 7) form.rpe = null;
+  return form;
+}
 
 /**
  * The sets planned today for an exercise of the workout: those set during it

@@ -11,6 +11,7 @@ describe('stimaMassimale', () => {
     assert.equal(stimaMassimale(100, 1), null);
     assert.equal(stimaMassimale(100, 13), null);
     assert.equal(stimaMassimale(0, 10), null);
+    assert.equal(stimaMassimale(80, 0, { rpe: 8, data: DOPO_TAGLIO }), null);
   });
 
   it('adds RIR to the reps after the reliable-effort cutoff', () => {
@@ -19,8 +20,10 @@ describe('stimaMassimale', () => {
     assert.deepEqual(stimaMassimale(100, 2, { rpe: 10, data: DOPO_TAGLIO }), { peso: 106.5, daRpe: 10 });
   });
 
-  it('keeps classic Epley before the cutoff even when old sets contain RPE 7', () => {
+  it('uses the 1 December cutoff and keeps classic Epley on all older sets', () => {
+    assert.equal(DATA_SFORZO_AFFIDABILE.toISOString(), '2026-12-01T00:00:00.000Z');
     assert.deepEqual(stimaMassimale(80, 8, { rpe: 7, data: new Date('2026-11-29T23:59:59.000Z') }), { peso: 101.5 });
+    assert.deepEqual(stimaMassimale(80, 8, { rpe: 8, data: new Date('2026-11-30T16:01:00.000Z') }), { peso: 101.5 });
   });
 
   it('allows up to 15 possible reps with effort and rejects lighter estimates', () => {
@@ -36,14 +39,16 @@ describe('stimaMassimale', () => {
 });
 
 describe('isSerieDura', () => {
-  it('counts RPE 7+ (RIR 3 or less) and failure sets', () => {
-    assert.equal(isSerieDura({ tipo: 'LAVORO', rpe: 7 }), true);
-    assert.equal(isSerieDura({ tipo: 'LAVORO', rpe: 10 }), true);
-    assert.equal(isSerieDura({ tipo: 'CEDIMENTO', rpe: null }), true);
+  it('counts reliable RPE 7+ (RIR 3 or less) and failure sets', () => {
+    assert.equal(isSerieDura({ tipo: 'LAVORO', rpe: 7 }, DOPO_TAGLIO), true);
+    assert.equal(isSerieDura({ tipo: 'LAVORO', rpe: 10 }, DOPO_TAGLIO), true);
+    assert.equal(isSerieDura({ tipo: 'CEDIMENTO', rpe: null }, DOPO_TAGLIO), true);
   });
 
-  it('does not count easier sets or missing effort', () => {
-    assert.equal(isSerieDura({ tipo: 'LAVORO', rpe: 6 }), false);
-    assert.equal(isSerieDura({ tipo: 'LAVORO', rpe: null }), false);
+  it('does not count easier, missing or pre-cutoff effort', () => {
+    assert.equal(isSerieDura({ tipo: 'LAVORO', rpe: 6 }, DOPO_TAGLIO), false);
+    assert.equal(isSerieDura({ tipo: 'LAVORO', rpe: null }, DOPO_TAGLIO), false);
+    assert.equal(isSerieDura({ tipo: 'LAVORO', rpe: 10 }, new Date('2026-11-30T23:59:59.000Z')), false);
+    assert.equal(isSerieDura({ tipo: 'CEDIMENTO', rpe: null }, new Date('2026-11-30T23:59:59.000Z')), false);
   });
 });

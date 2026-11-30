@@ -4,6 +4,7 @@ import {
   incrementoPer,
   propostaCarico,
   propostaAggiustamentoSessione,
+  aggiornaAggiustamentiPerEsercizio,
   FALLIMENTI_PRIMA_DELLO_SCARICO
 } from './progressione.js';
 import { scegli } from '../i18n/index.js';
@@ -14,8 +15,8 @@ afterEach(() => scegli('it'));
 /** A session with the sets [weight, reps] */
 const seduta = (...serie) => ({ data: '2026-10-01', serie: serie.map(([pesoEffettivo, repEffettive]) => ({ pesoEffettivo, repEffettive })) });
 const proposta = (storico, altro = {}) => propostaCarico({ storico, serieTarget: 3, repTarget: '8-12', incremento: 2.5, ...altro });
-const sedutaSforzo = (rpe, ripetizioni = [8, 8, 8], peso = 62.5) => ({
-  data: '2026-10-01',
+const sedutaSforzo = (rpe, ripetizioni = [8, 8, 8], peso = 62.5, data = '2026-12-02') => ({
+  data,
   serie: ripetizioni.map(repEffettive => ({ pesoEffettivo: peso, repEffettive, rpe }))
 });
 
@@ -146,6 +147,11 @@ describe('propostaCarico', () => {
     expect(proposta([sedutaSforzo(9), sedutaSforzo(8), seduta([62.5, 8], [62.5, 8], [62.5, 8])]).esito).not.toBe('scarico');
   });
 
+  it('ignores pre-cutoff RPE 7 values for effort-based deloading', () => {
+    const vecchia = rpe => sedutaSforzo(rpe, [8, 8, 8], 62.5, '2026-11-30T16:01:00.000Z');
+    expect(proposta([vecchia(9), vecchia(8), vecchia(7)]).esito).toBe('resta');
+  });
+
   it('does not deload for stable effort below the limit', () => {
     expect(proposta([sedutaSforzo(8), sedutaSforzo(8), sedutaSforzo(8)]).esito).toBe('resta');
   });
@@ -173,6 +179,19 @@ describe('propostaCarico', () => {
     expect(proposta([])).toBeNull();
     expect(proposta([seduta([0, 15], [0, 15], [0, 15])])).toBeNull();
     expect(proposta([seduta([60, 12])], { repTarget: null })).toBeNull();
+  });
+});
+
+describe('aggiornaAggiustamentiPerEsercizio', () => {
+  it('keeps a pending proposal when a superset moves to another exercise and back', () => {
+    const propostaA = { peso: 77.5, direzione: 'scendi' };
+    const iniziale = {};
+    const conA = aggiornaAggiustamentiPerEsercizio(iniziale, 0, propostaA);
+    const conB = aggiornaAggiustamentiPerEsercizio(conA, 1, null);
+    expect(iniziale).toEqual({});
+    expect(conB[0]).toBe(propostaA);
+    expect(conB[1]).toBeUndefined();
+    expect(aggiornaAggiustamentiPerEsercizio(conB, 0, null)).toEqual({});
   });
 });
 
