@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   CAMPI_BILANCIA,
   CAMPI_CIRCONFERENZE,
@@ -11,9 +11,19 @@ import {
   riepilogoCirconferenze,
   riassuntoStorico
 } from './misurazioni.js';
-import { traduci } from '../i18n/index.js';
+import { scegli, linguaCorrente, traduci } from '../i18n/index.js';
 
 describe('misurazioni helpers', () => {
+  let linguaPrecedente;
+
+  beforeEach(async () => {
+    linguaPrecedente = linguaCorrente();
+    await scegli('it');
+  });
+
+  afterEach(async () => {
+    await scegli(linguaPrecedente);
+  });
   it('defines 12 scale fields, 10 circumferences and ordered chart metrics', () => {
     expect(CAMPI_BILANCIA).toHaveLength(12);
     expect(CAMPI_CIRCONFERENZE).toHaveLength(10);
@@ -97,7 +107,7 @@ describe('misurazioni helpers', () => {
     expect(formattaValoreMisura(82, 'it-IT')).toBe('82');
   });
 
-  it('formats history summary with circumferences even when weight is absent', () => {
+  it('formats history summary with circumferences even when weight is absent', async () => {
     const soloCirconferenze = {
       peso: null,
       grassoCorporeoPct: null,
@@ -117,6 +127,10 @@ describe('misurazioni helpers', () => {
     };
     expect(riassuntoStorico(completa, { t: traduci, bmi: 24.2, locale: 'it-IT' }))
       .toBe('78,5 kg · BMI 24,2 · 16,2% grasso · 35,4kg musc. · Vita 82 cm · Polpaccio 37,5 cm');
+
+    await scegli('en');
+    expect(riassuntoStorico(soloCirconferenze, { t: traduci, locale: 'en-US' }))
+      .toBe('Waist 82 cm · Right arm 38.5 cm');
 
     expect(riassuntoStorico({ peso: null }, { t: traduci, locale: 'it-IT' })).toBe('');
   });
