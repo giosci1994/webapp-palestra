@@ -23,6 +23,7 @@ import ComposizioneCorporea from '../componenti/specifici/ComposizioneCorporea.j
 import { RiquadroGruppo, PulsanteUnisci, PulsanteSepara } from '../componenti/specifici/SupersetEditor.jsx';
 import SelettoreRiserve from '../componenti/specifici/SelettoreRiserve.jsx';
 import { eCardioEsercizio } from '../utils/riserva.js';
+import { OPZIONI_RIR, formattaRir, rirInRpe, scalaDi, valoreSelectSforzo, formattaObiettivoSforzo } from '../utils/sforzo.js';
 import {
   normalizzaGruppi, gruppiDi, blocchiDi, puoUnire, unisci, separa, impostaGiri, giriDi, ultimoDelGruppo,
   leggiSecondi, letteraGruppo, eCardioOriscaldamento
@@ -41,6 +42,8 @@ const TABS = [
 export default function DashboardPT() {
   const { t } = useLingua();
   const { utente } = useAuth();
+  const scalaSforzo = scalaDi(utente);
+  const rirAttivo = scalaSforzo === 'rir';
   const [tab, setTab] = useState('panoramica');
   const [stats, setStats] = useState(null);
   const [clienti, setClienti] = useState([]);
@@ -174,6 +177,7 @@ export default function DashboardPT() {
           serieTarget: e.serieTarget,
           repTarget: e.repTarget,
           recuperoSecondi: e.recuperoSecondi,
+          rpeTarget: eCardioOriscaldamento(e) || eCardioEsercizio(e.esercizio ?? e) ? null : (e.rpeTarget ?? null),
           gruppo: e.gruppo ?? null,
           ...(eCardioOriscaldamento(e) || eCardioEsercizio(e.esercizio ?? e)
             ? {}
@@ -198,6 +202,7 @@ export default function DashboardPT() {
         serieTarget: 3,
         repTarget: '8-12',
         recuperoSecondi: 90,
+        rpeTarget: null,
         alternative: []
       }]
     }));
@@ -225,12 +230,30 @@ export default function DashboardPT() {
         <span className="min-w-6 h-6 px-1 rounded-full bg-[var(--accent-dim)] text-[var(--accent)] text-xs font-bold flex items-center justify-center shrink-0">{posto ? posto.etichetta : idx + 1}</span>
         <span className="flex-1 min-w-0 text-sm font-medium truncate">{es.nome}</span>
         {/* On a phone the fields go on their own line, under the name */}
-        <div className="flex items-center gap-2 order-last basis-full sm:order-none sm:basis-auto">
+        <div className="flex flex-wrap items-center gap-2 order-last basis-full sm:order-none sm:basis-auto">
           <input type="number" value={es.serieTarget} onChange={e => aggiornaEsercizioPT(idx, 'serieTarget', parseInt(e.target.value) || 3)}
             className="campo-input !w-14 text-center text-xs !py-1 !px-1" title={t('dashboardPT.serie')} aria-label={t('dashboardPT.serie')} min="1" />
           <span className="text-[10px] text-[var(--testo-terziario)]">x</span>
           <input type="text" value={es.repTarget} onChange={e => aggiornaEsercizioPT(idx, 'repTarget', e.target.value)}
             maxLength={RIPETIZIONI_MASSIME} className="campo-input !w-16 text-center text-xs !py-1 !px-1" title={t('dashboardPT.ripetizioni')} aria-label={t('dashboardPT.ripetizioni')} />
+          {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
+            <label className="flex items-center gap-1" title={rirAttivo ? t('dashboardPT.obiettivoRir') : t('dashboardPT.obiettivoRpe')}>
+              <span className="text-[10px] font-semibold uppercase text-[var(--testo-terziario)]">
+                {rirAttivo ? 'RIR' : 'RPE'}
+              </span>
+              <select
+                value={valoreSelectSforzo(es.rpeTarget, scalaSforzo)}
+                onChange={e => aggiornaEsercizioPT(idx, 'rpeTarget', e.target.value === '' ? null : Number(e.target.value))}
+                aria-label={rirAttivo ? t('dashboardPT.obiettivoRir') : t('dashboardPT.obiettivoRpe')}
+                className="campo-input !w-14 text-center text-xs !py-1 !px-1"
+              >
+                <option value="">—</option>
+                {rirAttivo
+                  ? OPZIONI_RIR.map(rir => <option key={rir} value={String(rirInRpe(rir))}>{formattaRir(rir)}</option>)
+                  : Array.from({ length: 10 }, (_, n) => n + 1).map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          )}
           {!posto?.ultimo && (
             <>
               {/* 0 stays 0: no rest, or no pause before the next member */}
@@ -767,7 +790,10 @@ export default function DashboardPT() {
                       <details className="text-xs mt-2">
                         <summary className="cursor-pointer text-[var(--accent)] font-medium">{t('dashboardPT.vediEsercizi')}</summary>
                         <ol className="mt-1 pl-4 list-decimal text-[var(--testo-secondario)]">
-                          {s.esercizi?.map(e => <li key={e.id}>{nomeEsercizio(e.esercizio)} ({e.serieTarget}x{e.repTarget})</li>)}
+                          {s.esercizi?.map(e => {
+                            const ob = e.rpeTarget != null ? formattaObiettivoSforzo(e.rpeTarget, scalaSforzo) : null;
+                            return <li key={e.id}>{nomeEsercizio(e.esercizio)} ({e.serieTarget}x{e.repTarget}{ob ? ` @ ${ob}` : ''})</li>;
+                          })}
                         </ol>
                       </details>
                       {clienti.length > 0 && (

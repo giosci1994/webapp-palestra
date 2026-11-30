@@ -8,7 +8,9 @@ import {
   formattaRir,
   formattaSforzo,
   chiaveEtichettaSforzo,
-  valoreSelectSforzo
+  valoreSelectSforzo,
+  statoRispettoTarget,
+  formattaObiettivoSforzo
 } from './sforzo.js';
 
 describe('effort scale helpers (RPE / RIR)', () => {
@@ -84,5 +86,25 @@ describe('effort scale helpers (RPE / RIR)', () => {
     expect(valoreSelectSforzo('8', 'rir')).toBe('8');
     expect(valoreSelectSforzo('', 'rir')).toBe('');
     expect(valoreSelectSforzo('3', 'rpe')).toBe('3');
+  });
+
+  it('compares logged effort with target RPE', () => {
+    expect(statoRispettoTarget(8, 8)).toBe('in_linea');
+    expect(statoRispettoTarget(9, 8)).toBe('in_linea');
+    expect(statoRispettoTarget(7, 8)).toBe('in_linea');
+    expect(statoRispettoTarget(10, 8)).toBe('duro');
+    expect(statoRispettoTarget(6, 8)).toBe('leggero');
+    expect(statoRispettoTarget(null, 8)).toBeNull();
+    expect(statoRispettoTarget(8, null)).toBeNull();
+    expect(statoRispettoTarget('', 8)).toBeNull();
+  });
+
+  it('formats effort target with scale label in RPE or RIR', () => {
+    expect(formattaObiettivoSforzo(8, 'rir')).toBe('RIR 2');
+    expect(formattaObiettivoSforzo(10, 'rir')).toBe('RIR 0');
+    expect(formattaObiettivoSforzo(4, 'rir')).toBe('RIR 5+');
+    expect(formattaObiettivoSforzo(8, 'rpe')).toBe('RPE 8');
+    expect(formattaObiettivoSforzo(null, 'rir')).toBeNull();
+    expect(formattaObiettivoSforzo(undefined, 'rpe')).toBeNull();
   });
 });

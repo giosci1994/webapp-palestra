@@ -248,10 +248,10 @@ describe('eserciziDaSessione', () => {
   });
 
   it('recupero, note e riscaldamento dalla scheda seguita; per gli esercizi aggiunti il recupero standard', () => {
-    const scheda = [{ esercizioId: 1, recuperoSecondi: 150, note: 'Scapole addotte', riscaldamento: false }];
+    const scheda = [{ esercizioId: 1, recuperoSecondi: 150, rpeTarget: 8, note: 'Scapole addotte', riscaldamento: false }];
     const [panca, aggiunto] = eserciziDaSessione([serie(1, 5), serie(9, 12)], scheda);
-    assert.deepEqual([panca.recuperoSecondi, panca.note, panca.riscaldamento], [150, 'Scapole addotte', false]);
-    assert.deepEqual([aggiunto.recuperoSecondi, aggiunto.note, aggiunto.riscaldamento], [90, null, false]);
+    assert.deepEqual([panca.recuperoSecondi, panca.rpeTarget, panca.note, panca.riscaldamento], [150, 8, 'Scapole addotte', false]);
+    assert.deepEqual([aggiunto.recuperoSecondi, aggiunto.rpeTarget, aggiunto.note, aggiunto.riscaldamento], [90, null, null, false]);
   });
 
   it("senza ripetizioni (cardio) prende durata e parametri dell'ultima serie", () => {

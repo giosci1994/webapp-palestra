@@ -77,6 +77,8 @@
   "serie": "Sets",
   "ripetizioni": "Reps",
   "recuperoSecondi": "Rest (sec)",
+  "obiettivoRpe": "Target RPE",
+  "obiettivoRir": "Target RIR",
   "creazione": "Creating…",
   "creaSchedaConferma": "✅ Create plan",
   "nessunaSchedaGlobale": "No global plans on the server",

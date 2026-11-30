@@ -19,6 +19,7 @@
   "serieTargetNonValido": "Il numero di serie deve essere un numero intero da 1 a 100",
   "repTargetNonValido": "Le ripetizioni devono essere un testo, per esempio \"8-12\"",
   "recuperoNonValido": "Il recupero deve essere un numero intero di secondi da 0 a 3600",
+  "rpeTargetNonValido": "L'obiettivo di sforzo deve essere un numero intero da 1 a 10",
   "schedaIdNonValido": "Serve un ID scheda valido",
   "destinatarioIdNonValido": "L'ID del destinatario non è valido",
   "prioritaNonValida": "La priorità deve essere normale, importante o urgente",

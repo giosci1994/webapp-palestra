@@ -55,6 +55,15 @@ describe('la coda sul telefono', () => {
     expect(voci[1]).toMatchObject({ tipo: 'serie', il: '2026-10-11T08:13:00.000Z', dati: { serieNumero: 2 } });
   });
 
+  it('mantiene rpe null senza convertirlo in numero tra coda e invio', async () => {
+    const voce = serie('08:10', { rpe: null });
+    expect(leggiCoda(utente, archivio)[0].dati.rpe).toBeNull();
+    expect(sessionePassataDa([voce]).serie[0].rpe).toBeNull();
+    const { chiama, chiamate } = serverFinto();
+    await inviaCoda(utente, { chiama, archivio });
+    expect(chiamate[0].body.rpe).toBeNull();
+  });
+
   it('ogni utente ha la sua', () => {
     serie('08:10');
     expect(leggiCoda(utente + 1000, archivio)).toEqual([]);

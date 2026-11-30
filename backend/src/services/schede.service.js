@@ -107,6 +107,7 @@ export function mappaEsercizioScheda(e, ordine) {
     serieTarget: e.serieTarget != null ? e.serieTarget : 3,
     repTarget: e.repTarget !== undefined ? e.repTarget : '8-12',
     recuperoSecondi: e.recuperoSecondi != null ? e.recuperoSecondi : 90,
+    rpeTarget: e.rpeTarget != null ? e.rpeTarget : null,
     ordineEsecuzione: ordine,
     gruppo: e.gruppo ?? null,
     note: e.note?.trim() || null,

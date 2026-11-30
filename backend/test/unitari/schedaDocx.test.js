@@ -33,7 +33,7 @@ const voce = {
   esercizio: { nome: 'Bench Press', nomeIt: 'Panca piana', gruppoMuscoloPrimario: 'Petto', attrezzatura: null }
 };
 const scheda = { titolo: 'Push A', livello: 'INTERMEDIO', creatore: { nome: 'Mario' }, descrizione: '', esercizi: [voce] };
-const genera = (lingua, schede = [scheda]) => conLingua(lingua, async () => testoDelDocumento(await generaDocxSchede(schede)));
+const genera = (lingua, schede = [scheda], opzioni) => conLingua(lingua, async () => testoDelDocumento(await generaDocxSchede(schede, opzioni)));
 
 describe('Word export of a plan', () => {
   it('in Italian: headings, labels, exercise name and date', async () => {
@@ -120,5 +120,24 @@ describe('Word export of a plan', () => {
     assert.ok(it.includes('Riserva: Chest Press, Panca Manubri'), it);
     const en = await genera('en', [conRiserva]);
     assert.ok(en.includes('Backup: Chest Press Machine, Dumbbell Bench Press'), en);
+  });
+
+  it('prints optional effort target in RPE or RIR scale and skips it on cardio entries', async () => {
+    const conObiettivo = {
+      ...scheda,
+      esercizi: [
+        { ...voce, rpeTarget: 8 },
+        { ...voce, rpeTarget: 4 },
+        { serieTarget: 1, repTarget: null, durataMinuti: 15, rpeTarget: 8, esercizio: { nome: 'Treadmill', nomeIt: 'Tapis Roulant', gruppoMuscoloPrimario: 'Cardio', attrezzatura: null } }
+      ]
+    };
+    const rpeIt = await genera('it', [conObiettivo]);
+    assert.ok(rpeIt.includes('3 x 8-12 @ RPE 8'), rpeIt);
+    assert.ok(rpeIt.includes('3 x 8-12 @ RPE 4'), rpeIt);
+    assert.ok(!rpeIt.includes('15 min @'), rpeIt);
+
+    const rirEn = await genera('en', [conObiettivo], { scalaSforzo: 'rir' });
+    assert.ok(rirEn.includes('3 x 8-12 @ RIR 2'), rirEn);
+    assert.ok(rirEn.includes('3 x 8-12 @ RIR 5+'), rirEn);
   });
 });

@@ -206,5 +206,19 @@
     "torna": "Back to {nome}",
     "sullOriginale": "On original: {peso} kg",
     "sullOriginaleCarico": "On original: {carico}"
+  },
+  "sforzo": {
+    "nonSegnato": "Not logged",
+    "segna": "Log",
+    "azzeraAria": "Clear effort to not logged",
+    "obiettivo": "Target: {valore}",
+    "statoInLinea": "on target",
+    "statoDuro": "too hard",
+    "statoLeggero": "too light"
+  },
+  "aggiustamento": {
+    "prova": "Try {carico}",
+    "applica": "Apply",
+    "ignoraAria": "Dismiss load adjustment"
   }
 }

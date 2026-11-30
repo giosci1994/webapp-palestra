@@ -11,6 +11,7 @@
   "serieTargetNonValido": "The number of sets is not valid",
   "repTargetNonValido": "The reps must be text (for example 8-12)",
   "recuperoSecondiNonValido": "The rest time is not valid",
+  "rpeTargetNonValido": "The effort target must be a whole number from 1 to 10",
   "ordineEsecuzioneNonValido": "The exercise order is not valid",
   "noteNonValide": "The notes must be text",
   "durataMinutiNonValida": "The duration is not valid",

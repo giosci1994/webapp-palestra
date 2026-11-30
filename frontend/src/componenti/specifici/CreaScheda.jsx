@@ -11,6 +11,7 @@ import { nomeEsercizio, nomeGruppo, nomeAttrezzatura, formattaNumero } from '../
 import { useLingua } from '../../hooks/useLingua.js';
 import Testo from '../../i18n/Testo.jsx';
 import { api } from '../../config/api.js';
+import { useAuth } from '../../contesti/AuthContesto.jsx';
 import { GRUPPI_MUSCOLARI, LIVELLI, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, NOTE_MASSIME, TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -20,9 +21,13 @@ import {
 import { RiquadroGruppo, PulsanteUnisci, PulsanteSepara } from './SupersetEditor.jsx';
 import SelettoreRiserve from './SelettoreRiserve.jsx';
 import { eCardioEsercizio } from '../../utils/riserva.js';
+import { OPZIONI_RIR, formattaRir, rirInRpe, scalaDi, valoreSelectSforzo } from '../../utils/sforzo.js';
 
 export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null }) {
   const { t } = useLingua();
+  const { utente } = useAuth();
+  const scalaSforzo = scalaDi(utente);
+  const rirAttivo = scalaSforzo === 'rir';
   const [step, setStep] = useState(1); // 1: basic info, 2: add exercises
   const [form, setForm] = useState(
     schedaEsistente 
@@ -40,6 +45,7 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
           serieTarget: es.serieTarget,
           repTarget: es.repTarget,
           recuperoSecondi: es.recuperoSecondi,
+          rpeTarget: es.rpeTarget ?? null,
           note: es.note || '',
           alternative: (es.alternative || [])
             .slice()
@@ -90,6 +96,7 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
         serieTarget: 3,
         repTarget: '8-12',
         recuperoSecondi: 90,
+        rpeTarget: null,
         note: '',
         alternative: []
       }];
@@ -158,6 +165,25 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
             <input type="text" value={es.repTarget ?? ''} onChange={e => aggiornaPianoEsercizio(idx, 'repTarget', e.target.value)}
                    maxLength={RIPETIZIONI_MASSIME} className="esercizio-param-input" style={{ width: '64px' }} />
           </div>
+          {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
+            <div className="esercizio-param-gruppo">
+              <label className="esercizio-param-label" htmlFor={`crea-scheda-sforzo-${idx}`}>
+                {rirAttivo ? t('creaScheda.obiettivoRir') : t('creaScheda.obiettivoRpe')}
+              </label>
+              <select
+                id={`crea-scheda-sforzo-${idx}`}
+                value={valoreSelectSforzo(es.rpeTarget, scalaSforzo)}
+                onChange={e => aggiornaPianoEsercizio(idx, 'rpeTarget', e.target.value === '' ? null : Number(e.target.value))}
+                className="esercizio-param-input"
+                style={{ width: '68px' }}
+              >
+                <option value="">—</option>
+                {rirAttivo
+                  ? OPZIONI_RIR.map(rir => <option key={rir} value={String(rirInRpe(rir))}>{formattaRir(rir)}</option>)
+                  : Array.from({ length: 10 }, (_, n) => n + 1).map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </div>
+          )}
           {/* The last member's rest is the rest after the round, on the group's box */}
           {!posto?.ultimo && (
             <div className="esercizio-param-gruppo ml-auto">
@@ -222,6 +248,7 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
             repTarget: e.repTarget,
             // 0 is a valid rest (no pause before the next member)
             recuperoSecondi: leggiSecondi(e.recuperoSecondi),
+            rpeTarget: eCardioEsercizio(e.esercizio ?? e) ? null : (e.rpeTarget ?? null),
             gruppo: e.gruppo ?? null,
             note: e.note?.trim() || null,
             ...(eCardioEsercizio(e.esercizio ?? e)

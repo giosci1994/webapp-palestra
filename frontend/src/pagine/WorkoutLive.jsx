@@ -17,7 +17,7 @@ import { indicizzaEsercizi, cerca, preferitiPrima } from '../utils/ricerca.js';
 import { usePreferiti } from '../hooks/usePreferiti.js';
 import { useAPezzi } from '../hooks/useAPezzi.js';
 import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA } from '../utils/ripresa.js';
-import { propostaCarico, incrementoPer } from '../utils/progressione.js';
+import { propostaCarico, propostaAggiustamentoSessione, incrementoPer } from '../utils/progressione.js';
 import { diLavoro, contaDiLavoro, volumeDi, ordinaSerie, rampaRiscaldamento, pesoDrop } from '../utils/tipiSerie.js';
 import { usePushNotifiche } from '../hooks/usePushNotifiche.js';
 import { bilanciereDi, dischiPerLato, descriviDischi } from '../utils/dischi.js';
@@ -28,7 +28,7 @@ import { mostraNotificaFine, avvisoPerRecupero } from '../utils/segnaleFine.js';
 import { passoDopoSerie, giroDi, gruppiDi, eCardioOriscaldamento } from '../utils/superset.js';
 import { ATTESA_ANNULLA_MS, rinumera, copiaDi, serieOggiDopoCopia, suggerimentoDaMostrare, segnaSuggerimentoVisto } from '../utils/scorriSerie.js';
 import { RIAPERTURA_MAX_MINUTI } from '../utils/costanti.js';
-import { usaRir, scalaDi, formattaSforzo, chiaveEtichettaSforzo } from '../utils/sforzo.js';
+import { usaRir, scalaDi, formattaSforzo, chiaveEtichettaSforzo, statoRispettoTarget, formattaObiettivoSforzo } from '../utils/sforzo.js';
 import { supportaCaricoConSegno, modalitaDaPeso, pesoDaModalita, formattaCarico } from '../utils/carico.js';
 import { formattaPeso, formattaNumero, formattaData, formattaDurata, nomeEsercizio, nomeGruppo, nomeAttrezzatura } from '../utils/formattatori.js';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -143,8 +143,9 @@ export default function WorkoutLive() {
   const [esercizioIdx, setEsercizioIdx] = useState(ss ? ss.esercizioIdx : 0);
   const [serieCorrente, setSerieCorrente] = useState(ss ? ss.serieCorrente : 1);
   const [form, setForm] = useState(ss
-    ? { modalitaCarico: null, alCedimento: false, ...ss.form }
-    : { peso: '', rep: '', rpe: 7, minuti: '', resistenza: '', drop: [], alCedimento: false, modalitaCarico: null });
+    ? { modalitaCarico: null, alCedimento: false, rpe: null, ...ss.form }
+    : { peso: '', rep: '', rpe: null, minuti: '', resistenza: '', drop: [], alCedimento: false, modalitaCarico: null });
+  const [aggiustamentoSessione, setAggiustamentoSessione] = useState(null);
   const [serieCompletate, setSerieCompletate] = useState(ss ? ss.serieCompletate : []);
   const [mostraRiepilogo, setMostraRiepilogo] = useState(false);
   const [riprendendo, setRiprendendo] = useState(false);
@@ -606,6 +607,16 @@ export default function WorkoutLive() {
     modalitaCarico: conSegno ? modalitaDaPeso(proposta.peso, tipoCaricoCorrente) : p.modalitaCarico,
     peso: String(conSegno ? Math.abs(proposta.peso) : proposta.peso)
   }));
+  const applicaAggiustamento = () => {
+    if (!aggiustamentoSessione) return;
+    const nuovoPeso = aggiustamentoSessione.peso;
+    setForm(p => ({
+      ...p,
+      ...(conSegno && { modalitaCarico: modalitaDaPeso(nuovoPeso, tipoCaricoCorrente) }),
+      peso: conSegno ? (nuovoPeso === 0 ? '' : String(Math.abs(nuovoPeso))) : String(nuovoPeso)
+    }));
+    setAggiustamentoSessione(null);
+  };
 
   const riferimentoCompatibile = riferimento && !riferimentoCardio
     && (!conSegno || (riferimento.pesoEffettivo !== 0 && modalitaDaPeso(riferimento.pesoEffettivo, tipoCaricoCorrente) === modalitaCarico));
@@ -726,15 +737,27 @@ export default function WorkoutLive() {
       const stato = statoEsercizio(verso, form);
       salvaProgressi({ ...statoAttuale(), serieCompletate: nuoveCompletate, esercizioIdx: verso, ...stato });
       setSerieCompletate(nuoveCompletate);
+      setAggiustamentoSessione(null);
       apriEsercizio(verso);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      // Weight and reps stay for the next set, the drop sets and failure flag do not
-      const formDopo = { ...form, ...(conSegno && { modalitaCarico }), drop: [], alCedimento: false };
+      // Weight, reps and load mode stay for the next set; effort, drop sets and failure flag reset
+      const formDopo = { ...form, ...(conSegno && { modalitaCarico }), rpe: null, drop: [], alCedimento: false };
+      const propostaAgg = !isCardio && (serieCorrente + 1) <= serieDiOggi(esercizioAttuale)
+        ? propostaAggiustamentoSessione({
+            peso: datiSerie.pesoEffettivo,
+            rpeFatto: datiSerie.rpe,
+            rpeTarget: esercizioAttuale?.rpeTarget,
+            incremento,
+            tipoCarico: tipoCaricoCorrente,
+            scalaSforzo
+          })
+        : null;
       salvaProgressi({ ...statoAttuale(), serieCompletate: nuoveCompletate, serieCorrente: serieCorrente + 1, form: formDopo });
       setSerieCompletate(nuoveCompletate);
       setSerieCorrente(serieCorrente + 1);
       setForm(formDopo);
+      setAggiustamentoSessione(propostaAgg);
     }
 
     avviaRecuperoDopo(passo, nuoveCompletate);
@@ -795,11 +818,15 @@ export default function WorkoutLive() {
     const verso = passo.prossimoIdx;
     if (verso !== -1 && verso !== esercizioIdx) {
       salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, esercizioIdx: verso, ...statoEsercizio(verso, form) });
+      setAggiustamentoSessione(null);
       cambiaEsercizio(verso);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, serieCorrente: serieCorrente + 1 });
+      const formDopo = { ...form, rpe: null, alCedimento: false };
+      salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, serieCorrente: serieCorrente + 1, form: formDopo });
       setSerieCorrente(serieCorrente + 1);
+      setForm(formDopo);
+      setAggiustamentoSessione(null);
     }
     if (inGruppo && passo.fineGiro) {
       const letteraGruppo = gruppi[esercizioIdx].lettera;
@@ -821,12 +848,13 @@ export default function WorkoutLive() {
   };
 
   /**
-   * Fields for a new exercise: weight, reps, minutes, drop sets and failure
-   * flag are cleared (the previous one's weight, with its plates, would only
-   * be misleading: the placeholder shows the proposal or last time's).
-   * RPE and resistance stay.
+   * Fields for a new exercise: weight, reps, effort, minutes, drop sets and
+   * failure flag are cleared (the previous one's weight, with its plates,
+   * would only be misleading: the placeholder shows the proposal or last
+   * time's; effort always starts unmarked so untouched sets stay null).
+   * Resistance stays.
    */
-  const formPerNuovoEsercizio = (f) => ({ ...f, peso: '', rep: '', minuti: '', drop: [], alCedimento: false, modalitaCarico: null });
+  const formPerNuovoEsercizio = (f) => ({ ...f, peso: '', rep: '', rpe: null, minuti: '', drop: [], alCedimento: false, modalitaCarico: null });
 
   const formDaUltimaSerie = (f, es, ultima) => {
     const nuovo = formPerNuovoEsercizio(f);
@@ -867,6 +895,7 @@ export default function WorkoutLive() {
     setEsercizioIdx(nuovoIndice);
     setSerieCorrente(stato.serieCorrente);
     setForm(stato.form);
+    setAggiustamentoSessione(null);
     setMostraSelettoreEsercizi(false);
     setMostraFoglioRiserva(false);
     setMostraVideo(false);
@@ -882,6 +911,7 @@ export default function WorkoutLive() {
     const nuovoForm = formDaUltimaSerie(form, nuovaVoce, ultima);
     setEserciziLive(eserciziDopo);
     setForm(nuovoForm);
+    setAggiustamentoSessione(null);
     setMostraFoglioRiserva(false);
     setMostraVideo(false);
     salvaProgressi({ ...statoAttuale(), eserciziLive: eserciziDopo, form: nuovoForm });
@@ -944,6 +974,7 @@ export default function WorkoutLive() {
     salvaProgressi({ ...statoAttuale(), serieCompletate: dopo, serieCorrente: serieDopo });
     setSerieCompletate(dopo);
     setSerieCorrente(serieDopo);
+    setAggiustamentoSessione(null);
     const messaggio = tipoDi(serie) === 'RISCALDAMENTO' ? t('workoutLive.scorri.eliminatoRiscaldamento')
       : tipoDi(serie) === 'DROP' ? t('workoutLive.scorri.eliminatoDrop')
         : tipoDi(serie) === 'CEDIMENTO' ? t('workoutLive.scorri.eliminatoCedimento', { numero: serie.serieNumero })
@@ -1519,6 +1550,16 @@ export default function WorkoutLive() {
                 ? ` · ${t('workoutLive.esercizio.riepilogoSerieGruppo', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget })}`
                 : ` · ${t('workoutLive.esercizio.riepilogoSerie', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget, secondi: esercizioAttuale.recuperoSecondi })}`}
           </p>
+          {!isCardio && esercizioAttuale.rpeTarget != null && (() => {
+            const obiettivo = formattaObiettivoSforzo(esercizioAttuale.rpeTarget, scalaSforzo);
+            return obiettivo && (
+              <p className="mt-1.5">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--accent-dim)] text-[var(--accent)]">
+                  {t('workoutLive.sforzo.obiettivo', { valore: obiettivo })}
+                </span>
+              </p>
+            );
+          })()}
           {!giaConclusa && !isCardio && !esercizioAttuale.riscaldamento && (
             <div className="flex flex-wrap items-center justify-center gap-2 mt-2.5">
               {esercizioAttuale.esercizioOriginale && (
@@ -1668,9 +1709,48 @@ export default function WorkoutLive() {
                               {nomeAltro && <span className="text-[11px] font-normal text-[var(--testo-terziario)]"> · {nomeAltro}</span>}
                             </span>
                           }
-                          valore={s.durataMinuti
-                            ? `${s.durataMinuti} min ${s.livelloResistenza ? t('workoutLive.serieFatte.livello', { livello: s.livelloResistenza }) : ''}`
-                            : `${formattaCarico(s.pesoEffettivo, esercizioSerie?.tipoCarico, t)} × ${s.repEffettive}`}
+                          valore={(() => {
+                            const base = s.durataMinuti
+                              ? `${s.durataMinuti} min ${s.livelloResistenza ? t('workoutLive.serieFatte.livello', { livello: s.livelloResistenza }) : ''}`
+                              : `${formattaCarico(s.pesoEffettivo, esercizioSerie?.tipoCarico, t)} × ${s.repEffettive}`;
+                            const sforzoSerie = !s.durataMinuti && s.rpe != null
+                              ? formattaObiettivoSforzo(s.rpe, scalaSforzo)
+                              : null;
+                            if (!sforzoSerie) return base;
+                            const stato = s.tipo !== 'RISCALDAMENTO'
+                              ? statoRispettoTarget(s.rpe, esercizioAttuale.rpeTarget)
+                              : null;
+                            const stile = stato === 'in_linea'
+                              ? 'bg-[var(--successo-dim)] text-[var(--successo)] border-[var(--successo)]/40'
+                              : stato === 'duro' || stato === 'leggero'
+                                ? 'bg-[var(--avviso-dim)] text-[var(--avviso)] border-[var(--avviso)]/40'
+                                : 'bg-[var(--bg-primario)] text-[var(--testo-secondario)] border-[var(--bordo-light)]';
+                            const statoTesto = stato === 'in_linea'
+                              ? t('workoutLive.sforzo.statoInLinea')
+                              : stato === 'duro'
+                                ? t('workoutLive.sforzo.statoDuro')
+                                : stato === 'leggero'
+                                  ? t('workoutLive.sforzo.statoLeggero')
+                                  : null;
+                            const simbolo = stato === 'in_linea' ? '✓' : stato === 'duro' ? '▲' : stato === 'leggero' ? '▼' : null;
+                            return (
+                              <span className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                                <span className="tabular-nums">{base}</span>
+                                <span
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[11px] font-semibold tabular-nums leading-none ${stile}`}
+                                  title={statoTesto ? `${sforzoSerie} · ${statoTesto}` : sforzoSerie}
+                                  aria-label={statoTesto ? `${sforzoSerie}, ${statoTesto}` : sforzoSerie}
+                                >
+                                  <span>{sforzoSerie}</span>
+                                  {statoTesto && (
+                                    <span className="text-[10px] font-medium">
+                                      {simbolo} {statoTesto}
+                                    </span>
+                                  )}
+                                </span>
+                              </span>
+                            );
+                          })()}
                         />
                       );
                     })}
@@ -1869,6 +1949,49 @@ export default function WorkoutLive() {
               </div>
             )}
 
+            {!isCardio && aggiustamentoSessione && (
+              <div
+                role="status"
+                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-[var(--raggio-md)] border ${
+                  aggiustamentoSessione.direzione === 'scendi'
+                    ? 'border-[var(--avviso)]/50 bg-[var(--avviso-dim)]'
+                    : 'border-[var(--accent)]/50 bg-[var(--accent-dim)]'
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <p className={`text-[11px] font-semibold leading-snug ${
+                    aggiustamentoSessione.direzione === 'scendi' ? 'text-[var(--avviso)]' : 'text-[var(--accent)]'
+                  }`}>
+                    {aggiustamentoSessione.motivo}
+                  </p>
+                  <p className="text-xs font-bold text-[var(--testo-primario)] tabular-nums mt-0.5">
+                    {t('workoutLive.aggiustamento.prova', {
+                      carico: conSegno
+                        ? formattaCarico(aggiustamentoSessione.peso, tipoCaricoCorrente, t)
+                        : `${kg(aggiustamentoSessione.peso)} kg`
+                    })}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={applicaAggiustamento}
+                    className="px-2.5 py-1.5 rounded-[var(--raggio-sm)] bg-[var(--accent-pieno)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold transition-colors"
+                  >
+                    {t('workoutLive.aggiustamento.applica')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAggiustamentoSessione(null)}
+                    aria-label={t('workoutLive.aggiustamento.ignoraAria')}
+                    className="w-7 h-7 flex items-center justify-center rounded-[var(--raggio-sm)] text-[var(--testo-terziario)] hover:text-[var(--testo-primario)]"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               {isCardio ? (
                 <>
@@ -2006,26 +2129,73 @@ export default function WorkoutLive() {
               </button>
             )}
 
-            {/* Effort slider (RPE 1-10 or RIR 5+..0) */}
+            {/* Effort slider (RPE 1-10 or RIR 5+..0) — starts empty ("Not logged") until touched */}
             {(() => {
-              const valoreSforzo = form.rpe ?? 7;
-              const etichettaSforzo = `${formattaSforzo(valoreSforzo, scalaSforzo)} — ${t(chiaveEtichettaSforzo(valoreSforzo, scalaSforzo))}`;
+              const segnato = form.rpe != null;
+              const targetValido = !isCardio && esercizioAttuale.rpeTarget != null;
+              const obiettivoFormattato = targetValido ? formattaObiettivoSforzo(esercizioAttuale.rpeTarget, scalaSforzo) : null;
+              const valorePredefinitoCursore = targetValido ? esercizioAttuale.rpeTarget : 7;
+              const valoreCursore = segnato ? form.rpe : valorePredefinitoCursore;
+              const valoreSlider = rirAttivo ? Math.max(5, Math.min(10, valoreCursore)) : Math.max(1, Math.min(10, valoreCursore));
+              const etichettaSforzo = segnato
+                ? `${formattaSforzo(form.rpe, scalaSforzo)} — ${t(chiaveEtichettaSforzo(form.rpe, scalaSforzo))}`
+                : t('workoutLive.sforzo.nonSegnato');
               const titoloSforzo = rirAttivo ? t('workoutLive.campi.rir') : t('workoutLive.campi.rpe');
+              const attivaSforzoPredefinito = () => setForm(p => ({ ...p, rpe: valoreSlider }));
+              const azzeraSforzo = () => setForm(p => ({ ...p, rpe: null, alCedimento: false }));
+
               return (
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs text-[var(--testo-terziario)]">{titoloSforzo}</label>
-                    <span className="text-xs font-medium text-[var(--accent)]">{etichettaSforzo}</span>
+                <div className="rounded-[var(--raggio-md)] border border-[var(--bordo)] bg-[var(--bg-terziario)] p-3">
+                  <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <label htmlFor="workout-slider-sforzo" className="text-xs font-medium text-[var(--testo-secondario)]">
+                        {titoloSforzo}
+                      </label>
+                      {obiettivoFormattato && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[var(--accent-dim)] text-[var(--accent)] text-[10px] font-semibold leading-none">
+                          {t('workoutLive.sforzo.obiettivo', { valore: obiettivoFormattato })}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {segnato ? (
+                        <>
+                          <span className="text-xs font-semibold text-[var(--accent)]">{etichettaSforzo}</span>
+                          <button
+                            type="button"
+                            onClick={azzeraSforzo}
+                            aria-label={t('workoutLive.sforzo.azzeraAria')}
+                            title={t('workoutLive.sforzo.azzeraAria')}
+                            className="w-5 h-5 inline-flex items-center justify-center rounded-full bg-[var(--bg-primario)] border border-[var(--bordo-light)] text-[10px] text-[var(--testo-terziario)] hover:text-[var(--pericolo)] hover:border-[var(--pericolo)] transition-colors"
+                          >
+                            ✕
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={attivaSforzoPredefinito}
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-[var(--bordo-light)] bg-[var(--bg-primario)] text-xs text-[var(--testo-terziario)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+                        >
+                          <span>{t('workoutLive.sforzo.nonSegnato')}</span>
+                          <span className="font-semibold text-[var(--accent)]">{t('workoutLive.sforzo.segna')}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <input
+                    id="workout-slider-sforzo"
                     type="range"
                     min={rirAttivo ? 5 : 1}
                     max="10"
-                    value={rirAttivo ? Math.max(5, Math.min(10, valoreSforzo)) : valoreSforzo}
+                    value={valoreSlider}
                     aria-label={titoloSforzo}
                     aria-valuetext={etichettaSforzo}
-                    onChange={e => setForm(p => ({ ...p, rpe: parseInt(e.target.value) }))}
-                    className="w-full accent-[var(--accent)]"
+                    onPointerDown={() => {
+                      if (!segnato) attivaSforzoPredefinito();
+                    }}
+                    onChange={e => setForm(p => ({ ...p, rpe: parseInt(e.target.value, 10) }))}
+                    className={`w-full accent-[var(--accent)] transition-opacity ${segnato ? 'opacity-100' : 'opacity-45'}`}
                   />
                 </div>
               );

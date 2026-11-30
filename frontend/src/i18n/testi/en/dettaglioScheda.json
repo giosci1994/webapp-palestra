@@ -26,5 +26,6 @@
   "recuperoDopoGiro": "{secondi}s rest after round",
   "pausa": "{secondi}s pause",
   "subitoIlProssimo": "then straight to the next",
-  "riserva": "Backup: {nomi}"
+  "riserva": "Backup: {nomi}",
+  "obiettivoSforzo": "Target: {valore}"
 }

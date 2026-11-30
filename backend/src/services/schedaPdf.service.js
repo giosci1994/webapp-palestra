@@ -253,7 +253,7 @@ function disegna(doc, documento) {
  * Word document (`preparaDocumento`), on A4 pages.
  *
  * @param {object[]} schede - Plans with `esercizi[].esercizio` included
- * @param {{titolo?: string, sottotitolo?: string}} [opzioni]
+ * @param {{titolo?: string, sottotitolo?: string, scalaSforzo?: string | null}} [opzioni]
  * @returns {Promise<Buffer>}
  */
 export function generaPdfSchede(schede, opzioni = {}) {

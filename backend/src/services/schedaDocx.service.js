@@ -146,7 +146,7 @@ function spazioNote(titolo) {
  * comes from `preparaDocumento` (schedaDocumento.js), shared with the PDF.
  *
  * @param {object[]} schede - Plans with `esercizi[].esercizio` included
- * @param {{titolo?: string, sottotitolo?: string}} [opzioni]
+ * @param {{titolo?: string, sottotitolo?: string, scalaSforzo?: string | null}} [opzioni]
  * @returns {Promise<Buffer>}
  */
 export async function generaDocxSchede(schede, opzioni = {}) {

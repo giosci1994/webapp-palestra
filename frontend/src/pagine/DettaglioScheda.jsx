@@ -18,6 +18,7 @@ import StellaPreferita from '../componenti/comuni/StellaPreferita.jsx';
 import MenuScarica from '../componenti/specifici/MenuScarica.jsx';
 import { usePreferiti } from '../hooks/usePreferiti.js';
 import { gruppiDi, eCardioOriscaldamento } from '../utils/superset.js';
+import { scalaDi, formattaObiettivoSforzo } from '../utils/sforzo.js';
 
 export default function DettaglioScheda() {
   const { t } = useLingua();
@@ -25,6 +26,7 @@ export default function DettaglioScheda() {
   const naviga = useNavigate();
   const { avvia } = useAllenamentoInCorso();
   const { utente } = useAuth();
+  const scalaSforzo = scalaDi(utente);
   const [scheda, setScheda] = useState(null);
   const [caricamento, setCaricamento] = useState(true);
   const [mostraModifica, setMostraModifica] = useState(false);
@@ -219,7 +221,21 @@ export default function DettaglioScheda() {
                   <p className="text-sm font-semibold">{partiCardio.join(' · ') || t('dettaglioScheda.cardio')}</p>
                 ) : (
                   <>
-                    <p className="text-sm font-semibold">{es.serieTarget} × {es.repTarget}</p>
+                    <div className="text-sm font-semibold flex flex-wrap items-center justify-end gap-1.5">
+                      <span>{es.serieTarget} × {es.repTarget}</span>
+                      {es.rpeTarget != null && (() => {
+                        const etichetta = formattaObiettivoSforzo(es.rpeTarget, scalaSforzo);
+                        return etichetta && (
+                          <span
+                            className="inline-flex items-center px-1.5 py-0.5 rounded bg-[var(--accent-dim)] text-[var(--accent)] text-[11px] font-semibold leading-none"
+                            title={t('dettaglioScheda.obiettivoSforzo', { valore: etichetta })}
+                            aria-label={t('dettaglioScheda.obiettivoSforzo', { valore: etichetta })}
+                          >
+                            @ {etichetta}
+                          </span>
+                        );
+                      })()}
+                    </div>
                     <p className="text-xs text-[var(--testo-terziario)]">{testoRecupero}</p>
                   </>
                 )}

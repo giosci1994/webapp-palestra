@@ -36,5 +36,7 @@
   "giri_one": "{count} giro",
   "giri_other": "{count} giri",
   "riserva": "Riserva: {nomi}",
-  "pagina": "Pagina {numero} di {totale}"
+  "pagina": "Pagina {numero} di {totale}",
+  "obiettivoRpe": "RPE {valore}",
+  "obiettivoRir": "RIR {valore}"
 }
