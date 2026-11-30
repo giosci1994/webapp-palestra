@@ -139,7 +139,7 @@ export default function NovitaStorie({ onOccupato }) {
                 key={storia.id}
                 initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
                 className="rounded-[20px] overflow-hidden relative"
-                style={{ background: '#0c0c14', border: '1px solid rgba(255,255,255,0.08)' }}
+                style={{ background: 'var(--storia)', border: '1px solid var(--storia-bordo)' }}
               >
                 <div className="px-5 pt-6 pb-5 text-center relative" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}>
                   <span className="absolute top-3 right-3 text-[11px] font-semibold text-white px-2.5 py-0.5 rounded-full" style={{ background: 'rgba(255,255,255,0.22)' }}>{t('novitaStorie.badge')}</span>
