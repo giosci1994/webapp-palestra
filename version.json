@@ -1,7 +1,31 @@
 {
-  "versione": "1.7.3",
+  "versione": "1.7.4",
   "build": "2026-11-30",
   "changelog": [
+    {
+      "versione": "1.7.4",
+      "data": "2026-11-30",
+      "modifiche": [
+        "Serie a cedimento: un nuovo tipo di serie, con il suo segno nello storico",
+        "RIR o RPE: nel profilo scegli come segnare lo sforzo; tutta l'app lo mostra nella tua scala",
+        "Corpo libero, cintura ed esercizi assistiti: il carico aggiunto o tolto entra nei record, nei grafici e nel volume",
+        "Misure del corpo: 10 circonferenze in cm, con grafico e storico",
+        "Peso corporeo sul grafico di un esercizio, per vedere la forza rispetto al peso",
+        "Scheda in PDF, oltre che in Word",
+        "Sforzo usato davvero: lo sforzo parte da «non segnato», obiettivo RPE/RIR nella scheda, proposta di aggiustare il carico durante l'allenamento, massimale stimato con lo sforzo, serie dure a settimana per muscolo, avviso di scarico, grafico dello sforzo nel tempo",
+        "PT: vede lo sforzo dei clienti e se la scheda è troppo leggera o troppo dura"
+      ],
+      "modificheEn": [
+        "Failure sets: a new set type, marked in the history",
+        "RIR or RPE: choose how to log effort in your profile; the whole app shows it in your scale",
+        "Bodyweight, belt and assisted exercises: added or removed load counts in records, charts and volume",
+        "Body measurements: 10 circumferences in cm, with chart and history",
+        "Body weight on an exercise chart, to compare strength with weight",
+        "Workout plans as PDF, alongside Word",
+        "Effort that matters: effort starts as \"not logged\", RPE/RIR targets in plans, in-session load suggestions, effort-based 1RM estimate, weekly hard sets per muscle, deload warning, effort chart over time",
+        "PT: see clients' effort and whether a plan is too light or too hard"
+      ]
+    },
     {
       "versione": "1.7.3",
       "data": "2026-11-30",
