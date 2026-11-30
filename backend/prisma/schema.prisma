@@ -469,6 +469,7 @@ model EsercizioScheda {
   serieTarget      Int?    @map("serie_target")
   repTarget        String? @map("rep_target") // Range format: "8-12" (null for cardio)
   recuperoSecondi  Int?    @map("recupero_secondi")
+  rpeTarget        Int?    @map("rpe_target") // Optional effort target 1-10 (canonical RPE, displayed as RPE or RIR per user)
   ordineEsecuzione Int     @map("ordine_esecuzione")
 
   // Exercises next to each other with the same number are done in turn

@@ -32,6 +32,7 @@ export async function controllaSessione(payload, lingua = linguaCorrente()) {
       lingua: true,
       linguaApp: true,
       fusoOrario: true,
+      scalaSforzo: true,
       ...(payload.famiglia && {
         refreshTokens: { where: { famiglia: payload.famiglia, revocato: false }, select: { id: true }, take: 1 }
       })

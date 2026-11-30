@@ -546,6 +546,7 @@ router.post('/schede', valida({ body: schemaNuovaScheda }), async (req, res, nex
               repTarget: e.repTarget || '8-12',
               // 0 is a valid pause between the members of a superset
               recuperoSecondi: e.recuperoSecondi != null ? parseInt(e.recuperoSecondi) : 90,
+              rpeTarget: e.rpeTarget != null && e.rpeTarget !== '' ? parseInt(e.rpeTarget, 10) : null,
               ordineEsecuzione: i + 1,
               gruppo: e.gruppo,
               ...(alternative ? { alternative } : {})

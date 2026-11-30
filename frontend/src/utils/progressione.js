@@ -14,6 +14,7 @@
 
 import { bilanciereDi } from './dischi.js';
 import { localeCorrente, traduci } from '../i18n/index.js';
+import { formattaObiettivoSforzo, statoRispettoTarget } from './sforzo.js';
 
 /** How many times in a row below the range, at the same weight, before deloading */
 export const FALLIMENTI_PRIMA_DELLO_SCARICO = 3;
@@ -113,4 +114,51 @@ export function propostaCarico({ storico = [], serieTarget = 3, repTarget, incre
     esito: 'resta',
     motivo: traduci('progressione.motivo.restaUnaInPiu', { ...ultimaVolta, max: forbice.max })
   };
+}
+
+/**
+ * In-session weight adjustment for the next set of an exercise with an effort
+ * target: suggests ±1 equipment step when logged effort differs from the target
+ * by at least 2 RPE/RIR points. Never returns a proposal when either effort is
+ * missing, weight is not finite, or a normal exercise is already at 0 kg and
+ * needs to go down.
+ *
+ * @param {object} p
+ * @param {number} p.peso - logged weight of the set just completed
+ * @param {number|null|undefined} p.rpeFatto - canonical RPE (1..10) logged
+ * @param {number|null|undefined} p.rpeTarget - canonical RPE target (1..10)
+ * @param {number} [p.incremento=2.5] - equipment weight step (incrementoPer)
+ * @param {'NORMALE'|'CORPO_LIBERO'|'ASSISTITO'} [p.tipoCarico='NORMALE']
+ * @param {'rpe'|'rir'} [p.scalaSforzo='rpe']
+ * @returns {{ peso: number, delta: number, direzione: 'scendi'|'sali', motivo: string } | null}
+ */
+export function propostaAggiustamentoSessione({
+  peso,
+  rpeFatto,
+  rpeTarget,
+  incremento = 2.5,
+  tipoCarico = 'NORMALE',
+  scalaSforzo = 'rpe'
+}) {
+  if (!Number.isFinite(peso) || !Number.isFinite(incremento) || incremento <= 0) return null;
+  const stato = statoRispettoTarget(rpeFatto, rpeTarget);
+  if (stato !== 'duro' && stato !== 'leggero') return null;
+  if (stato === 'duro' && tipoCarico === 'NORMALE' && peso <= 0) return null;
+
+  const grezzo = stato === 'duro'
+    ? (tipoCarico === 'NORMALE' ? Math.max(0, peso - incremento) : peso - incremento)
+    : peso + incremento;
+  const nuovoPeso = Math.round(grezzo * 100) / 100;
+  if (nuovoPeso === peso) return null;
+
+  const delta = Math.round((nuovoPeso - peso) * 100) / 100;
+  const direzione = stato === 'duro' ? 'scendi' : 'sali';
+  const fatto = formattaObiettivoSforzo(rpeFatto, scalaSforzo);
+  const obiettivo = formattaObiettivoSforzo(rpeTarget, scalaSforzo);
+  const motivo = traduci(
+    stato === 'duro' ? 'progressione.motivo.aggiustamentoDuro' : 'progressione.motivo.aggiustamentoLeggero',
+    { fatto, obiettivo }
+  );
+
+  return { peso: nuovoPeso, delta, direzione, motivo };
 }

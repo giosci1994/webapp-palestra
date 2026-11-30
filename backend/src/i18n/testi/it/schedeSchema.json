@@ -11,6 +11,7 @@
   "serieTargetNonValido": "Il numero di serie non è valido",
   "repTargetNonValido": "Le ripetizioni devono essere un testo (ad esempio 8-12)",
   "recuperoSecondiNonValido": "Il tempo di recupero non è valido",
+  "rpeTargetNonValido": "L'obiettivo di sforzo deve essere un numero intero da 1 a 10",
   "ordineEsecuzioneNonValido": "L'ordine dell'esercizio non è valido",
   "noteNonValide": "Le note devono essere un testo",
   "durataMinutiNonValida": "La durata non è valida",

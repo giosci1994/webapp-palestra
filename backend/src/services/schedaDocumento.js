@@ -40,16 +40,30 @@ function notaAlternative(voce) {
   return nomi.length ? t('schedaDocxService.riserva', { nomi: nomi.join(', ') }) : null;
 }
 
-/** "4 x 8-10", or the description of the cardio entry, which has no sets. */
-function serieEReps(voce) {
+/** Formats the optional effort target in the requested scale ("rpe" or "rir"). */
+function formattaObiettivo(rpeTarget, scalaSforzo) {
+  if (rpeTarget == null) return null;
+  if (scalaSforzo === 'rir') {
+    const rir = Math.min(5, Math.max(0, 10 - Math.round(rpeTarget)));
+    return t('schedaDocxService.obiettivoRir', { valore: rir === 5 ? '5+' : String(rir) });
+  }
+  return t('schedaDocxService.obiettivoRpe', { valore: rpeTarget });
+}
+
+/** "4 x 8-10" (with optional effort target), or the description of the cardio entry, which has no sets. */
+function serieEReps(voce, scalaSforzo) {
   const cardio = [];
   if (voce.durataMinuti) cardio.push(`${voce.durataMinuti} min`);
   if (voce.distanzaKm) cardio.push(`${voce.distanzaKm} km`);
   if (cardio.length > 0) return cardio.join(' · ');
 
-  if (voce.serieTarget && voce.repTarget) return `${voce.serieTarget} x ${voce.repTarget}`;
-  if (voce.serieTarget) return t('schedaDocxService.numeroSerie', { count: voce.serieTarget });
-  return voce.repTarget || '—';
+  let base;
+  if (voce.serieTarget && voce.repTarget) base = `${voce.serieTarget} x ${voce.repTarget}`;
+  else if (voce.serieTarget) base = t('schedaDocxService.numeroSerie', { count: voce.serieTarget });
+  else base = voce.repTarget || '—';
+
+  const obiettivo = formattaObiettivo(voce.rpeTarget, scalaSforzo);
+  return obiettivo && base !== '—' ? `${base} @ ${obiettivo}` : base;
 }
 
 /**
@@ -118,7 +132,7 @@ function note(voce, notaDelGruppo = null) {
 }
 
 /** The rows of a plan's table: label and name, backup line, sets, rest, notes. */
-function righeTabella(esercizi) {
+function righeTabella(esercizi, scalaSforzo) {
   // Superset or circuit of each entry: A1, A2... (null outside a group)
   const posti = gruppiDi(esercizi);
   return esercizi.map((voce, i) => {
@@ -126,7 +140,7 @@ function righeTabella(esercizi) {
     return {
       esercizio: posti[i] ? `${posti[i].etichetta} · ${nome}` : nome,
       riserva: notaAlternative(voce),
-      serieReps: serieEReps(voce),
+      serieReps: serieEReps(voce, scalaSforzo),
       recupero: recupero(voce, posti[i]),
       note: note(voce, notaGruppo(posti[i], esercizi))
     };
@@ -152,7 +166,7 @@ function lineeGuida(testo) {
  * different sessions spread over the week.
  *
  * @param {object[]} schede - Plans with `esercizi[].esercizio` included
- * @param {{titolo?: string, sottotitolo?: string}} [opzioni]
+ * @param {{titolo?: string, sottotitolo?: string, scalaSforzo?: string | null}} [opzioni]
  */
 export function preparaDocumento(schede, opzioni = {}) {
   const multipla = schede.length > 1;
@@ -178,7 +192,7 @@ export function preparaDocumento(schede, opzioni = {}) {
     titolo: multipla
       ? t('schedaDocxService.sessione', { numero: i + 1, titolo: scheda.titolo })
       : t('schedaDocxService.elencoEsercizi'),
-    righe: righeTabella(scheda.esercizi || [])
+    righe: righeTabella(scheda.esercizi || [], opzioni.scalaSforzo)
   }));
 
   return {

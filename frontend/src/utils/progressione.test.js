@@ -1,8 +1,15 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { leggiForbice, incrementoPer, propostaCarico, FALLIMENTI_PRIMA_DELLO_SCARICO } from './progressione.js';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import {
+  leggiForbice,
+  incrementoPer,
+  propostaCarico,
+  propostaAggiustamentoSessione,
+  FALLIMENTI_PRIMA_DELLO_SCARICO
+} from './progressione.js';
 import { scegli } from '../i18n/index.js';
 
 beforeEach(() => scegli('it'));
+afterEach(() => scegli('it'));
 
 /** A session with the sets [weight, reps] */
 const seduta = (...serie) => ({ data: '2026-10-01', serie: serie.map(([pesoEffettivo, repEffettive]) => ({ pesoEffettivo, repEffettive })) });
@@ -116,5 +123,64 @@ describe('propostaCarico', () => {
     expect(proposta([])).toBeNull();
     expect(proposta([seduta([0, 15], [0, 15], [0, 15])])).toBeNull();
     expect(proposta([seduta([60, 12])], { repTarget: null })).toBeNull();
+  });
+});
+
+describe('propostaAggiustamentoSessione', () => {
+  it('propone di scendere quando lo sforzo supera il target di almeno 2 punti', () => {
+    expect(propostaAggiustamentoSessione({
+      peso: 80, rpeFatto: 10, rpeTarget: 8, incremento: 2.5, tipoCarico: 'NORMALE', scalaSforzo: 'rir'
+    })).toEqual({
+      peso: 77.5,
+      delta: -2.5,
+      direzione: 'scendi',
+      motivo: "Serie più dura dell'obiettivo (RIR 0 vs RIR 2)"
+    });
+  });
+
+  it('propone di salire quando lo sforzo è sotto il target di almeno 2 punti', () => {
+    expect(propostaAggiustamentoSessione({
+      peso: 80, rpeFatto: 6, rpeTarget: 8, incremento: 2.5, tipoCarico: 'NORMALE', scalaSforzo: 'rpe'
+    })).toEqual({
+      peso: 82.5,
+      delta: 2.5,
+      direzione: 'sali',
+      motivo: "Serie più facile dell'obiettivo (RPE 6 vs RPE 8)"
+    });
+  });
+
+  it('gestisce CORPO_LIBERO e ASSISTITO anche intorno a zero e con segno negativo', () => {
+    expect(propostaAggiustamentoSessione({
+      peso: 0, rpeFatto: 10, rpeTarget: 8, incremento: 2.5, tipoCarico: 'CORPO_LIBERO', scalaSforzo: 'rir'
+    })).toMatchObject({ peso: -2.5, delta: -2.5, direzione: 'scendi' });
+
+    expect(propostaAggiustamentoSessione({
+      peso: -20, rpeFatto: 10, rpeTarget: 8, incremento: 5, tipoCarico: 'ASSISTITO', scalaSforzo: 'rir'
+    })).toMatchObject({ peso: -25, delta: -5, direzione: 'scendi' });
+
+    expect(propostaAggiustamentoSessione({
+      peso: -20, rpeFatto: 6, rpeTarget: 8, incremento: 5, tipoCarico: 'ASSISTITO', scalaSforzo: 'rir'
+    })).toMatchObject({ peso: -15, delta: 5, direzione: 'sali' });
+  });
+
+  it('non propone nulla se manca sforzo/target, lo scarto è < 2, il peso non è finito o NORMALE è già a 0 kg in discesa', () => {
+    expect(propostaAggiustamentoSessione({ peso: 80, rpeFatto: null, rpeTarget: 8 })).toBeNull();
+    expect(propostaAggiustamentoSessione({ peso: 80, rpeFatto: 9, rpeTarget: null })).toBeNull();
+    expect(propostaAggiustamentoSessione({ peso: 80, rpeFatto: 9, rpeTarget: 8 })).toBeNull();
+    expect(propostaAggiustamentoSessione({ peso: 80, rpeFatto: 7, rpeTarget: 8 })).toBeNull();
+    expect(propostaAggiustamentoSessione({ peso: NaN, rpeFatto: 10, rpeTarget: 8 })).toBeNull();
+    expect(propostaAggiustamentoSessione({ peso: 0, rpeFatto: 10, rpeTarget: 8, tipoCarico: 'NORMALE' })).toBeNull();
+    expect(propostaAggiustamentoSessione({ peso: 1, rpeFatto: 10, rpeTarget: 8, incremento: 2.5, tipoCarico: 'NORMALE' }))
+      .toMatchObject({ peso: 0, delta: -1, direzione: 'scendi' });
+  });
+
+  it('traduce il motivo in inglese quando la lingua è impostata su en', () => {
+    scegli('en');
+    expect(propostaAggiustamentoSessione({
+      peso: 80, rpeFatto: 10, rpeTarget: 8, incremento: 2.5, scalaSforzo: 'rir'
+    })?.motivo).toBe('Set harder than target (RIR 0 vs RIR 2)');
+    expect(propostaAggiustamentoSessione({
+      peso: 80, rpeFatto: 6, rpeTarget: 8, incremento: 2.5, scalaSforzo: 'rpe'
+    })?.motivo).toBe('Set easier than target (RPE 6 vs RPE 8)');
   });
 });

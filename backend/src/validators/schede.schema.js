@@ -143,6 +143,7 @@ export const schemaEsercizioInScheda = z.object({
   serieTarget: numeroFacoltativo('schedeSchema.serieTargetNonValido', { max: 1000 }),
   repTarget: ripetizioniFacoltative(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
+  rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),
   note: z.string({ error: 'schedeSchema.noteNonValide' })
     .max(NOTE_MASSIME, { error: 'schedeSchema.noteTroppoLunghe' }).nullable().optional(),
   // Superset or circuit (utils/superset.js): a group left with one member,
@@ -193,6 +194,7 @@ export const schemaAggiungiEsercizio = z.object({
   serieTarget: numeroFacoltativo('schedeSchema.serieTargetNonValido', { max: 1000 }),
   repTarget: ripetizioniFacoltative(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
+  rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),
   alternative: alternativeFacoltative
 }, CORPO_NON_VALIDO).superRefine(controllaAlternativaDiversa);
 
@@ -201,6 +203,7 @@ export const schemaAggiornaEsercizioScheda = z.object({
   serieTarget: numeroFacoltativo('schedeSchema.serieTargetNonValido', { max: 1000 }),
   repTarget: ripetizioniFacoltative(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
+  rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),
   // The column cannot be empty: no null here
   ordineEsecuzione: numero('schedeSchema.ordineEsecuzioneNonValido', { max: 10000 }).optional(),
   alternative: alternativeFacoltative

@@ -316,7 +316,7 @@ export async function togliPreferita(req, res, next) {
 export async function aggiungiEsercizio(req, res, next) {
   try {
     const schedaId = parseInt(req.params.id);
-    const { esercizioId, serieTarget, repTarget, recuperoSecondi, alternative } = req.body;
+    const { esercizioId, serieTarget, repTarget, recuperoSecondi, rpeTarget, alternative } = req.body;
 
     // Check ownership
     const scheda = await prisma.schedaAllenamento.findUnique({ where: { id: schedaId } });
@@ -342,6 +342,7 @@ export async function aggiungiEsercizio(req, res, next) {
         repTarget: repTarget || '8-12',
         // 0 is a valid rest: no pause
         recuperoSecondi: recuperoSecondi ?? 90,
+        rpeTarget: rpeTarget ?? null,
         ordineEsecuzione: (ultimo?.ordineEsecuzione || 0) + 1,
         ...(alt ? { alternative: alt } : {})
       },
@@ -359,7 +360,7 @@ export async function aggiungiEsercizio(req, res, next) {
 export async function aggiornaEsercizioScheda(req, res, next) {
   try {
     const esId = parseInt(req.params.esercizioSchedaId);
-    const { serieTarget, repTarget, recuperoSecondi, ordineEsecuzione, alternative } = req.body;
+    const { serieTarget, repTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, alternative } = req.body;
 
     // Check ownership through the parent plan
     const es = await prisma.esercizioScheda.findUnique({
@@ -389,7 +390,7 @@ export async function aggiornaEsercizioScheda(req, res, next) {
       }
       return tx.esercizioScheda.update({
         where: { id: esId },
-        data: { serieTarget, repTarget, recuperoSecondi, ordineEsecuzione },
+        data: { serieTarget, repTarget, recuperoSecondi, rpeTarget, ordineEsecuzione },
         include: { alternative: INCLUDI_ALTERNATIVE }
       });
     });
@@ -473,7 +474,7 @@ async function esportaScheda(req, res, formato) {
   if (Number.isNaN(id)) throw new ErroreValidazione(t('schedeController.idNonValido'));
 
   const schede = await caricaSchedePerDocumento([id], req.utente);
-  const buffer = await FORMATI[formato].genera(schede);
+  const buffer = await FORMATI[formato].genera(schede, { scalaSforzo: req.utente?.scalaSforzo });
   inviaDocumento(res, buffer, schede[0].titolo, formato);
 }
 
@@ -495,7 +496,7 @@ async function esportaSchedeMultiplo(req, res, formato) {
   const schede = await caricaSchedePerDocumento(ids, req.utente);
   const titolo = req.query.titolo?.toString().slice(0, 120);
 
-  const buffer = await FORMATI[formato].genera(schede, { titolo });
+  const buffer = await FORMATI[formato].genera(schede, { titolo, scalaSforzo: req.utente?.scalaSforzo });
   inviaDocumento(res, buffer, titolo || t('schedeController.programmaSedute', { count: schede.length }), formato);
 }
 

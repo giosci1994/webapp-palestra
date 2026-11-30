@@ -26,5 +26,6 @@
   "recuperoDopoGiro": "{secondi}s rec. dopo il giro",
   "pausa": "{secondi}s pausa",
   "subitoIlProssimo": "poi subito il prossimo",
-  "riserva": "Riserva: {nomi}"
+  "riserva": "Riserva: {nomi}",
+  "obiettivoSforzo": "Obiettivo: {valore}"
 }

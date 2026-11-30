@@ -121,6 +121,7 @@ const schemaEsercizioScheda = z.object({
     .nullish(),
   // 0: no pause, between the members of a superset
   recuperoSecondi: z.custom(valore => eIntero(valore, 0, RECUPERO_MASSIMO_SECONDI), 'ptSchema.recuperoNonValido').nullish(),
+  rpeTarget: z.custom(valore => valore === '' || eIntero(valore, 1, 10), 'ptSchema.rpeTargetNonValido').nullish(),
   // Superset or circuit (utils/superset.js)
   gruppo: z.custom(valore => eIntero(valore, 1, GRUPPO_MASSIMO), 'ptSchema.gruppoNonValido').nullish(),
   alternative: alternativeFacoltative

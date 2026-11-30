@@ -206,5 +206,19 @@
     "torna": "Torna a {nome}",
     "sullOriginale": "Sull'originale: {peso} kg",
     "sullOriginaleCarico": "Sull'originale: {carico}"
+  },
+  "sforzo": {
+    "nonSegnato": "Non segnato",
+    "segna": "Segna",
+    "azzeraAria": "Azzera sforzo a non segnato",
+    "obiettivo": "Obiettivo: {valore}",
+    "statoInLinea": "in linea",
+    "statoDuro": "più duro",
+    "statoLeggero": "leggero"
+  },
+  "aggiustamento": {
+    "prova": "Prova {carico}",
+    "applica": "Applica",
+    "ignoraAria": "Ignora suggerimento carico"
   }
 }

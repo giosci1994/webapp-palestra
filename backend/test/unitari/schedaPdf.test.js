@@ -128,6 +128,25 @@ describe('PDF export of a plan', () => {
     assert.equal(conLingua('en', () => nomeFileDocumento('Spinta più forte', 'pdf')), 'Spinta-piu-forte.pdf');
     assert.equal(conLingua('en', () => nomeFileDocumento('Push A')), 'Push-A.docx');
   });
+
+  it('prints optional effort target in RPE or RIR scale and skips it on cardio entries', async () => {
+    const conObiettivo = {
+      ...scheda,
+      esercizi: [
+        { ...voce, rpeTarget: 8 },
+        { ...voce, rpeTarget: 4 },
+        { serieTarget: 1, repTarget: null, durataMinuti: 15, rpeTarget: 8, esercizio: { nome: 'Treadmill', nomeIt: 'Tapis Roulant', gruppoMuscoloPrimario: 'Cardio', attrezzatura: null } }
+      ]
+    };
+    const rpeIt = await genera('it', [conObiettivo]);
+    assert.ok(rpeIt.includes('3 x 8-12 @ RPE 8'), rpeIt);
+    assert.ok(rpeIt.includes('3 x 8-12 @ RPE 4'), rpeIt);
+    assert.ok(!rpeIt.includes('15 min @'), rpeIt);
+
+    const rirEn = await genera('en', [conObiettivo], { scalaSforzo: 'rir' });
+    assert.ok(rirEn.includes('3 x 8-12 @ RIR 2'), rirEn);
+    assert.ok(rirEn.includes('3 x 8-12 @ RIR 5+'), rirEn);
+  });
 });
 
 describe('PDF export in other alphabets', () => {

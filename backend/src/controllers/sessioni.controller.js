@@ -594,6 +594,7 @@ export function eserciziDaSessione(logSerie, eserciziScheda = []) {
       serieTarget: serie.length,
       repTarget: senzaRep ? null : minimo === massimo ? String(minimo) : `${minimo}-${massimo}`,
       recuperoSecondi: origine?.recuperoSecondi ?? 90,
+      rpeTarget: senzaRep ? null : (origine?.rpeTarget ?? null),
       ordineEsecuzione: i + 1,
       note: origine?.note ?? null,
       riscaldamento: origine?.riscaldamento ?? false,

@@ -91,3 +91,32 @@ export function valoreSelectSforzo(rpe, scala = 'rpe') {
   if (scala === 'rir' && n <= 5) return '5';
   return String(n);
 }
+
+/**
+ * Compares a logged RPE (1..10) against the plan's target RPE (1..10):
+ * - 'in_linea' when |rpeFatto - rpeTarget| <= 1
+ * - 'duro' when rpeFatto - rpeTarget >= 2
+ * - 'leggero' when rpeTarget - rpeFatto >= 2
+ * - null if either value is missing or not finite.
+ */
+export function statoRispettoTarget(rpeFatto, rpeTarget) {
+  if (rpeFatto == null || rpeFatto === '' || rpeTarget == null || rpeTarget === '') return null;
+  const fatto = Number(rpeFatto);
+  const target = Number(rpeTarget);
+  if (!Number.isFinite(fatto) || !Number.isFinite(target)) return null;
+  const scarto = fatto - target;
+  if (scarto >= 2) return 'duro';
+  if (scarto <= -2) return 'leggero';
+  if (Math.abs(scarto) <= 1) return 'in_linea';
+  return null;
+}
+
+/**
+ * Formats an effort value with its scale label (e.g. "RIR 2" or "RPE 8").
+ * Returns null if the target is missing or not finite.
+ */
+export function formattaObiettivoSforzo(rpeTarget, scala = 'rpe') {
+  const valore = formattaSforzo(rpeTarget, scala);
+  if (valore === '—') return null;
+  return `${scala === 'rir' ? 'RIR' : 'RPE'} ${valore}`;
+}
