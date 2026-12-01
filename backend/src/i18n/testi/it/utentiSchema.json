@@ -24,5 +24,7 @@
   "statoNonValido": "Lo stato deve essere IN_ATTESA, ATTIVO o BANNATO",
   "paginaNonValida": "La pagina deve essere un numero intero da 1 a 1000000",
   "limiteNonValido": "La dimensione della pagina deve essere un numero intero da 1 a 1000",
-  "ricercaNonValida": "La ricerca deve essere un solo testo"
+  "ricercaNonValida": "La ricerca deve essere un solo testo",
+  "nomeTokenNonValido": "Il nome del token deve essere un testo da 1 a 60 caratteri",
+  "nomeTokenTroppoLungo": "Il nome del token può avere al massimo 60 caratteri"
 }

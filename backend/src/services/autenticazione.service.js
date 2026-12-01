@@ -22,6 +22,7 @@ import { emailConfigurata, inviaEmailVerifica, inviaEmailReset } from './email.s
 import { nuovoToken, improntaToken, tokenSuccessivo } from '../utils/token.js';
 import { attesaPer, registraErrore, azzeraTentativi } from '../utils/tentativiAccesso.js';
 import { scollegaSessioni } from '../socket/sessioni.js';
+import { revocaTuttiITokenPersonali } from './tokenPersonali.service.js';
 
 // Argon2id configuration
 const ARGON2_CONFIG = {
@@ -186,9 +187,10 @@ export async function reimpostaPasswordConToken(token, nuovaPassword) {
     where: { id: utente.id },
     data: { passwordHash, tokenResetPassword: null, tokenResetScadenza: null }
   });
-  // Invalidate the existing sessions for safety, and the failed attempts of
-  // someone who forgot the password no longer keep them locked out
+  // Invalidate the existing sessions and personal read-only tokens for safety,
+  // and clear failed attempts so someone who forgot the password is not locked out
   await prisma.refreshToken.deleteMany({ where: { utenteId: utente.id } }).catch(() => {});
+  await revocaTuttiITokenPersonali(utente.id).catch(() => {});
   scollegaSessioni(utente.id);
   azzeraTentativi(utente.email);
   logger.info({ utenteId: utente.id }, 'Password reimpostata via email');

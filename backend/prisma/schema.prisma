@@ -208,6 +208,7 @@ model Utente {
   schedePreferite   SchedaPreferita[]
   iscrizioniPush    IscrizionePush[]
   segnalazioniAffluenza SegnalazioneAffluenza[]
+  tokenPersonali    TokenPersonale[]
 
   @@map("utenti")
 }
@@ -297,6 +298,23 @@ model RefreshToken {
 
   @@index([famiglia])
   @@map("refresh_tokens")
+}
+
+// Read-only personal API tokens for external assistants and scripts.
+// Only the SHA-256 fingerprint (impronta) and a non-secret prefix are stored.
+model TokenPersonale {
+  id        Int       @id @default(autoincrement())
+  utenteId  Int       @map("utente_id")
+  nome      String
+  prefisso  String
+  impronta  String    @unique
+  creatoIl  DateTime  @default(now()) @map("creato_il")
+  ultimoUso DateTime? @map("ultimo_uso")
+
+  utente Utente @relation(fields: [utenteId], references: [id], onDelete: Cascade)
+
+  @@index([utenteId])
+  @@map("token_personali")
 }
 
 // Link between a Utente account and a Telegram chat (for the bot).

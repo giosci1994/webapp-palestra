@@ -10,7 +10,7 @@ import {
 import { giornoLocale } from '../../src/utils/date.js';
 
 // Values that must never appear in the file
-const SEGRETI = ['hash-segreto', 'reset-segreto', 'verifica-segreta', 'refresh-segreto', 'codice-segreto', 'credenziale-passkey', 'chiave-pubblica-passkey'];
+const SEGRETI = ['hash-segreto', 'reset-segreto', 'verifica-segreta', 'refresh-segreto', 'codice-segreto', 'credenziale-passkey', 'chiave-pubblica-passkey', 'impronta-token-segreta'];
 
 let server;
 let utente;
@@ -55,6 +55,9 @@ beforeEach(async () => {
   });
   await prisma.passkey.create({
     data: { utenteId: utente.id, credenziale: 'credenziale-passkey', chiavePubblica: 'chiave-pubblica-passkey', nome: 'Safari · iPhone' }
+  });
+  await prisma.tokenPersonale.create({
+    data: { utenteId: utente.id, nome: 'Claude', prefisso: 'gm_ro_12345678', impronta: 'impronta-token-segreta', ultimoUso: giorniFa(1) }
   });
   await prisma.collegamentoTelegram.create({
     data: { utenteId: utente.id, telegramChatId: 123456789012n, codice: 'codice-segreto', collegatoIl: giorniFa(30) }
@@ -137,6 +140,8 @@ describe('esportazione dei dati', () => {
     assert.deepEqual(dati.suggerimentiEsercizi.map(s => s.nome), ['Hip thrust con elastico']);
     assert.deepEqual(dati.dispositivi.map(d => d.dispositivo), ['Chrome · Android']);
     assert.deepEqual(dati.passkey.map(p => p.nome), ['Safari · iPhone']);
+    assert.deepEqual(dati.tokenPersonali.map(t => [t.nome, t.prefisso]), [['Claude', 'gm_ro_12345678']]);
+    assert.ok(!('impronta' in dati.tokenPersonali[0]));
     // The crowd levels this user reported, and only theirs
     assert.deepEqual(dati.segnalazioniAffluenza.map(s => [s.livello, s.giornoSettimana, s.ora, s.palestra.nomeCatena]), [[2, 1, 18, 'FitClub']]);
   });

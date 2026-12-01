@@ -4,7 +4,8 @@
 // ============================================
 
 import * as utentiService from '../services/utenti.service.js';
-import { esportaDatiUtente, nomeFileEsportazione } from '../services/esportazioneDati.service.js';
+import * as tokenPersonaliService from '../services/tokenPersonali.service.js';
+import { esportaDatiAllenamento, esportaDatiUtente, nomeFileEsportazione } from '../services/esportazioneDati.service.js';
 import logger from '../utils/logger.js';
 import { t } from '../i18n/index.js';
 import { readFileSync } from 'fs';
@@ -53,6 +54,54 @@ export async function esportaDati(req, res, next) {
       'Cache-Control': 'no-store'
     });
     res.send(JSON.stringify(dati, null, 2));
+  } catch (errore) {
+    next(errore);
+  }
+}
+
+/**
+ * GET /api/v1/utenti/dati-allenamento — Clean fitness JSON for the authenticated user
+ * (accessible via normal JWT session or read-only personal API token).
+ */
+export async function datiAllenamento(req, res, next) {
+  try {
+    const dati = await esportaDatiAllenamento(req.utente.id);
+    res.set('Cache-Control', 'no-store');
+    res.json(dati);
+  } catch (errore) {
+    next(errore);
+  }
+}
+
+/** GET /api/v1/utenti/token-personali — Lists the user's read-only API tokens */
+export async function listaTokenPersonali(req, res, next) {
+  try {
+    const dati = await tokenPersonaliService.elencaTokenPersonali(req.utente.id);
+    res.json({ successo: true, dati });
+  } catch (errore) {
+    next(errore);
+  }
+}
+
+/** POST /api/v1/utenti/token-personali — Creates a read-only API token (plain token returned once) */
+export async function creaTokenPersonale(req, res, next) {
+  try {
+    const dati = await tokenPersonaliService.creaTokenPersonale(req.utente.id, req.body.nome);
+    res.status(201).json({
+      successo: true,
+      messaggio: t('utentiController.tokenPersonaleCreato'),
+      dati
+    });
+  } catch (errore) {
+    next(errore);
+  }
+}
+
+/** DELETE /api/v1/utenti/token-personali/:id — Revokes one read-only API token */
+export async function revocaTokenPersonale(req, res, next) {
+  try {
+    await tokenPersonaliService.revocaTokenPersonale(req.utente.id, parseInt(req.params.id, 10));
+    res.json({ successo: true, messaggio: t('utentiController.tokenPersonaleRevocato') });
   } catch (errore) {
     next(errore);
   }

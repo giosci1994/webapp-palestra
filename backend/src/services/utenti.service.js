@@ -9,6 +9,7 @@ import argon2 from 'argon2';
 import logger from '../utils/logger.js';
 import { t } from '../i18n/index.js';
 import { chiudiAltreSessioni } from './autenticazione.service.js';
+import { revocaTuttiITokenPersonali } from './tokenPersonali.service.js';
 import { leggiLingua } from '../utils/lingue.js';
 import { leggiTema } from '../utils/temi.js';
 import { leggiScalaSforzo } from '../utils/scalaSforzo.js';
@@ -304,6 +305,7 @@ export async function cambiaPassword(utenteId, vecchiaPassword, nuovaPassword, f
     data: { passwordHash: nuovoHash }
   });
   await chiudiAltreSessioni(utenteId, famigliaCorrente);
+  await revocaTuttiITokenPersonali(utenteId);
 
   logger.info({ utenteId }, 'Password cambiata');
   return true;

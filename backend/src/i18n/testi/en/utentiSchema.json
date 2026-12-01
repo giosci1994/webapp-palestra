@@ -24,5 +24,7 @@
   "statoNonValido": "The status must be one of IN_ATTESA, ATTIVO or BANNATO",
   "paginaNonValida": "The page must be a whole number from 1 to 1000000",
   "limiteNonValido": "The page size must be a whole number from 1 to 1000",
-  "ricercaNonValida": "The search must be a single text"
+  "ricercaNonValida": "The search must be a single text",
+  "nomeTokenNonValido": "The token name must be text of 1 to 60 characters",
+  "nomeTokenTroppoLungo": "The token name can be at most 60 characters long"
 }

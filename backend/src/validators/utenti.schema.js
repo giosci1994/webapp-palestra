@@ -192,3 +192,14 @@ export const schemaListaUtenti = z.object({
 export const schemaCercaUtenti = z.object({
   q: campo('utentiSchema.ricercaNonValida', valore => typeof valore === 'string')
 });
+
+// --- Read-only personal API tokens (POST /utenti/token-personali) ---
+
+export const NOME_TOKEN_MAX = 60;
+
+export const schemaCreaTokenPersonale = z.object({
+  nome: z.string({ error: 'utentiSchema.nomeTokenNonValido' })
+    .trim()
+    .min(1, { error: 'utentiSchema.nomeTokenNonValido' })
+    .max(NOME_TOKEN_MAX, { error: 'utentiSchema.nomeTokenTroppoLungo' })
+}, SE_NON_E_UN_OGGETTO);

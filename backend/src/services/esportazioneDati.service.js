@@ -61,25 +61,14 @@ function leggiJson(testo) {
 
 const nomeDi = utente => utente?.nome ?? null;
 
-/** All of the user's data, ready for JSON.stringify */
-export async function esportaDatiUtente(utenteId) {
+// Shared fitness data queries (plans, workouts, records, measurements,
+// schedule, favourites) used by both the full GDPR export and the
+// read-only fitness endpoint.
+async function caricaDatiFitness(utenteId) {
   const doveUtente = { where: { utenteId } };
-
   const [
-    utente, schede, sessioni, recordPersonali, misurazioni, pianificazione, notifiche,
-    partecipazioni, conversazioniAI, suggerimenti, richiesteInviate, richiesteRicevute,
-    iscrizioni, appuntamentiCliente, annunciRicevuti,
-    clienti, appuntamentiTrainer, annunciPubblicati, schedeAssegnate, dispositivi, passkey, preferiti, schedePreferite, notifichePush,
-    segnalazioniAffluenza
+    schede, sessioni, recordPersonali, misurazioni, pianificazione, preferiti, schedePreferite
   ] = await Promise.all([
-    prisma.utente.findUnique({
-      where: { id: utenteId },
-      select: {
-        ...Object.fromEntries(CAMPI_PROFILO.map(campo => [campo, true])),
-        palestra: { select: { nomeCatena: true, citta: true, indirizzo: true, nazione: true } },
-        collegamentoTelegram: { select: { telegramChatId: true, collegatoIl: true } }
-      }
-    }),
     prisma.schedaAllenamento.findMany({
       where: { creatoreId: utenteId },
       orderBy: { creatoIl: 'asc' },
@@ -111,6 +100,85 @@ export async function esportaDatiUtente(utenteId) {
       ...doveUtente,
       orderBy: { data: 'asc' },
       include: { scheda: { select: { titolo: true } }, creatoDa: SOLO_NOME }
+    }),
+    prisma.esercizioPreferito.findMany({
+      where: { utenteId },
+      orderBy: { creatoIl: 'asc' },
+      select: { creatoIl: true, esercizio: ESERCIZIO }
+    }),
+    prisma.schedaPreferita.findMany({
+      where: { utenteId },
+      orderBy: { creatoIl: 'asc' },
+      select: { creatoIl: true, scheda: { select: { id: true, titolo: true } } }
+    })
+  ]);
+
+  return {
+    schede: schede.map(({ assegnataDaPT, ...scheda }) => ({ ...scheda, assegnataDa: nomeDi(assegnataDaPT) })),
+    allenamenti: sessioni.map(({ scheda, logSerie, ...sessione }) => ({
+      ...sessione, scheda: scheda?.titolo ?? null, serie: logSerie
+    })),
+    recordPersonali,
+    misurazioni,
+    pianificazione: pianificazione.map(({ scheda, creatoDa, ...voce }) => ({
+      ...voce, scheda: scheda.titolo, programmatoDa: nomeDi(creatoDa)
+    })),
+    eserciziPreferiti: preferiti.map(({ esercizio, creatoIl }) => ({ ...esercizio, aggiuntoIl: creatoIl })),
+    schedePreferite: schedePreferite.map(({ scheda, creatoIl }) => ({ ...scheda, aggiuntaIl: creatoIl }))
+  };
+}
+
+/** Fitness data only, for the read-only API endpoint (no email, chat, AI, devices or PT client data) */
+export async function esportaDatiAllenamento(utenteId) {
+  const [profilo, datiFitness] = await Promise.all([
+    prisma.utente.findUnique({
+      where: { id: utenteId },
+      select: {
+        id: true,
+        nome: true,
+        pesoKg: true,
+        altezzaCm: true,
+        genere: true,
+        dataNascita: true,
+        obiettivoFitness: true,
+        scalaSforzo: true,
+        lingua: true,
+        fusoOrario: true,
+        puntiEsperienza: true,
+        palestra: { select: { nomeCatena: true, citta: true, indirizzo: true, nazione: true } }
+      }
+    }),
+    caricaDatiFitness(utenteId)
+  ]);
+
+  return {
+    formato: 'gymmaster-dati-allenamento',
+    versioneFormato: VERSIONE_FORMATO,
+    esportatoIl: new Date().toISOString(),
+    profilo,
+    ...datiFitness
+  };
+}
+
+/** All of the user's data, ready for JSON.stringify */
+export async function esportaDatiUtente(utenteId) {
+  const doveUtente = { where: { utenteId } };
+
+  const [
+    datiFitness, utente, notifiche,
+    partecipazioni, conversazioniAI, suggerimenti, richiesteInviate, richiesteRicevute,
+    iscrizioni, appuntamentiCliente, annunciRicevuti,
+    clienti, appuntamentiTrainer, annunciPubblicati, schedeAssegnate, dispositivi, passkey, tokenPersonali, notifichePush,
+    segnalazioniAffluenza
+  ] = await Promise.all([
+    caricaDatiFitness(utenteId),
+    prisma.utente.findUnique({
+      where: { id: utenteId },
+      select: {
+        ...Object.fromEntries(CAMPI_PROFILO.map(campo => [campo, true])),
+        palestra: { select: { nomeCatena: true, citta: true, indirizzo: true, nazione: true } },
+        collegamentoTelegram: { select: { telegramChatId: true, collegatoIl: true } }
+      }
     }),
     prisma.allenamentoNotifica.findMany({ ...doveUtente, orderBy: { creatoIl: 'asc' } }),
     prisma.partecipanteChat.findMany({
@@ -156,15 +224,11 @@ export async function esportaDatiUtente(utenteId) {
       orderBy: { creataIl: 'asc' },
       select: { nome: true, sincronizzata: true, creataIl: true, ultimoUso: true }
     }),
-    prisma.esercizioPreferito.findMany({
+    // Personal read-only API tokens, without fingerprint: only metadata
+    prisma.tokenPersonale.findMany({
       where: { utenteId },
       orderBy: { creatoIl: 'asc' },
-      select: { creatoIl: true, esercizio: ESERCIZIO }
-    }),
-    prisma.schedaPreferita.findMany({
-      where: { utenteId },
-      orderBy: { creatoIl: 'asc' },
-      select: { creatoIl: true, scheda: { select: { id: true, titolo: true } } }
+      select: { nome: true, prefisso: true, creatoIl: true, ultimoUso: true }
     }),
     // The devices that receive push notifications, without the subscription (endpoint and keys)
     prisma.iscrizionePush.findMany({
@@ -199,15 +263,11 @@ export async function esportaDatiUtente(utenteId) {
     // In the language of the request that asked for the file
     nota: t('esportazioneDatiService.nota'),
     profilo,
-    schede: schede.map(({ assegnataDaPT, ...scheda }) => ({ ...scheda, assegnataDa: nomeDi(assegnataDaPT) })),
-    allenamenti: sessioni.map(({ scheda, logSerie, ...sessione }) => ({
-      ...sessione, scheda: scheda.titolo, serie: logSerie
-    })),
-    recordPersonali,
-    misurazioni,
-    pianificazione: pianificazione.map(({ scheda, creatoDa, ...voce }) => ({
-      ...voce, scheda: scheda.titolo, programmatoDa: nomeDi(creatoDa)
-    })),
+    schede: datiFitness.schede,
+    allenamenti: datiFitness.allenamenti,
+    recordPersonali: datiFitness.recordPersonali,
+    misurazioni: datiFitness.misurazioni,
+    pianificazione: datiFitness.pianificazione,
     notifiche,
     chat: partecipazioni.map(({ conversazione }) => ({
       id: conversazione.id,
@@ -224,10 +284,11 @@ export async function esportaDatiUtente(utenteId) {
     })),
     assistente: conversazioniAI,
     suggerimentiEsercizi: suggerimenti,
-    eserciziPreferiti: preferiti.map(({ esercizio, creatoIl }) => ({ ...esercizio, aggiuntoIl: creatoIl })),
-    schedePreferite: schedePreferite.map(({ scheda, creatoIl }) => ({ ...scheda, aggiuntaIl: creatoIl })),
+    eserciziPreferiti: datiFitness.eserciziPreferiti,
+    schedePreferite: datiFitness.schedePreferite,
     dispositivi: dispositivi.map(({ creato, ...d }) => ({ ...d, ultimoUso: creato })),
     passkey,
+    tokenPersonali,
     notifichePush,
     segnalazioniAffluenza,
     richiesteContatto: {

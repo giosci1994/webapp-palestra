@@ -93,6 +93,28 @@
     "preparazione": "Preparo il file…",
     "errore": "Download non riuscito"
   },
+  "tokenApi": {
+    "titolo": "Token API di sola lettura",
+    "descrizione": "Genera un token personale per far leggere a script o assistenti esterni le tue schede, allenamenti, misurazioni, pianificazione e statistiche. Non può modificare dati né accedere a chat, email, dispositivi o clienti PT. Cambiare o reimpostare la password revoca tutti i token.",
+    "endpointTitolo": "Endpoint per assistenti e script",
+    "copiaUrl": "Copia URL",
+    "copiaComando": "Copia curl",
+    "copiato": "Copiato!",
+    "nomeLabel": "Nome del token",
+    "nomePlaceholder": "Claude",
+    "conteggio": "{count}/{max} attivi",
+    "genera": "Genera",
+    "creazione": "Creazione…",
+    "limiteRaggiunto": "Limite di {max} token raggiunto. Revocane uno esistente per crearne un altro.",
+    "appenaCreatoTitolo": "Token «{nome}» creato",
+    "appenaCreatoNota": "Copialo ora: viene mostrato una sola volta e non sarà più visibile.",
+    "copiaToken": "Copia token",
+    "nessuno": "Nessun token di sola lettura.",
+    "creatoUsato": "Creato il {data} · usato {ultimoUso}",
+    "creatoMaiUsato": "Creato il {data} · Mai usato",
+    "revoca": "Revoca",
+    "confermaRevoca": "Revocare il token «{nome}»? Gli assistenti o script che lo usano smetteranno subito di funzionare."
+  },
   "pt": {
     "titolo": "Il tuo Personal Trainer",
     "nonIscritto": "Non sei iscritto presso nessun Personal Trainer.",
