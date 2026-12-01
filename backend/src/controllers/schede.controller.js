@@ -99,9 +99,9 @@ export async function creaScheda(req, res, next) {
 
     if (!titolo) throw new ErroreValidazione(t('schedeController.titoloObbligatorio'));
 
-    // Only admins/personal trainers can create global plans
+    // Only admins/personal trainers can create global plans (never via personal API tokens)
     const vis = visibilita || 'PERSONALE';
-    if (vis === 'GLOBALE' && !['SUPERADMIN', 'PERSONAL_TRAINER'].includes(req.utente.ruolo)) {
+    if (vis === 'GLOBALE' && (req.utente.tokenPersonale || !['SUPERADMIN', 'PERSONAL_TRAINER'].includes(req.utente.ruolo))) {
       throw new ErroreNonAutorizzato(t('schedeController.soloAdminPtGlobali'));
     }
     await verificaEserciziEsistenti((esercizi || []).map(e => e.esercizioId));
@@ -185,11 +185,17 @@ export async function aggiornaScheda(req, res, next) {
     const id = parseInt(req.params.id);
     const schedaEsistente = await prisma.schedaAllenamento.findUnique({ where: { id } });
     if (!schedaEsistente) throw new ErroreNonTrovato(t('schedeController.schedaNonTrovata'));
-    if (schedaEsistente.creatoreId !== req.utente.id && req.utente.ruolo !== 'SUPERADMIN') {
+    if (schedaEsistente.creatoreId !== req.utente.id && (req.utente.tokenPersonale || req.utente.ruolo !== 'SUPERADMIN')) {
+      throw new ErroreNonAutorizzato(t('schedeController.nonPuoiModificare'));
+    }
+    if (req.utente.tokenPersonale && (schedaEsistente.visibilita === 'GLOBALE' || schedaEsistente.assegnataDaPTId !== null)) {
       throw new ErroreNonAutorizzato(t('schedeController.nonPuoiModificare'));
     }
 
     const { titolo, descrizione, livello, visibilita, esercizi } = req.body;
+    if (req.utente.tokenPersonale && visibilita === 'GLOBALE') {
+      throw new ErroreNonAutorizzato(t('schedeController.soloAdminPtGlobali'));
+    }
     await verificaEserciziEsistenti((esercizi || []).map(e => e.esercizioId));
     await verificaAlternativeScheda(esercizi || []);
 
@@ -257,7 +263,10 @@ export async function eliminaScheda(req, res, next) {
     const id = parseInt(req.params.id);
     const scheda = await prisma.schedaAllenamento.findUnique({ where: { id } });
     if (!scheda) throw new ErroreNonTrovato(t('schedeController.schedaNonTrovata'));
-    if (scheda.creatoreId !== req.utente.id && req.utente.ruolo !== 'SUPERADMIN') {
+    if (scheda.creatoreId !== req.utente.id && (req.utente.tokenPersonale || req.utente.ruolo !== 'SUPERADMIN')) {
+      throw new ErroreNonAutorizzato(t('schedeController.nonPuoiEliminare'));
+    }
+    if (req.utente.tokenPersonale && (scheda.visibilita === 'GLOBALE' || scheda.assegnataDaPTId !== null)) {
       throw new ErroreNonAutorizzato(t('schedeController.nonPuoiEliminare'));
     }
 

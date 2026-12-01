@@ -11,7 +11,10 @@ import logger from '../utils/logger.js';
 import { linguaSupportata, linguaCorrente, t } from '../i18n/index.js';
 import { conFuso, fusoDi, fusoValido } from '../utils/date.js';
 import { improntaToken } from '../utils/token.js';
-import { PREFISSO_TOKEN_PERSONALE } from '../services/tokenPersonali.service.js';
+import {
+  PREFISSO_TOKEN_LETTURA,
+  PREFISSO_TOKEN_SCRITTURA
+} from '../services/tokenPersonali.service.js';
 
 const TOKEN_VERIFICATO = Symbol('tokenVerificato');
 const INTERVALLO_ULTIMO_USO_MS = 60 * 1000;
@@ -44,6 +47,12 @@ const PREFISSI_SOLO_LETTURA = [
   '/esercizi'
 ];
 
+const PREFISSI_SCRITTURA_TOKEN = [
+  '/pianificazione',
+  '/sessioni',
+  '/schede'
+];
+
 function percorsoSottoApi(req) {
   const combinato = `${req.baseUrl || ''}${req.path || ''}` || (req.originalUrl ? req.originalUrl.split('?')[0] : '');
   let decodificato = combinato;
@@ -71,6 +80,15 @@ function rottaConsentitaSoloLettura(rotta) {
     return rotta !== '/misurazioni/cliente' && !rotta.startsWith('/misurazioni/cliente/');
   }
   return PREFISSI_SOLO_LETTURA.some(prefisso => rotta === prefisso || rotta.startsWith(`${prefisso}/`));
+}
+
+function rottaConsentitaScrittura(rotta) {
+  if (!rotta) return false;
+  if (rotta === '/misurazioni') return true;
+  if (rotta.startsWith('/misurazioni/')) {
+    return rotta !== '/misurazioni/cliente' && !rotta.startsWith('/misurazioni/cliente/');
+  }
+  return PREFISSI_SCRITTURA_TOKEN.some(prefisso => rotta === prefisso || rotta.startsWith(`${prefisso}/`));
 }
 
 function verificaStatoAttivo(utente, lingua = linguaCorrente()) {
@@ -123,6 +141,8 @@ async function verificaTokenPersonale(token, req) {
     select: {
       id: true,
       ultimoUso: true,
+      permessi: true,
+      scadeIl: true,
       utente: { select: SELEZIONE_UTENTE }
     }
   });
@@ -131,21 +151,48 @@ async function verificaTokenPersonale(token, req) {
     throw new ErroreNonAutenticato(t('autenticazione.tokenNonValido'));
   }
 
+  const adesso = new Date();
+  if (record.scadeIl && record.scadeIl <= adesso) {
+    throw new ErroreNonAutenticato(t('autenticazione.tokenScaduto'));
+  }
+
   verificaStatoAttivo(record.utente);
 
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaMetodo'));
+  const rotta = percorsoSottoApi(req);
+  const isLettura = req.method === 'GET' || req.method === 'HEAD';
+  const isScrittura = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+
+  if (record.permessi === 'LETTURA_SCRITTURA') {
+    if (isLettura) {
+      if (!rottaConsentitaSoloLettura(rotta)) {
+        throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaRotta'));
+      }
+    } else if (isScrittura) {
+      if (!rottaConsentitaScrittura(rotta)) {
+        throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaRotta'));
+      }
+    } else {
+      throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaMetodo'));
+    }
+  } else {
+    if (!isLettura) {
+      throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaMetodo'));
+    }
+    if (!rottaConsentitaSoloLettura(rotta)) {
+      throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaRotta'));
+    }
   }
 
-  if (!rottaConsentitaSoloLettura(percorsoSottoApi(req))) {
-    throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaRotta'));
-  }
-
-  if (req.query?.utenteId !== undefined && req.query.utenteId !== String(record.utente.id)) {
+  const utenteIdQuery = req.query?.utenteId;
+  if (utenteIdQuery !== undefined && utenteIdQuery !== null && utenteIdQuery !== '' && String(utenteIdQuery) !== String(record.utente.id)) {
     throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaAltroUtente'));
   }
 
-  const adesso = new Date();
+  const utenteIdBody = req.body?.utenteId;
+  if (utenteIdBody !== undefined && utenteIdBody !== null && utenteIdBody !== '' && String(utenteIdBody) !== String(record.utente.id)) {
+    throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaAltroUtente'));
+  }
+
   if (!record.ultimoUso || (adesso.getTime() - record.ultimoUso.getTime()) >= INTERVALLO_ULTIMO_USO_MS) {
     prisma.tokenPersonale.update({
       where: { id: record.id },
@@ -153,7 +200,7 @@ async function verificaTokenPersonale(token, req) {
     }).catch(err => logger.warn({ tokenId: record.id, err: err.message }, 'Ultimo uso token non aggiornato'));
   }
 
-  return record.utente;
+  return { utente: record.utente, permessi: record.permessi };
 }
 
 /**
@@ -175,10 +222,15 @@ export async function verificaToken(req, res, next) {
 
     const token = headerAuth.split(' ')[1];
 
-    if (token.startsWith(PREFISSO_TOKEN_PERSONALE)) {
-      const datiUtente = await verificaTokenPersonale(token, req);
+    if (token.startsWith(PREFISSO_TOKEN_LETTURA) || token.startsWith(PREFISSO_TOKEN_SCRITTURA)) {
+      const { utente: datiUtente, permessi } = await verificaTokenPersonale(token, req);
       // Do not overwrite linguaApp or fusoOrario saved by the user's phone
-      req.utente = { ...datiUtente, famiglia: null, soloLettura: true };
+      req.utente = {
+        ...datiUtente,
+        famiglia: null,
+        soloLettura: permessi === 'SOLA_LETTURA',
+        tokenPersonale: true
+      };
       req[TOKEN_VERIFICATO] = true;
       return conFuso(fusoDi(datiUtente), next);
     }

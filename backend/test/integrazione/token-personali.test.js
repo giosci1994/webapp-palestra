@@ -141,7 +141,7 @@ describe('personal read-only API tokens', () => {
     const lista = await server.richiesta('GET', '/utenti/token-personali', { token: tokenPer(utente) });
     assert.equal(lista.stato, 200);
     assert.equal(lista.corpo.dati.length, 1);
-    assert.deepEqual(Object.keys(lista.corpo.dati[0]).sort(), ['creatoIl', 'id', 'nome', 'prefisso', 'ultimoUso']);
+    assert.deepEqual(Object.keys(lista.corpo.dati[0]).sort(), ['creatoIl', 'id', 'nome', 'permessi', 'prefisso', 'scadeIl', 'ultimoUso']);
     assert.ok(!lista.testo.includes(dati.token));
     assert.ok(!lista.testo.includes(suDb.impronta));
 
@@ -399,5 +399,118 @@ describe('personal read-only API tokens', () => {
     assert.equal(reset.stato, 200);
     assert.equal((await server.richiesta('GET', '/utenti/dati-allenamento', { token: t3.token })).stato, 401);
     assert.equal(await prisma.tokenPersonale.count({ where: { utenteId: utente.id } }), 0);
+  });
+
+  it('creates gm_rw_ tokens with default 90d / custom expiration and rejects expired tokens (401)', async () => {
+    const creaRw = await server.richiesta('POST', '/utenti/token-personali', {
+      token: tokenPer(utente),
+      corpo: { nome: 'Claude RW', permessi: 'LETTURA_SCRITTURA' }
+    });
+    assert.equal(creaRw.stato, 201);
+    assert.ok(creaRw.corpo.dati.token.startsWith('gm_rw_'));
+    assert.equal(creaRw.corpo.dati.permessi, 'LETTURA_SCRITTURA');
+    assert.ok(creaRw.corpo.dati.scadeIl);
+    const giorniDefault = (new Date(creaRw.corpo.dati.scadeIl).getTime() - Date.now()) / 86400000;
+    assert.ok(giorniDefault > 89 && giorniDefault < 91);
+
+    const crea30 = await server.richiesta('POST', '/utenti/token-personali', {
+      token: tokenPer(utente),
+      corpo: { nome: 'RW 30gg', permessi: 'LETTURA_SCRITTURA', durataGiorni: 30 }
+    });
+    assert.equal(crea30.stato, 201);
+    const giorni30 = (new Date(crea30.corpo.dati.scadeIl).getTime() - Date.now()) / 86400000;
+    assert.ok(giorni30 > 29 && giorni30 < 31);
+
+    const invalido = await server.richiesta('POST', '/utenti/token-personali', {
+      token: tokenPer(utente),
+      corpo: { nome: 'Bad', permessi: 'LETTURA_SCRITTURA', durataGiorni: 999 }
+    });
+    assert.equal(invalido.stato, 400);
+
+    // Expire token in DB -> must return 401
+    await prisma.tokenPersonale.update({
+      where: { id: crea30.corpo.dati.id },
+      data: { scadeIl: new Date(Date.now() - 60000) }
+    });
+    const scaduto = await server.richiesta('GET', '/utenti/dati-allenamento', { token: crea30.corpo.dati.token });
+    assert.equal(scaduto.stato, 401);
+  });
+
+  it('allows gm_rw_ writes on own fitness resources while blocking profile, admin, PT, global plans and other users', async () => {
+    const { dati: rw } = (await server.richiesta('POST', '/utenti/token-personali', {
+      token: tokenPer(utente),
+      corpo: { nome: 'Assistente RW', permessi: 'LETTURA_SCRITTURA', durataGiorni: 30 }
+    })).corpo;
+
+    // 1. Measurements: create & delete own
+    const creaMis = await server.richiesta('POST', '/misurazioni', {
+      token: rw.token,
+      corpo: { peso: 64.5 }
+    });
+    assert.equal(creaMis.stato, 201);
+    const delMis = await server.richiesta('DELETE', `/misurazioni/${creaMis.corpo.dati.id}`, { token: rw.token });
+    assert.equal(delMis.stato, 200);
+
+    // 2. Personal plans: create, update & delete own
+    const creaSch = await server.richiesta('POST', '/schede', {
+      token: rw.token,
+      corpo: { titolo: 'Scheda AI', esercizi: [] }
+    });
+    assert.equal(creaSch.stato, 201);
+    const updSch = await server.richiesta('PUT', `/schede/${creaSch.corpo.dati.id}`, {
+      token: rw.token,
+      corpo: { titolo: 'Scheda AI Aggiornata', esercizi: [] }
+    });
+    assert.equal(updSch.stato, 200);
+    const delSch = await server.richiesta('DELETE', `/schede/${creaSch.corpo.dati.id}`, { token: rw.token });
+    assert.equal(delSch.stato, 200);
+
+    // 3. Schedule & free workout session: create & delete own
+    const creaPian = await server.richiesta('POST', '/pianificazione', {
+      token: rw.token,
+      corpo: { schedaId: scheda.id, data: '2026-12-15' }
+    });
+    assert.equal(creaPian.stato, 201);
+    const delPian = await server.richiesta('DELETE', `/pianificazione/${creaPian.corpo.dati.id}`, { token: rw.token });
+    assert.equal(delPian.stato, 200);
+
+    const creaSess = await server.richiesta('POST', '/sessioni', {
+      token: rw.token,
+      corpo: { libero: true }
+    });
+    assert.equal(creaSess.stato, 201);
+    const delSess = await server.richiesta('DELETE', `/sessioni/${creaSess.corpo.dati.id}`, { token: rw.token });
+    assert.equal(delSess.stato, 200);
+
+    // 4. Forbidden write routes -> 403
+    for (const [metodo, rotta, corpo] of [
+      ['PUT', '/utenti/profilo', { nome: 'Hacked' }],
+      ['PATCH', '/utenti/profilo', { nome: 'Hacked' }],
+      ['POST', '/utenti/token-personali', { nome: 'Altro' }],
+      ['DELETE', `/utenti/token-personali/${rw.id}`],
+      ['GET', '/pt/clienti'],
+      ['GET', '/admin/utenti'],
+      ['GET', `/misurazioni/cliente/${altro.id}`],
+      ['POST', '/pianificazione', { schedaId: scheda.id, data: '2026-12-16', utenteId: altro.id }]
+    ]) {
+      const res = await server.richiesta(metodo, rotta, { token: rw.token, corpo });
+      assert.equal(res.stato, 403, `expected 403 on ${metodo} ${rotta}, got ${res.stato}`);
+    }
+
+    // 5. Even SUPERADMIN gm_rw_ cannot create global plans or modify/delete another user's plan
+    const { dati: rwAdmin } = (await server.richiesta('POST', '/utenti/token-personali', {
+      token: tokenPer(admin),
+      corpo: { nome: 'Admin RW', permessi: 'LETTURA_SCRITTURA' }
+    })).corpo;
+
+    assert.equal((await server.richiesta('POST', '/schede', {
+      token: rwAdmin.token,
+      corpo: { titolo: 'Globale vietata', visibilita: 'GLOBALE', esercizi: [] }
+    })).stato, 403);
+    assert.equal((await server.richiesta('PUT', `/schede/${scheda.id}`, {
+      token: rwAdmin.token,
+      corpo: { titolo: 'Modifica altrui' }
+    })).stato, 403);
+    assert.equal((await server.richiesta('DELETE', `/schede/${scheda.id}`, { token: rwAdmin.token })).stato, 403);
   });
 });

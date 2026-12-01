@@ -484,7 +484,7 @@ export async function dettaglioSessione(req, res, next) {
     });
 
     if (!sessione) throw new ErroreNonTrovato(t('sessioniController.sessioneNonTrovata'));
-    if (sessione.utenteId !== req.utente.id && (req.utente.soloLettura || req.utente.ruolo !== 'SUPERADMIN')) {
+    if (sessione.utenteId !== req.utente.id && (req.utente.tokenPersonale || req.utente.ruolo !== 'SUPERADMIN')) {
       throw new ErroreNonAutorizzato(t('sessioniController.nonPuoiAccedere'));
     }
     // A finished workout opened from the workout screen (an old notification):

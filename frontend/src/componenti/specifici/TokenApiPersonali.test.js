@@ -58,4 +58,22 @@ describe('TokenApiPersonali', () => {
     expect(html).toContain(traduci('profilo.tokenApi.limiteRaggiunto', { max: 5 }));
     expect(html).toContain('disabled=""');
   });
+
+  it('shows permission badges and expiration states (active, expired, none)', () => {
+    const adesso = new Date();
+    const passato = new Date(adesso.getTime() - 5 * 86400000).toISOString();
+    const futuro = new Date(adesso.getTime() + 30 * 86400000).toISOString();
+    const html = disegna({
+      datiIniziali: [
+        { id: 1, nome: 'RO', prefisso: 'gm_ro_aaaaaaaa', permessi: 'SOLA_LETTURA', scadeIl: null, creatoIl: adesso.toISOString(), ultimoUso: null },
+        { id: 2, nome: 'RW Attivo', prefisso: 'gm_rw_bbbbbbbb', permessi: 'LETTURA_SCRITTURA', scadeIl: futuro, creatoIl: adesso.toISOString(), ultimoUso: null },
+        { id: 3, nome: 'RW Scaduto', prefisso: 'gm_rw_cccccccc', permessi: 'LETTURA_SCRITTURA', scadeIl: passato, creatoIl: adesso.toISOString(), ultimoUso: null }
+      ]
+    });
+    expect(html).toContain(traduci('profilo.tokenApi.permessoSoloLettura'));
+    expect(html).toContain(traduci('profilo.tokenApi.permessoScrittura'));
+    expect(html).toContain(traduci('profilo.tokenApi.senzaScadenza'));
+    expect(html).toContain('gm_rw_bbbbbbbb…');
+    expect(html).toContain('gm_rw_cccccccc…');
+  });
 });

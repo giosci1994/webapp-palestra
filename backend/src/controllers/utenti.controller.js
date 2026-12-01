@@ -86,7 +86,7 @@ export async function listaTokenPersonali(req, res, next) {
 /** POST /api/v1/utenti/token-personali — Creates a read-only API token (plain token returned once) */
 export async function creaTokenPersonale(req, res, next) {
   try {
-    const dati = await tokenPersonaliService.creaTokenPersonale(req.utente.id, req.body.nome);
+    const dati = await tokenPersonaliService.creaTokenPersonale(req.utente.id, req.body.nome, { permessi: req.body.permessi, durataGiorni: req.body.durataGiorni });
     res.status(201).json({
       successo: true,
       messaggio: t('utentiController.tokenPersonaleCreato'),
