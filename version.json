@@ -1,7 +1,21 @@
 {
-  "versione": "1.7.5",
+  "versione": "1.7.6",
   "build": "2026-12-01",
   "changelog": [
+    {
+      "versione": "1.7.6",
+      "data": "2026-12-01",
+      "modifiche": [
+        "Token API personali con scrittura (gm_rw_...): oltre ai token di sola lettura ora puoi creare token con lettura e scrittura limitata ai tuoi allenamenti, pianificazione, misurazioni corporee e schede personali",
+        "Scadenza configurabile per i token API: 90 giorni di default per i token di scrittura (sceglibile tra 30, 90, 180, 365 giorni o nessuna scadenza), con badge dei permessi e stato di scadenza nel profilo",
+        "Sicurezza stretta sui token personali: profilo in scrittura, password, gestione token, chat, rotte PT/admin, schede globali e dati di altri utenti restano sempre bloccati"
+      ],
+      "modificheEn": [
+        "Read-write personal API tokens (gm_rw_...): alongside read-only tokens, you can now create tokens with read and write access scoped strictly to your own workouts, schedule, body measurements and personal plans",
+        "Configurable expiration for API tokens: 90-day default for write tokens (selectable between 30, 90, 180, 365 days or no expiration), with permission badges and expiration status in Profile",
+        "Strict security boundaries on personal tokens: profile edits, password changes, token management, chats, PT/admin routes, global plans and other users' data remain always blocked"
+      ]
+    },
     {
       "versione": "1.7.5",
       "data": "2026-12-01",
