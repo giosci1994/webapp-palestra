@@ -12,7 +12,11 @@ import { nuovoToken, improntaToken } from '../utils/token.js';
 import { t } from '../i18n/index.js';
 import logger from '../utils/logger.js';
 
-export const PREFISSO_TOKEN_PERSONALE = 'gm_ro_';
+export const PREFISSO_TOKEN_LETTURA = 'gm_ro_';
+export const PREFISSO_TOKEN_SCRITTURA = 'gm_rw_';
+export const DURATA_DEFAULT_SCRITTURA_GIORNI = 90;
+export const DURATA_MAX_GIORNI = 365;
+export const PREFISSO_TOKEN_PERSONALE = PREFISSO_TOKEN_LETTURA;
 export const LUNGHEZZA_PREFISSO_VISIBILE = 14;
 export const MAX_TOKEN_PERSONALI = 5;
 
@@ -21,7 +25,9 @@ const SELEZIONE_METADATI = {
   nome: true,
   prefisso: true,
   creatoIl: true,
-  ultimoUso: true
+  ultimoUso: true,
+  permessi: true,
+  scadeIl: true
 };
 
 /** Lists all read-only tokens of a user (metadata only, never the fingerprint). */
@@ -34,10 +40,18 @@ export function elencaTokenPersonali(utenteId) {
 }
 
 /** Creates a new read-only token, enforcing the per-user ceiling. */
-export async function creaTokenPersonale(utenteId, nome) {
-  const token = `${PREFISSO_TOKEN_PERSONALE}${nuovoToken(32)}`;
+export async function creaTokenPersonale(utenteId, nome, { permessi = 'SOLA_LETTURA', durataGiorni } = {}) {
+  const prefissoTipo = permessi === 'LETTURA_SCRITTURA' ? PREFISSO_TOKEN_SCRITTURA : PREFISSO_TOKEN_LETTURA;
+  const token = `${prefissoTipo}${nuovoToken(32)}`;
   const prefisso = token.slice(0, LUNGHEZZA_PREFISSO_VISIBILE);
   const impronta = improntaToken(token);
+
+  let scadeIl = null;
+  if (typeof durataGiorni === 'number') {
+    scadeIl = new Date(Date.now() + durataGiorni * 24 * 60 * 60 * 1000);
+  } else if (durataGiorni === undefined && permessi === 'LETTURA_SCRITTURA') {
+    scadeIl = new Date(Date.now() + DURATA_DEFAULT_SCRITTURA_GIORNI * 24 * 60 * 60 * 1000);
+  }
 
   const creato = await prisma.$transaction(async (tx) => {
     // Serialize token creation per user so concurrent requests cannot exceed MAX_TOKEN_PERSONALI
@@ -47,7 +61,7 @@ export async function creaTokenPersonale(utenteId, nome) {
       throw new ErroreValidazione(t('utentiService.troppiTokenPersonali', { max: MAX_TOKEN_PERSONALI }));
     }
     return tx.tokenPersonale.create({
-      data: { utenteId, nome, prefisso, impronta },
+      data: { utenteId, nome, prefisso, impronta, permessi, scadeIl },
       select: SELEZIONE_METADATI
     });
   });

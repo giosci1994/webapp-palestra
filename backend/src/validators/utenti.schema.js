@@ -201,5 +201,7 @@ export const schemaCreaTokenPersonale = z.object({
   nome: z.string({ error: 'utentiSchema.nomeTokenNonValido' })
     .trim()
     .min(1, { error: 'utentiSchema.nomeTokenNonValido' })
-    .max(NOME_TOKEN_MAX, { error: 'utentiSchema.nomeTokenTroppoLungo' })
+    .max(NOME_TOKEN_MAX, { error: 'utentiSchema.nomeTokenTroppoLungo' }),
+  permessi: z.enum(['SOLA_LETTURA', 'LETTURA_SCRITTURA'], { error: 'utentiSchema.permessiTokenNonValidi' }).optional().default('SOLA_LETTURA'),
+  durataGiorni: z.number({ error: 'utentiSchema.durataTokenNonValida' }).int({ error: 'utentiSchema.durataTokenNonValida' }).min(1, { error: 'utentiSchema.durataTokenNonValida' }).max(365, { error: 'utentiSchema.durataTokenNonValida' }).nullable().optional()
 }, SE_NON_E_UN_OGGETTO);

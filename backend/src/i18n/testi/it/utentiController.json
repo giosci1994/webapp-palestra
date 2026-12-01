@@ -5,6 +5,6 @@
   "utenteEliminato": "Utente eliminato definitivamente",
   "profiloAggiornato": "Profilo aggiornato",
   "passwordAggiornata": "Password aggiornata: gli altri dispositivi sono stati scollegati",
-  "tokenPersonaleCreato": "Token API di sola lettura creato",
-  "tokenPersonaleRevocato": "Token API di sola lettura revocato"
+  "tokenPersonaleCreato": "Token API personale creato",
+  "tokenPersonaleRevocato": "Token API personale revocato"
 }

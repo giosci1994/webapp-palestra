@@ -23,6 +23,8 @@ export default function TokenApiPersonali({
   const { t } = useLingua();
   const [tokens, setTokens] = useState(datiIniziali);
   const [nome, setNome] = useState('');
+  const [permessi, setPermessi] = useState('SOLA_LETTURA');
+  const [durataGiorni, setDurataGiorni] = useState('');
   const [creando, setCreando] = useState(false);
   const [revocandoId, setRevocandoId] = useState(null);
   const [tokenAppenaCreato, setTokenAppenaCreato] = useState(tokenCreatoIniziale);
@@ -67,6 +69,11 @@ export default function TokenApiPersonali({
     }
   };
 
+  const cambiaPermessi = (nuovoPermesso) => {
+    setPermessi(nuovoPermesso);
+    setDurataGiorni(nuovoPermesso === 'LETTURA_SCRITTURA' ? '90' : '');
+  };
+
   const creaToken = async (e) => {
     e.preventDefault();
     const nomePulito = nome.trim();
@@ -74,7 +81,12 @@ export default function TokenApiPersonali({
     setErrore('');
     setCreando(true);
     try {
-      const r = await api.post('/utenti/token-personali', { nome: nomePulito });
+      const durata = durataGiorni === '' ? null : Number(durataGiorni);
+      const r = await api.post('/utenti/token-personali', {
+        nome: nomePulito,
+        permessi,
+        durataGiorni: durata
+      });
       const nuovo = r.dati;
       setTokenAppenaCreato(nuovo);
       setNome('');
@@ -83,6 +95,8 @@ export default function TokenApiPersonali({
           id: nuovo.id,
           nome: nuovo.nome,
           prefisso: nuovo.prefisso,
+          permessi: nuovo.permessi || permessi,
+          scadeIl: nuovo.scadeIl ?? null,
           creatoIl: nuovo.creatoIl,
           ultimoUso: nuovo.ultimoUso
         };
@@ -186,6 +200,46 @@ export default function TokenApiPersonali({
               {creando ? t('profilo.tokenApi.creazione') : t('profilo.tokenApi.genera')}
             </button>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="permessi-token-api" className="text-xs font-medium text-[var(--testo-secondario)]">
+                {t('profilo.tokenApi.permessiLabel')}
+              </label>
+              <select
+                id="permessi-token-api"
+                value={permessi}
+                onChange={e => cambiaPermessi(e.target.value)}
+                disabled={alLimite || creando}
+                className="campo-input text-xs !py-2"
+              >
+                <option value="SOLA_LETTURA">{t('profilo.tokenApi.permessoSoloLettura')}</option>
+                <option value="LETTURA_SCRITTURA">{t('profilo.tokenApi.permessoScrittura')}</option>
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="scadenza-token-api" className="text-xs font-medium text-[var(--testo-secondario)]">
+                {t('profilo.tokenApi.scadenzaLabel')}
+              </label>
+              <select
+                id="scadenza-token-api"
+                value={durataGiorni}
+                onChange={e => setDurataGiorni(e.target.value)}
+                disabled={alLimite || creando}
+                className="campo-input text-xs !py-2"
+              >
+                <option value="30">{t('profilo.tokenApi.durata30')}</option>
+                <option value="90">{t('profilo.tokenApi.durata90')}</option>
+                <option value="180">{t('profilo.tokenApi.durata180')}</option>
+                <option value="365">{t('profilo.tokenApi.durata365')}</option>
+                <option value="">{t('profilo.tokenApi.durataNessuna')}</option>
+              </select>
+            </div>
+          </div>
+          {permessi === 'LETTURA_SCRITTURA' && (
+            <p className="text-xs text-[var(--avviso)]">
+              {t('profilo.tokenApi.notaScrittura')}
+            </p>
+          )}
           {alLimite && (
             <p className="text-xs text-[var(--avviso)]">
               {t('profilo.tokenApi.limiteRaggiunto', { max: MAX_TOKEN_PERSONALI })}
@@ -226,30 +280,50 @@ export default function TokenApiPersonali({
           ) : tokens.length === 0 ? (
             <p className="text-sm text-[var(--testo-terziario)]">{t('profilo.tokenApi.nessuno')}</p>
           ) : (
-            tokens.map(tk => (
-              <div key={tk.id} className="flex items-center justify-between gap-3 px-4 py-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)]">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-medium truncate">{tk.nome}</p>
-                    <code className="text-[11px] font-mono text-[var(--accent)]">{tk.prefisso}…</code>
+            tokens.map(tk => {
+              const isScrittura = tk.permessi === 'LETTURA_SCRITTURA';
+              const isScaduto = Boolean(tk.scadeIl && new Date(tk.scadeIl) <= new Date());
+              return (
+                <div key={tk.id} className="flex items-center justify-between gap-3 px-4 py-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)]">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-medium truncate">{tk.nome}</p>
+                      <code className="text-[11px] font-mono text-[var(--accent)]">{tk.prefisso}…</code>
+                      <span
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-full border"
+                        style={isScrittura
+                          ? { borderColor: 'var(--avviso)', color: 'var(--avviso)' }
+                          : { borderColor: 'var(--bordo)', color: 'var(--testo-secondario)' }}
+                      >
+                        {isScrittura ? t('profilo.tokenApi.permessoScrittura') : t('profilo.tokenApi.permessoSoloLettura')}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--testo-terziario)] mt-0.5">
+                      {tk.ultimoUso
+                        ? t('profilo.tokenApi.creatoUsato', { data: formattaData(tk.creatoIl), ultimoUso: formattaDataRelativa(tk.ultimoUso) })
+                        : t('profilo.tokenApi.creatoMaiUsato', { data: formattaData(tk.creatoIl) })}
+                      {' · '}
+                      <span className={isScaduto ? 'text-[var(--pericolo)] font-medium' : ''}>
+                        {!tk.scadeIl
+                          ? t('profilo.tokenApi.senzaScadenza')
+                          : isScaduto
+                            ? t('profilo.tokenApi.scadutoIl', { data: formattaData(tk.scadeIl) })
+                            : t('profilo.tokenApi.scadeIl', { data: formattaData(tk.scadeIl) })}
+                      </span>
+                    </p>
                   </div>
-                  <p className="text-[11px] text-[var(--testo-terziario)] mt-0.5">
-                    {tk.ultimoUso
-                      ? t('profilo.tokenApi.creatoUsato', { data: formattaData(tk.creatoIl), ultimoUso: formattaDataRelativa(tk.ultimoUso) })
-                      : t('profilo.tokenApi.creatoMaiUsato', { data: formattaData(tk.creatoIl) })}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => revocaToken(tk)}
+                    disabled={revocandoId === tk.id}
+                    className="btn-secondario text-xs !py-1.5 !px-3 shrink-0 disabled:opacity-50"
+                    style={{ borderColor: 'var(--pericolo)', color: 'var(--pericolo)' }}
+                  >
+                    {revocandoId === tk.id ? '...' : t('profilo.tokenApi.revoca')}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => revocaToken(tk)}
-                  disabled={revocandoId === tk.id}
-                  className="btn-secondario text-xs !py-1.5 !px-3 shrink-0 disabled:opacity-50"
-                  style={{ borderColor: 'var(--pericolo)', color: 'var(--pericolo)' }}
-                >
-                  {revocandoId === tk.id ? '...' : t('profilo.tokenApi.revoca')}
-                </button>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

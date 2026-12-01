@@ -300,6 +300,11 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+enum PermessoTokenPersonale {
+  SOLA_LETTURA
+  LETTURA_SCRITTURA
+}
+
 // Read-only personal API tokens for external assistants and scripts.
 // Only the SHA-256 fingerprint (impronta) and a non-secret prefix are stored.
 model TokenPersonale {
@@ -310,6 +315,8 @@ model TokenPersonale {
   impronta  String    @unique
   creatoIl  DateTime  @default(now()) @map("creato_il")
   ultimoUso DateTime? @map("ultimo_uso")
+  permessi PermessoTokenPersonale @default(SOLA_LETTURA)
+  scadeIl  DateTime?              @map("scade_il")
 
   utente Utente @relation(fields: [utenteId], references: [id], onDelete: Cascade)
 

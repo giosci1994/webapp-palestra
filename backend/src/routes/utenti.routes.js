@@ -35,7 +35,7 @@ router.use(verificaToken);
 
 // Token management and full GDPR export require a normal JWT session (never a read-only token)
 const soloSessioneUtente = (req, res, next) => {
-  if (req.utente?.soloLettura) {
+  if (req.utente?.tokenPersonale) {
     return next(new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaRotta')));
   }
   next();
