@@ -93,6 +93,28 @@
     "preparazione": "Preparing the file…",
     "errore": "Download failed"
   },
+  "tokenApi": {
+    "titolo": "Read-only API tokens",
+    "descrizione": "Create a personal token so external assistants or scripts can read your plans, workouts, measurements, schedule and stats. It cannot modify data or access chats, emails, devices or PT clients. Changing or resetting your password revokes all tokens.",
+    "endpointTitolo": "Endpoint for assistants and scripts",
+    "copiaUrl": "Copy URL",
+    "copiaComando": "Copy curl",
+    "copiato": "Copied!",
+    "nomeLabel": "Token label",
+    "nomePlaceholder": "Claude",
+    "conteggio": "{count}/{max} active",
+    "genera": "Generate",
+    "creazione": "Generating…",
+    "limiteRaggiunto": "Limit of {max} tokens reached. Revoke an existing token to create a new one.",
+    "appenaCreatoTitolo": "Token \"{nome}\" created",
+    "appenaCreatoNota": "Copy it now: it is shown only once and will not be visible again.",
+    "copiaToken": "Copy token",
+    "nessuno": "No read-only tokens yet.",
+    "creatoUsato": "Created on {data} · used {ultimoUso}",
+    "creatoMaiUsato": "Created on {data} · Never used",
+    "revoca": "Revoke",
+    "confermaRevoca": "Revoke token \"{nome}\"? Any assistant or script using it will stop working immediately."
+  },
   "pt": {
     "titolo": "Your personal trainer",
     "nonIscritto": "You're not signed up with any personal trainer.",

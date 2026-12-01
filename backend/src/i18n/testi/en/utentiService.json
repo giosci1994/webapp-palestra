@@ -9,5 +9,7 @@
   "passwordAttualeErrata": "The current password is incorrect",
   "impossibileEliminareSuperAdmin": "Can't delete a SuperAdmin. Demote them to a regular user first.",
   "durataChatNonValida": "The chat retention must be a whole number of days from 0 (forever) to {max}",
-  "palestraNonTrovata": "Gym not found"
+  "palestraNonTrovata": "Gym not found",
+  "troppiTokenPersonali": "You can have at most {max} read-only tokens",
+  "tokenPersonaleNonTrovato": "Token not found"
 }

@@ -3,12 +3,85 @@
 // Verifies the token and attaches the user to the request
 // ============================================
 
+import path from 'node:path';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/database.js';
-import { ErroreNonAutenticato } from '../utils/errori.js';
+import { ErroreNonAutenticato, ErroreNonAutorizzato } from '../utils/errori.js';
 import logger from '../utils/logger.js';
 import { linguaSupportata, linguaCorrente, t } from '../i18n/index.js';
 import { conFuso, fusoDi, fusoValido } from '../utils/date.js';
+import { improntaToken } from '../utils/token.js';
+import { PREFISSO_TOKEN_PERSONALE } from '../services/tokenPersonali.service.js';
+
+const TOKEN_VERIFICATO = Symbol('tokenVerificato');
+const INTERVALLO_ULTIMO_USO_MS = 60 * 1000;
+
+const SELEZIONE_UTENTE = {
+  id: true,
+  email: true,
+  nome: true,
+  ruolo: true,
+  stato: true,
+  palestraId: true,
+  chatRetentionGiorni: true,
+  lingua: true,
+  linguaApp: true,
+  fusoOrario: true,
+  scalaSforzo: true
+};
+
+const ROTTE_ESATTE_SOLO_LETTURA = new Set([
+  '/utenti/dati-allenamento',
+  '/utenti/profilo',
+  '/attrezzature'
+]);
+
+const PREFISSI_SOLO_LETTURA = [
+  '/schede',
+  '/sessioni',
+  '/pianificazione',
+  '/statistiche',
+  '/esercizi'
+];
+
+function percorsoSottoApi(req) {
+  const combinato = `${req.baseUrl || ''}${req.path || ''}` || (req.originalUrl ? req.originalUrl.split('?')[0] : '');
+  let decodificato = combinato;
+  try {
+    decodificato = decodeURIComponent(combinato);
+  } catch {
+    return '';
+  }
+  const normalizzato = path.posix.normalize(decodificato);
+  const senzaPrefisso = normalizzato.startsWith('/api/v1/')
+    ? normalizzato.slice('/api/v1'.length)
+    : normalizzato === '/api/v1'
+      ? '/'
+      : normalizzato;
+  return senzaPrefisso.length > 1 && senzaPrefisso.endsWith('/')
+    ? senzaPrefisso.slice(0, -1)
+    : senzaPrefisso;
+}
+
+function rottaConsentitaSoloLettura(rotta) {
+  if (!rotta) return false;
+  if (ROTTE_ESATTE_SOLO_LETTURA.has(rotta)) return true;
+  if (rotta === '/misurazioni') return true;
+  if (rotta.startsWith('/misurazioni/')) {
+    return rotta !== '/misurazioni/cliente' && !rotta.startsWith('/misurazioni/cliente/');
+  }
+  return PREFISSI_SOLO_LETTURA.some(prefisso => rotta === prefisso || rotta.startsWith(`${prefisso}/`));
+}
+
+function verificaStatoAttivo(utente, lingua = linguaCorrente()) {
+  if (utente.stato !== 'ATTIVO') {
+    throw new ErroreNonAutenticato(
+      utente.stato === 'BANNATO'
+        ? t('autenticazione.accountSospeso', {}, lingua)
+        : t('autenticazione.accountInAttesa', {}, lingua)
+    );
+  }
+}
 
 /**
  * Checks that the user of a verified access token still exists and is active,
@@ -22,17 +95,7 @@ export async function controllaSessione(payload, lingua = linguaCorrente()) {
   const utente = await prisma.utente.findUnique({
     where: { id: payload.utenteId },
     select: {
-      id: true,
-      email: true,
-      nome: true,
-      ruolo: true,
-      stato: true,
-      palestraId: true,
-      chatRetentionGiorni: true,
-      lingua: true,
-      linguaApp: true,
-      fusoOrario: true,
-      scalaSforzo: true,
+      ...SELEZIONE_UTENTE,
       ...(payload.famiglia && {
         refreshTokens: { where: { famiglia: payload.famiglia, revocato: false }, select: { id: true }, take: 1 }
       })
@@ -49,23 +112,60 @@ export async function controllaSessione(payload, lingua = linguaCorrente()) {
     throw new ErroreNonAutenticato(t('autenticazione.sessioneChiusa', {}, lingua));
   }
 
-  if (utente.stato !== 'ATTIVO') {
-    throw new ErroreNonAutenticato(
-      utente.stato === 'BANNATO'
-        ? t('autenticazione.accountSospeso', {}, lingua)
-        : t('autenticazione.accountInAttesa', {}, lingua)
-    );
-  }
+  verificaStatoAttivo(utente, lingua);
 
   return datiUtente;
 }
 
+async function verificaTokenPersonale(token, req) {
+  const record = await prisma.tokenPersonale.findUnique({
+    where: { impronta: improntaToken(token) },
+    select: {
+      id: true,
+      ultimoUso: true,
+      utente: { select: SELEZIONE_UTENTE }
+    }
+  });
+
+  if (!record?.utente) {
+    throw new ErroreNonAutenticato(t('autenticazione.tokenNonValido'));
+  }
+
+  verificaStatoAttivo(record.utente);
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaMetodo'));
+  }
+
+  if (!rottaConsentitaSoloLettura(percorsoSottoApi(req))) {
+    throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaRotta'));
+  }
+
+  if (req.query?.utenteId !== undefined && req.query.utenteId !== String(record.utente.id)) {
+    throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaAltroUtente'));
+  }
+
+  const adesso = new Date();
+  if (!record.ultimoUso || (adesso.getTime() - record.ultimoUso.getTime()) >= INTERVALLO_ULTIMO_USO_MS) {
+    prisma.tokenPersonale.update({
+      where: { id: record.id },
+      data: { ultimoUso: adesso }
+    }).catch(err => logger.warn({ tokenId: record.id, err: err.message }, 'Ultimo uso token non aggiornato'));
+  }
+
+  return record.utente;
+}
+
 /**
- * JWT authentication middleware.
- * Extracts the token from the Authorization: Bearer <token> header
- * Checks that it is valid and attaches the decoded user to req.utente
+ * JWT / personal read-only token authentication middleware.
+ * Extracts the token from the Authorization: Bearer <token> header,
+ * verifies it and attaches the user to req.utente.
  */
 export async function verificaToken(req, res, next) {
+  if (req[TOKEN_VERIFICATO]) {
+    return next();
+  }
+
   try {
     const headerAuth = req.headers.authorization;
 
@@ -75,7 +175,15 @@ export async function verificaToken(req, res, next) {
 
     const token = headerAuth.split(' ')[1];
 
-    // Verify and decode the token
+    if (token.startsWith(PREFISSO_TOKEN_PERSONALE)) {
+      const datiUtente = await verificaTokenPersonale(token, req);
+      // Do not overwrite linguaApp or fusoOrario saved by the user's phone
+      req.utente = { ...datiUtente, famiglia: null, soloLettura: true };
+      req[TOKEN_VERIFICATO] = true;
+      return conFuso(fusoDi(datiUtente), next);
+    }
+
+    // Verify and decode the JWT
     const payload = jwt.verify(token, process.env.JWT_SEGRETO_ACCESS);
 
     const datiUtente = await controllaSessione(payload);
@@ -100,9 +208,10 @@ export async function verificaToken(req, res, next) {
     // Attach the user to the request, with the session it comes from, and
     // run the rest of the request in their time zone
     req.utente = { ...datiUtente, famiglia: payload.famiglia ?? null };
+    req[TOKEN_VERIFICATO] = true;
     conFuso(fusoDi(datiUtente), next);
   } catch (errore) {
-    if (errore instanceof ErroreNonAutenticato) {
+    if (errore instanceof ErroreNonAutenticato || errore instanceof ErroreNonAutorizzato) {
       return next(errore);
     }
 

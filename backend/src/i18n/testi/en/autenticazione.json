@@ -6,5 +6,8 @@
   "accountInAttesa": "Your account is awaiting approval",
   "tokenScaduto": "Access token expired",
   "tokenNonValido": "Invalid access token",
-  "erroreAutenticazione": "Authentication error"
+  "erroreAutenticazione": "Authentication error",
+  "tokenSoloLetturaMetodo": "This read-only token only allows GET requests",
+  "tokenSoloLetturaRotta": "This endpoint cannot be accessed with a read-only token",
+  "tokenSoloLetturaAltroUtente": "A read-only token can only access your own data"
 }

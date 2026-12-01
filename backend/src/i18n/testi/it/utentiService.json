@@ -9,5 +9,7 @@
   "passwordAttualeErrata": "La password attuale non è corretta",
   "impossibileEliminareSuperAdmin": "Impossibile eliminare un SuperAdmin. Declassalo prima a UTENTE.",
   "durataChatNonValida": "La durata dei messaggi deve essere un numero intero di giorni da 0 (per sempre) a {max}",
-  "palestraNonTrovata": "Palestra non trovata"
+  "palestraNonTrovata": "Palestra non trovata",
+  "troppiTokenPersonali": "Puoi avere al massimo {max} token di sola lettura",
+  "tokenPersonaleNonTrovato": "Token non trovato"
 }

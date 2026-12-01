@@ -76,6 +76,7 @@ async function risolviAgenda(richiedente, utenteIdRichiesto) {
   if (!idValido(bersaglioId)) throw new ErroreValidazione(t('pianificazioneController.campoNonValido', { campo: 'utenteId' }));
 
   if (bersaglioId === richiedente.id) return bersaglioId;
+  if (richiedente.soloLettura) throw new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaAltroUtente'));
   if (richiedente.ruolo === 'SUPERADMIN') return bersaglioId;
 
   if (richiedente.ruolo === 'PERSONAL_TRAINER') {

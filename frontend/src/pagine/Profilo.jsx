@@ -24,6 +24,7 @@ import ImpostazioniNotifiche from '../componenti/specifici/ImpostazioniNotifiche
 import SceltaLingua from '../componenti/specifici/SceltaLingua.jsx';
 import SceltaTema from '../componenti/specifici/SceltaTema.jsx';
 import SceltaScalaSforzo from '../componenti/specifici/SceltaScalaSforzo.jsx';
+import TokenApiPersonali from '../componenti/specifici/TokenApiPersonali.jsx';
 
 // `v` is the value saved on the account, `chiave` the translation key of its label
 const OBIETTIVI = [
@@ -654,6 +655,8 @@ export default function Profilo() {
                   {erroreDati && <p className="text-xs text-[var(--pericolo)] mt-2">{erroreDati}</p>}
                 </div>
               </div>
+              {/* Personal read-only API tokens */}
+              <TokenApiPersonali />
             </motion.div>
           )}
 

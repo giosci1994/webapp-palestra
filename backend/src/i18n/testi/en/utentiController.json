@@ -4,5 +4,7 @@
   "ruoloAggiornato": "Role updated",
   "utenteEliminato": "User permanently deleted",
   "profiloAggiornato": "Profile updated",
-  "passwordAggiornata": "Password updated: your other devices have been signed out"
+  "passwordAggiornata": "Password updated: your other devices have been signed out",
+  "tokenPersonaleCreato": "Read-only API token created",
+  "tokenPersonaleRevocato": "Read-only API token revoked"
 }
