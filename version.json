@@ -1,7 +1,19 @@
 {
-  "versione": "1.7.4",
-  "build": "2026-11-30",
+  "versione": "1.7.5",
+  "build": "2026-12-01",
   "changelog": [
+    {
+      "versione": "1.7.5",
+      "data": "2026-12-01",
+      "modifiche": [
+        "Token API di sola lettura: nel profilo (Privacy e sicurezza) puoi generare e revocare fino a 5 token personali (gm_ro_...) per far leggere a script o assistenti esterni le tue schede, la pianificazione, gli allenamenti registrati, i record e le misurazioni",
+        "Endpoint dati allenamento (/api/v1/utenti/dati-allenamento): riepilogo JSON dedicato con i soli dati fitness del tuo account, senza chat private, notifiche, email o dispositivi"
+      ],
+      "modificheEn": [
+        "Read-only API tokens: in Profile (Privacy & security) you can generate and revoke up to 5 personal tokens (gm_ro_...) so external scripts or assistants can read your plans, schedule, logged workouts, records and body measurements",
+        "Training data endpoint (/api/v1/utenti/dati-allenamento): dedicated JSON summary with only your account's fitness data, excluding private chats, notifications, email and devices"
+      ]
+    },
     {
       "versione": "1.7.4",
       "data": "2026-11-30",
