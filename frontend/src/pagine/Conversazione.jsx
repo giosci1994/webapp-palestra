@@ -226,14 +226,24 @@ export default function Conversazione() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-sm truncate">{nomeVisibile}</p>
-          <p className="text-[10px] text-[var(--testo-terziario)]">
+          <p className="text-[10px] text-[var(--testo-terziario)] flex items-center gap-1">
             {staScrivendo
               ? t('conversazione.staScrivendo')
               : altroOnline
-                ? t('conversazione.online')
+                ? (
+                  <>
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--successo)]" aria-hidden="true" />
+                    <span>{t('conversazione.online')}</span>
+                  </>
+                )
                 : altroUltimoAccesso
                   ? t('conversazione.visto', { quando: formattaDataRelativa(altroUltimoAccesso) })
-                  : t('conversazione.offline')}
+                  : (
+                    <>
+                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--testo-terziario)]" aria-hidden="true" />
+                      <span>{t('conversazione.offline')}</span>
+                    </>
+                  )}
           </p>
         </div>
       </div>

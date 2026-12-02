@@ -16,7 +16,11 @@ import { usaRir, scalaDi, formattaSforzo } from '../utils/sforzo.js';
 import { blocchiStorico } from '../utils/superset.js';
 import { GRUPPI_MUSCOLARI, DURATA_SOSPETTA_MINUTI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trash2, Link2, Shuffle, Zap } from 'lucide-react';
+import {
+  Trash2, Link2, Shuffle, Zap, ScrollText, ClipboardList,
+  AlertTriangle, Timer, Package, Dumbbell, X, Flame
+} from 'lucide-react';
+import IconaSimbolo from '../componenti/comuni/IconaSimbolo.jsx';
 import AggiungiAllenamentoPassato from '../componenti/specifici/AggiungiAllenamentoPassato.jsx';
 import ModificaAllenamento from '../componenti/specifici/ModificaAllenamento.jsx';
 
@@ -179,7 +183,7 @@ export default function StoricoAllenamenti() {
         </div>
       ) : sessioni.length === 0 && !caricamento ? (
         <div className="glass-card p-8 text-center">
-          <div className="text-4xl mb-3">📜</div>
+          <ScrollText size={38} className="mx-auto mb-3 text-[var(--accent)]" aria-hidden="true" />
           <p className="text-[var(--testo-secondario)]">
             {schedaFiltro ? t('storicoAllenamenti.vuotoConFiltro') : t('storicoAllenamenti.vuoto')}
           </p>
@@ -203,7 +207,7 @@ export default function StoricoAllenamenti() {
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-lg">📋</span>
+                      <ClipboardList size={18} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
                       <h3 className="font-semibold text-lg truncate">{titoloAllenamento(sessione)}</h3>
                     </div>
                     <p className="text-xs text-[var(--testo-terziario)]">
@@ -229,7 +233,9 @@ export default function StoricoAllenamenti() {
                     className="flex items-center gap-2 p-3 rounded-[var(--raggio-sm)] bg-[var(--bg-terziario)]"
                     title={durataSospetta(sessione) ? t('storicoAllenamenti.durataInsolitaTitolo') : undefined}
                   >
-                    <span className="text-sm">{durataSospetta(sessione) ? '⚠️' : '⏱'}</span>
+                    {durataSospetta(sessione)
+                      ? <AlertTriangle size={16} className="text-[var(--avviso)] shrink-0" aria-hidden="true" />
+                      : <Timer size={16} className="text-[var(--accent)] shrink-0" aria-hidden="true" />}
                     <div>
                       <p className="text-sm font-bold" style={durataSospetta(sessione) ? { color: 'var(--avviso)' } : undefined}>
                         {formattaDurata(sessione.durataMinuti)}
@@ -238,14 +244,14 @@ export default function StoricoAllenamenti() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 p-3 rounded-[var(--raggio-sm)] bg-[var(--bg-terziario)]">
-                    <span className="text-sm">📦</span>
+                    <Package size={16} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
                     <div>
                       <p className="text-sm font-bold">{formattaPeso(sessione.volumeTotaleKg)} kg</p>
                       <p className="text-[10px] text-[var(--testo-terziario)]">{t('storicoAllenamenti.volume')}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 p-3 rounded-[var(--raggio-sm)] bg-[var(--bg-terziario)]">
-                    <span className="text-sm">💪</span>
+                    <Dumbbell size={16} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
                     <div>
                       <p className="text-sm font-bold">{sessione.esercizi.length}</p>
                       <p className="text-[10px] text-[var(--testo-terziario)]">{t('storicoAllenamenti.esercizi')}</p>
@@ -339,7 +345,7 @@ export default function StoricoAllenamenti() {
                     aria-label={t('comune.chiudi')}
                     className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--bg-terziario)] hover:bg-[var(--bordo-hover)] transition-colors"
                   >
-                    ✕
+                    <X size={16} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -369,7 +375,7 @@ export default function StoricoAllenamenti() {
                 {/* Workout left open: the fix is one tap away */}
                 {durataSospetta(sessioneAperta) && (
                   <div className="flex items-center gap-3 p-3 rounded-[var(--raggio-md)] border border-[var(--avviso)]/40 bg-[var(--avviso-dim)]">
-                    <span className="text-lg">⚠️</span>
+                    <AlertTriangle size={18} className="text-[var(--avviso)] shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold" style={{ color: 'var(--avviso)' }}>{t('storicoAllenamenti.durataInsolita')}</p>
                       <p className="text-xs text-[var(--testo-secondario)] mt-0.5">
@@ -434,7 +440,7 @@ export default function StoricoAllenamenti() {
                                 color: gruppo?.colore || 'var(--accent)'
                               }}
                             >
-                              {gruppo?.emoji || '💪'}
+                              <IconaSimbolo nome={gruppo?.icona} fallback="Dumbbell" size={16} />
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="font-semibold text-sm truncate">
@@ -487,7 +493,7 @@ export default function StoricoAllenamenti() {
                                       : serie.tipo === 'DROP' ? t('storicoAllenamenti.dropDellaSerie', { numero: serie.serieNumero })
                                         : serie.tipo === 'CEDIMENTO' ? t('storicoAllenamenti.cedimento') : undefined}
                                   >
-                                    {serie.tipo === 'RISCALDAMENTO' ? '🔥' : serie.tipo === 'DROP' ? '↳' : serie.tipo === 'CEDIMENTO' ? (
+                                    {serie.tipo === 'RISCALDAMENTO' ? <Flame size={14} className="text-[var(--avviso)]" aria-hidden="true" /> : serie.tipo === 'DROP' ? '↳' : serie.tipo === 'CEDIMENTO' ? (
                                       <>
                                         <span>{serie.serieNumero}</span>
                                         <span

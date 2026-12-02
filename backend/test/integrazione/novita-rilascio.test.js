@@ -11,7 +11,7 @@ beforeEach(() => svuotaDatabase());
 
 const storie = [
   { versione: '1.2.0', titolo: 'Della versione prima' },
-  { versione: '1.3.0', titolo: 'Notifiche', icona: '🔔', punti: [{ icona: '⏱️', testo: 'Recupero finito' }], ctaRotta: '/profilo' },
+  { versione: '1.3.0', titolo: 'Notifiche', icona: 'Bell', punti: [{ icona: 'Timer', testo: 'Recupero finito' }], ctaRotta: '/profilo' },
   { versione: '1.3.0', titolo: 'Progressione', ordine: 2 }
 ];
 
@@ -22,8 +22,8 @@ describe('applicaNovita', () => {
 
     const righe = await prisma.novita.findMany({ orderBy: [{ ordine: 'asc' }, { creatoIl: 'desc' }] });
     assert.deepEqual(righe.map(r => r.titolo), ['Notifiche', 'Progressione']);
-    assert.equal(righe[0].icona, '🔔');
-    assert.deepEqual(JSON.parse(righe[0].punti), [{ icona: '⏱️', testo: 'Recupero finito' }]);
+    assert.equal(righe[0].icona, 'Bell');
+    assert.deepEqual(JSON.parse(righe[0].punti), [{ icona: 'Timer', testo: 'Recupero finito' }]);
     assert.equal(righe[0].ctaRotta, '/profilo');
     assert.equal(righe[0].attiva, true);
     assert.equal(righe[1].ordine, 2);

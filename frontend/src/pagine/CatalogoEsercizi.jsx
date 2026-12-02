@@ -11,7 +11,6 @@ import { api } from '../config/api.js';
 import { indicizzaEsercizi, cerca } from '../utils/ricerca.js';
 import { usePreferiti } from '../hooks/usePreferiti.js';
 import { useAPezzi } from '../hooks/useAPezzi.js';
-import { GRUPPI_MUSCOLARI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Search, X, Play, ChevronDown, ChevronUp, 
@@ -25,28 +24,28 @@ import SuggerisciEsercizio from '../componenti/specifici/SuggerisciEsercizio.jsx
 // valoreTradotto() and etichettaOpzione() below.
 const DIFFICULTY_OPTIONS = [
   { value: '' },
-  { value: 'Principiante', emoji: '🟢' },
-  { value: 'Novizio', emoji: '🔵' },
-  { value: 'Intermedio', emoji: '🟡' },
-  { value: 'Avanzato', emoji: '🟠' },
-  { value: 'Esperto', emoji: '🔴' },
-  { value: 'Master', emoji: '⚫' },
-  { value: 'Gran Master', emoji: '💎' },
-  { value: 'Leggendario', emoji: '👑' },
+  { value: 'Principiante' },
+  { value: 'Novizio' },
+  { value: 'Intermedio' },
+  { value: 'Avanzato' },
+  { value: 'Esperto' },
+  { value: 'Master' },
+  { value: 'Gran Master' },
+  { value: 'Leggendario' },
 ];
 
 const BODY_REGION_OPTIONS = [
   { value: '' },
-  { value: 'Parte Superiore', emoji: '💪' },
-  { value: 'Parte Inferiore', emoji: '🦵' },
-  { value: 'Core', emoji: '🧱' },
-  { value: 'Tutto il Corpo', emoji: '🏋️' },
+  { value: 'Parte Superiore' },
+  { value: 'Parte Inferiore' },
+  { value: 'Core' },
+  { value: 'Tutto il Corpo' },
 ];
 
 const MECHANICS_OPTIONS = [
   { value: '' },
-  { value: 'Composto', emoji: '🔗' },
-  { value: 'Isolamento', emoji: '🎯' },
+  { value: 'Composto' },
+  { value: 'Isolamento' },
 ];
 
 /**
@@ -60,10 +59,10 @@ function valoreTradotto(t, gruppo, valore) {
   return testo === chiave ? valore : testo;
 }
 
-/** What a filter option shows: emoji and name, or "All…" for the empty one */
+/** What a filter option shows: translated name, or "All…" for the empty one */
 function etichettaOpzione(t, gruppo, opzione) {
   if (!opzione.value) return t(`catalogoEsercizi.${gruppo}.tutte`);
-  return `${opzione.emoji} ${valoreTradotto(t, gruppo, opzione.value)}`;
+  return valoreTradotto(t, gruppo, opzione.value);
 }
 
 const DIFFICULTY_COLORS = {
@@ -120,7 +119,6 @@ function VideoPlayer({ url, nome }) {
 // --- Expanded Exercise Card component ---
 function EsercizioCard({ esercizio, isExpanded, onToggle, preferito, onPreferito }) {
   const { t } = useLingua();
-  const gruppo = GRUPPI_MUSCOLARI[esercizio.gruppoMuscoloPrimario];
   const diffColor = DIFFICULTY_COLORS[esercizio.difficulty] || { bg: 'rgba(100,100,100,0.15)', text: '#94A3B8' };
   
   return (
@@ -136,12 +134,6 @@ function EsercizioCard({ esercizio, isExpanded, onToggle, preferito, onPreferito
         onClick={onToggle}
         className="flex-1 min-w-0 flex items-center gap-3 pl-6 pr-2 py-4 text-left hover:bg-[var(--bg-terziario)] transition-colors"
       >
-        {/* Muscle group emoji */}
-        <div className="w-10 h-10 rounded-[var(--raggio-sm)] flex items-center justify-center text-lg shrink-0"
-             style={{ background: gruppo?.colore ? `${gruppo.colore}22` : 'var(--bg-terziario)' }}>
-          {gruppo?.emoji || '💪'}
-        </div>
-
         {/* Name and info */}
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-[var(--testo-primario)] truncate text-[0.95rem]">{nomeEsercizio(esercizio)}</p>
@@ -414,7 +406,7 @@ export default function CatalogoEsercizi() {
                 <select value={filtroGruppo} onChange={e => setFiltroGruppo(e.target.value)} className="campo-input text-sm">
                   <option value="">{t('catalogoEsercizi.tuttiMuscoli')}</option>
                   {gruppiUnici.map(g => (
-                    <option key={g} value={g}>{GRUPPI_MUSCOLARI[g]?.emoji || '💪'} {nomeGruppo(g)}</option>
+                    <option key={g} value={g}>{nomeGruppo(g)}</option>
                   ))}
                 </select>
 
@@ -452,25 +444,26 @@ export default function CatalogoEsercizi() {
         <button
           onClick={() => setSoloPreferiti(!soloPreferiti)}
           aria-pressed={soloPreferiti}
-          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border inline-flex items-center gap-1.5 ${
             soloPreferiti
               ? 'bg-[var(--accent-dim)] border-[var(--accent-glow)] text-[var(--accent)]'
               : 'bg-[var(--bg-terziario)] border-[var(--bordo)] text-[var(--testo-secondario)] hover:border-[var(--bordo-hover)]'
           }`}
         >
-          {preferiti.size > 0 ? t('catalogoEsercizi.preferitiConteggio', { numero: preferiti.size }) : t('catalogoEsercizi.preferiti')}
+          <Star size={13} fill={soloPreferiti ? 'currentColor' : 'none'} className="text-[var(--stella)]" aria-hidden="true" />
+          <span>{preferiti.size > 0 ? t('catalogoEsercizi.preferitiConteggio', { numero: preferiti.size }) : t('catalogoEsercizi.preferiti')}</span>
         </button>
         {BODY_REGION_OPTIONS.filter(r => r.value).map(region => (
           <button
             key={region.value}
             onClick={() => setFiltroRegion(filtroRegion === region.value ? '' : region.value)}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border inline-flex items-center ${
               filtroRegion === region.value 
                 ? 'bg-[var(--accent-dim)] border-[var(--accent-glow)] text-[var(--accent)]'
                 : 'bg-[var(--bg-terziario)] border-[var(--bordo)] text-[var(--testo-secondario)] hover:border-[var(--bordo-hover)]'
             }`}
           >
-            {etichettaOpzione(t, 'regione', region)}
+            <span>{etichettaOpzione(t, 'regione', region)}</span>
           </button>
         ))}
       </div>

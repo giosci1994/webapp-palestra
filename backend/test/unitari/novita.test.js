@@ -10,8 +10,8 @@ const storia = (campi = {}) => ({
   versione: '1.3.0',
   titolo: 'Una novita',
   sottotitolo: 'Due parole',
-  icona: '🔔',
-  punti: [{ icona: '⏱️', testo: 'Primo punto' }],
+  icona: 'Bell',
+  punti: [{ icona: 'Timer', testo: 'Primo punto' }],
   ctaTesto: 'Provala',
   ctaRotta: '/profilo?tab=notifiche',
   coloreInizio: '#ec4899',
@@ -37,7 +37,7 @@ describe('problemiStorie', () => {
       storia({ titolo: '' }),
       storia({ titolo: 'Colori', coloreFine: 'viola' }),
       storia({ titolo: 'Rotta', ctaRotta: 'https://esempio.it' }),
-      storia({ titolo: 'Punti', punti: [{ icona: '⏱️' }] })
+      storia({ titolo: 'Punti', punti: [{ icona: 'Timer' }] })
     ]);
     assert.equal(problemi.length, 5);
     assert.match(problemi[0], /Storia 1 \(«Una novita»\): versione/);
@@ -62,7 +62,7 @@ describe('righeDellaVersione', () => {
     const righe = righeDellaVersione([storia({ versione: '1.2.0', titolo: 'Vecchia' }), storia()], '1.3.0', adesso);
     assert.equal(righe.length, 1);
     assert.equal(righe[0].titolo, 'Una novita');
-    assert.equal(righe[0].punti, JSON.stringify([{ icona: '⏱️', testo: 'Primo punto' }]));
+    assert.equal(righe[0].punti, JSON.stringify([{ icona: 'Timer', testo: 'Primo punto' }]));
     assert.equal(righe[0].ordine, 0);
     assert.equal(righe[0].attiva, true);
     assert.deepEqual(righe[0].creatoIl, adesso);
@@ -81,7 +81,7 @@ describe('righeDellaVersione', () => {
 });
 
 describe('stories in English', () => {
-  const inglese = { titolo: 'News', sottotitolo: 'Sub', punti: [{ icona: '⏱️', testo: 'First point' }], ctaTesto: 'Go' };
+  const inglese = { titolo: 'News', sottotitolo: 'Sub', punti: [{ icona: 'Timer', testo: 'First point' }], ctaTesto: 'Go' };
 
   it('the English version must have a title and the same points as the story', () => {
     assert.deepEqual(problemiStorie([storia({ en: inglese })]), []);

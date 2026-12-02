@@ -5,6 +5,7 @@
 // ============================================
 
 import { useState, useEffect, useCallback } from 'react';
+import { MessageCircle, Mail } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { api } from '../config/api.js';
@@ -199,7 +200,7 @@ export default function Chat() {
         /* Conversation list */
         conversazioni.length === 0 ? (
           <div className="glass-card p-card-inner text-center">
-            <div className="text-4xl mb-3">💬</div>
+            <div className="flex justify-center mb-3 text-[var(--accent)]"><MessageCircle size={36} aria-hidden="true" /></div>
             <p className="text-[var(--testo-secondario)]">{t('chat.nessunaConversazione')}</p>
             <p className="text-xs text-[var(--testo-terziario)] mt-1">
               {t('chat.cercaPerIniziare')}
@@ -255,7 +256,7 @@ export default function Chat() {
         /* Request list */
         richieste.length === 0 ? (
           <div className="glass-card p-card-inner text-center">
-            <div className="text-4xl mb-3">✉️</div>
+            <div className="flex justify-center mb-3 text-[var(--accent)]"><Mail size={36} aria-hidden="true" /></div>
             <p className="text-[var(--testo-secondario)]">{t('chat.nessunaRichiesta')}</p>
           </div>
         ) : (

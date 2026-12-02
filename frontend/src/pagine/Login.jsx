@@ -7,6 +7,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { api } from '../config/api.js';
 import { motion } from 'framer-motion';
+import { Dumbbell } from 'lucide-react';
 import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import FooterLegale from '../componenti/comuni/FooterLegale.jsx';
 import { useLingua } from '../hooks/useLingua.js';
@@ -86,7 +87,9 @@ export default function Login() {
       >
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="text-5xl mb-3">🏋️</div>
+          <div className="w-14 h-14 rounded-2xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center mx-auto mb-3">
+            <Dumbbell size={28} aria-hidden="true" />
+          </div>
           <h1 className="text-3xl font-extrabold testo-gradient">GymMaster</h1>
           <p className="text-[var(--testo-secondario)] mt-1 text-sm">
             {t('login.sottotitolo')}

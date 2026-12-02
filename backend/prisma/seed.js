@@ -27,7 +27,7 @@ function caricaJSON(nomeFile) {
 // so the Telegram bot can add them to plans.
 async function garantisciCardio() {
   const creati = await garantisciEserciziCardio(prisma);
-  if (creati > 0) console.log(`✅ Esercizi cardio garantiti: ${creati} creati`);
+  if (creati > 0) console.log(`Esercizi cardio garantiti: ${creati} creati`);
 }
 
 // Creates the first in-app "what's new" story (Telegram bot) only if the table
@@ -39,11 +39,11 @@ async function garantisciNovitaIniziale() {
     data: {
       titolo: 'Il bot Telegram è arrivato',
       sottotitolo: 'Crea e consulta le tue schede direttamente da Telegram',
-      icona: '🤖',
+      icona: 'Bot',
       punti: JSON.stringify([
-        { icona: '💬', testo: 'Crea schede parlando col bot mentre ti alleni' },
-        { icona: '📋', testo: 'Leggi e scarica le tue schede ovunque' },
-        { icona: '🔥', testo: 'Aggiungi cardio e riscaldamento a voce' }
+        { icona: 'MessageCircle', testo: 'Crea schede parlando col bot mentre ti alleni' },
+        { icona: 'ClipboardList', testo: 'Leggi e scarica le tue schede ovunque' },
+        { icona: 'Flame', testo: 'Aggiungi cardio e riscaldamento a voce' }
       ]),
       ctaTesto: 'Collega Telegram',
       ctaRotta: '/profilo',
@@ -53,9 +53,9 @@ async function garantisciNovitaIniziale() {
           titolo: 'The Telegram bot is here',
           sottotitolo: 'Create and check your plans right from Telegram',
           punti: [
-            { icona: '💬', testo: 'Create plans by chatting with the bot while you train' },
-            { icona: '📋', testo: 'Read and download your plans anywhere' },
-            { icona: '🔥', testo: 'Add cardio and warm-up by typing' }
+            { icona: 'MessageCircle', testo: 'Create plans by chatting with the bot while you train' },
+            { icona: 'ClipboardList', testo: 'Read and download your plans anywhere' },
+            { icona: 'Flame', testo: 'Add cardio and warm-up by typing' }
           ],
           ctaTesto: 'Link Telegram'
         }
@@ -66,11 +66,11 @@ async function garantisciNovitaIniziale() {
       ordine: 0
     }
   });
-  console.log('✅ Novità iniziale (bot Telegram) creata');
+  console.log('Novità iniziale (bot Telegram) creata');
 }
 
 async function main() {
-  console.log('🌱 Inizio seeding del database GymMaster...\n');
+  console.log('Inizio seeding del database GymMaster...\n');
 
   // Load the datasets only once (reused by the guard and by the sections)
   const attrezzatureJSON = caricaJSON('attrezzature.json');
@@ -99,7 +99,7 @@ async function main() {
     numPalestre >= palestreJSON.length &&
     numEsercizi >= eserciziJSON.length
   ) {
-    console.log('✅ Database già popolato — seeding saltato (nessuna modifica).');
+    console.log('Database già popolato — seeding saltato (nessuna modifica).');
     return;
   }
 
@@ -130,9 +130,9 @@ async function main() {
         puntiEsperienza: 0
       }
     });
-    console.log(`✅ SuperAdmin creato: ${emailAdmin}`);
+    console.log(`SuperAdmin creato: ${emailAdmin}`);
   } else {
-    console.log(`⏭️  SuperAdmin già esistente: ${emailAdmin}`);
+    console.log(`SuperAdmin già esistente: ${emailAdmin}`);
   }
 
   // === 2. EQUIPMENT ===
@@ -154,7 +154,7 @@ async function main() {
       attrezzatureCreate++;
     }
   }
-  console.log(`✅ Attrezzature: ${attrezzatureCreate} create (${attrezzatureJSON.length - attrezzatureCreate} già esistenti)`);
+  console.log(`Attrezzature: ${attrezzatureCreate} create (${attrezzatureJSON.length - attrezzatureCreate} già esistenti)`);
 
   // === 3. GYMS ===
   let palestreCreate = 0;
@@ -180,7 +180,7 @@ async function main() {
       palestreCreate++;
     }
   }
-  console.log(`✅ Palestre: ${palestreCreate} create (${palestreJSON.length - palestreCreate} già esistenti)`);
+  console.log(`Palestre: ${palestreCreate} create (${palestreJSON.length - palestreCreate} già esistenti)`);
 
   // === 4. EXERCISES (3,242 from the Functional Fitness v2.9 database) ===
   let eserciziCreati = 0;
@@ -197,7 +197,7 @@ async function main() {
     batches.push(eserciziJSON.slice(i, i + BATCH_SIZE));
   }
 
-  console.log(`📦 Importazione ${eserciziJSON.length} esercizi in ${batches.length} batch...`);
+  console.log(`Importazione ${eserciziJSON.length} esercizi in ${batches.length} batch...`);
 
   for (const [batchIdx, batch] of batches.entries()) {
     for (const es of batch) {
@@ -221,11 +221,11 @@ async function main() {
     // Progress every 10 batches
     if ((batchIdx + 1) % 10 === 0 || batchIdx === batches.length - 1) {
       const progresso = Math.round(((batchIdx + 1) / batches.length) * 100);
-      console.log(`  📊 Progresso: ${progresso}% (${eserciziCreati} creati, ${eserciziSkipped} esistenti)`);
+      console.log(`  Progresso: ${progresso}% (${eserciziCreati} creati, ${eserciziSkipped} esistenti)`);
     }
   }
 
-  console.log(`✅ Esercizi: ${eserciziCreati} creati (${eserciziSkipped} già esistenti)`);
+  console.log(`Esercizi: ${eserciziCreati} creati (${eserciziSkipped} già esistenti)`);
 
   // === 5. GYM-EQUIPMENT LINKS ===
   // Every gym has all the equipment by default
@@ -255,7 +255,7 @@ async function main() {
       }
     }
   }
-  console.log(`✅ Collegamenti palestra-attrezzatura: ${collegamentiCreati} creati`);
+  console.log(`Collegamenti palestra-attrezzatura: ${collegamentiCreati} creati`);
 
   // === 6. GLOBAL WORKOUT PLANS ===
   const admin = await prisma.utente.findFirst({ where: { ruolo: 'SUPERADMIN' } });
@@ -339,10 +339,10 @@ async function main() {
         schedeCreate++;
       }
     }
-    console.log(`✅ Schede globali: ${schedeCreate} create`);
+    console.log(`Schede globali: ${schedeCreate} create`);
   }
 
-  console.log('\n🎉 Seeding completato con successo!');
+  console.log('\nSeeding completato con successo!');
 }
 
 main()
@@ -350,7 +350,7 @@ main()
     await prisma.$disconnect();
   })
   .catch(async (errore) => {
-    console.error('❌ Errore durante il seeding:', errore);
+    console.error('Errore durante il seeding:', errore);
     await prisma.$disconnect();
     process.exit(1);
   });

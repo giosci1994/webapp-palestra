@@ -197,14 +197,14 @@ def translate_muscle(muscle_en):
 
 
 def main():
-    print("📂 Apertura file Excel...")
+    print("Apertura file Excel...")
     wb = openpyxl.load_workbook(EXCEL_PATH)
     ws = wb['Exercises']
     
     # Read all the rows (for indexed access)
     rows = list(ws.rows)
     total_rows = len(rows) - DATA_START_ROW
-    print(f"📊 Righe dati trovate: {total_rows}")
+    print(f"Righe dati trovate: {total_rows}")
     
     esercizi = []
     attrezzature_set = set()
@@ -291,16 +291,16 @@ def main():
         
         esercizi.append(esercizio)
     
-    print(f"\n✅ Esercizi estratti: {len(esercizi)}")
-    print(f"⏭️  Righe saltate (vuote): {skipped}")
-    print(f"🎬 Con link video: {video_count}")
-    print(f"🏋️  Attrezzature uniche: {len(attrezzature_set)}")
+    print(f"\nEsercizi estratti: {len(esercizi)}")
+    print(f"Righe saltate (vuote): {skipped}")
+    print(f"Con link video: {video_count}")
+    print(f"Attrezzature uniche: {len(attrezzature_set)}")
     
     # --- Save exercises JSON ---
     esercizi_path = os.path.join(OUTPUT_DIR, 'esercizi.json')
     with open(esercizi_path, 'w', encoding='utf-8') as f:
         json.dump(esercizi, f, ensure_ascii=False, indent=2)
-    print(f"\n💾 Salvato: {esercizi_path}")
+    print(f"\nSalvato: {esercizi_path}")
     
     # --- Generate extra equipment ---
     # Automatic categorization
@@ -350,10 +350,10 @@ def main():
     attr_path = os.path.join(OUTPUT_DIR, 'attrezzature_importate.json')
     with open(attr_path, 'w', encoding='utf-8') as f:
         json.dump(nuove_attrezzature, f, ensure_ascii=False, indent=2)
-    print(f"💾 Salvato: {attr_path}")
+    print(f"Salvato: {attr_path}")
     
     # --- Final statistics ---
-    print("\n📊 === STATISTICHE ===")
+    print("\n=== STATISTICHE ===")
     
     # Muscle groups
     from collections import Counter
@@ -374,7 +374,7 @@ def main():
     for r, c in regions.most_common():
         print(f"  {r}: {c}")
     
-    print(f"\n🎉 Conversione completata!")
+    print("\nConversione completata.")
 
 
 if __name__ == '__main__':

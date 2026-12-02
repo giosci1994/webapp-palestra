@@ -3,31 +3,29 @@
 // ============================================
 
 import { useState, useEffect, useCallback } from 'react';
+import { Pencil, Trash2, X } from 'lucide-react';
 import { api } from '../config/api.js';
 import { useLingua } from '../hooks/useLingua.js';
+import { ICONE_NOVITA } from '../utils/icone.js';
+import IconaSimbolo from '../componenti/comuni/IconaSimbolo.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Emojis offered for the "what's new" stories (grid picker)
-const EMOJI_LISTA = [
-  '✨','💪','🏋️','🔥','⚡','🎯','🏆','🥇','📈','📊','⏱️','💯','✅','🚀','❤️','🧘',
-  '🤸','🏃','🚴','🤖','📱','💬','📋','📝','🔔','🎉','⭐','🌟','💎','🦾','🍎','🥗',
-  '💧','😴','📅','🥊','🧠','👏','🙌','😊'
-];
-
-// Emoji picker grid (inline, no overflow/clipping)
-function GrigliaEmoji({ onSelect }) {
+// Lucide icon picker grid (inline, no overflow/clipping)
+function GrigliaIcone({ onSelect }) {
   return (
     <div className="grid grid-cols-8 gap-1 p-2 rounded-xl bg-[var(--bg-terziario)] border border-[var(--bordo)] max-h-40 overflow-y-auto">
-      {EMOJI_LISTA.map(e => (
-        <button key={e} type="button" onClick={() => onSelect(e)}
-          className="text-xl rounded-lg p-1.5 hover:bg-[var(--bg-secondario)] transition-colors">{e}</button>
+      {ICONE_NOVITA.map(nome => (
+        <button key={nome} type="button" onClick={() => onSelect(nome)} title={nome} aria-label={nome}
+          className="rounded-lg p-2 flex items-center justify-center text-[var(--testo-primario)] hover:bg-[var(--bg-secondario)] transition-colors">
+          <IconaSimbolo nome={nome} size={18} />
+        </button>
       ))}
     </div>
   );
 }
 
 const FORM_VUOTO = {
-  titolo: '', sottotitolo: '', icona: '✨',
+  titolo: '', sottotitolo: '', icona: 'Sparkles',
   punti: [{ icona: '', testo: '' }],
   ctaTesto: '', ctaRotta: '',
   coloreInizio: '#8b5cf6', coloreFine: '#06b6d4',
@@ -61,7 +59,7 @@ export default function AdminNovita() {
       const punti = parsePunti(n.punti);
       setEditId(n.id);
       setForm({
-        titolo: n.titolo || '', sottotitolo: n.sottotitolo || '', icona: n.icona || '✨',
+        titolo: n.titolo || '', sottotitolo: n.sottotitolo || '', icona: n.icona || 'Sparkles',
         punti: punti.length ? punti : [{ icona: '', testo: '' }],
         ctaTesto: n.ctaTesto || '', ctaRotta: n.ctaRotta || '',
         coloreInizio: n.coloreInizio || '#8b5cf6', coloreFine: n.coloreFine || '#06b6d4',
@@ -111,10 +109,12 @@ export default function AdminNovita() {
               <div>
                 <div className="grid grid-cols-[72px_1fr] gap-3">
                   <button type="button" onClick={() => setPickerAperto(pickerAperto === 'icona' ? null : 'icona')}
-                    className="campo-input text-center text-2xl cursor-pointer" title={t('adminNovita.scegliEmoji')}>{form.icona || '✨'}</button>
+                    className="campo-input flex items-center justify-center cursor-pointer text-[var(--accent)]" title={t('adminNovita.scegliIcona')} aria-label={t('adminNovita.scegliIcona')}>
+                    <IconaSimbolo nome={form.icona} fallback="Sparkles" size={22} />
+                  </button>
                   <input value={form.titolo} onChange={e => setForm(p => ({ ...p, titolo: e.target.value }))} className="campo-input" placeholder={t('adminNovita.titoloCampo')} />
                 </div>
-                {pickerAperto === 'icona' && <div className="mt-2"><GrigliaEmoji onSelect={e => { setForm(p => ({ ...p, icona: e })); setPickerAperto(null); }} /></div>}
+                {pickerAperto === 'icona' && <div className="mt-2"><GrigliaIcone onSelect={nome => { setForm(p => ({ ...p, icona: nome })); setPickerAperto(null); }} /></div>}
               </div>
               <input value={form.sottotitolo} onChange={e => setForm(p => ({ ...p, sottotitolo: e.target.value }))} className="campo-input" placeholder={t('adminNovita.sottotitolo')} />
 
@@ -124,13 +124,15 @@ export default function AdminNovita() {
                   <div key={i} className="rounded-xl border border-[var(--bordo)] p-2 flex flex-col gap-2">
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => setPickerAperto(pickerAperto === `punto-${i}` ? null : `punto-${i}`)}
-                        className="w-12 h-10 shrink-0 rounded-lg bg-[var(--bg-terziario)] text-xl flex items-center justify-center hover:bg-[var(--bg-secondario)] transition-colors" title={t('adminNovita.scegliEmoji')}>
-                        {p.icona || '🙂'}
+                        className="w-12 h-10 shrink-0 rounded-lg bg-[var(--bg-terziario)] flex items-center justify-center text-[var(--accent)] hover:bg-[var(--bg-secondario)] transition-colors" title={t('adminNovita.scegliIcona')} aria-label={t('adminNovita.scegliIcona')}>
+                        <IconaSimbolo nome={p.icona} fallback="CircleDot" size={18} />
                       </button>
                       <input value={p.testo} onChange={e => setPunto(i, 'testo', e.target.value)} className="campo-input flex-1 min-w-0" placeholder={t('adminNovita.descrizionePunto')} />
-                      <button type="button" onClick={() => rimuoviPunto(i)} className="px-2 text-[var(--pericolo)] shrink-0" title={t('adminNovita.rimuovi')}>✕</button>
+                      <button type="button" onClick={() => rimuoviPunto(i)} className="px-2 text-[var(--pericolo)] shrink-0 flex items-center justify-center" title={t('adminNovita.rimuovi')} aria-label={t('adminNovita.rimuovi')}>
+                        <X size={16} />
+                      </button>
                     </div>
-                    {pickerAperto === `punto-${i}` && <GrigliaEmoji onSelect={e => { setPunto(i, 'icona', e); setPickerAperto(null); }} />}
+                    {pickerAperto === `punto-${i}` && <GrigliaIcone onSelect={nome => { setPunto(i, 'icona', nome); setPickerAperto(null); }} />}
                   </div>
                 ))}
                 <button onClick={aggiungiPunto} className="btn-secondario text-sm self-start">{t('adminNovita.nuovoPunto')}</button>
@@ -165,14 +167,16 @@ export default function AdminNovita() {
         <div className="flex flex-col gap-2">
           {lista.map(n => (
             <div key={n.id} className="glass-card px-card-inner py-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0" style={{ background: `linear-gradient(135deg, ${n.coloreInizio || '#8b5cf6'}, ${n.coloreFine || '#06b6d4'})` }}>{n.icona || '✨'}</div>
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0" style={{ background: `linear-gradient(135deg, ${n.coloreInizio || '#8b5cf6'}, ${n.coloreFine || '#06b6d4'})` }}>
+                <IconaSimbolo nome={n.icona} fallback="Sparkles" size={20} />
+              </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold truncate">{n.titolo}</p>
                 <p className="text-xs text-[var(--testo-terziario)] truncate">{t('adminNovita.sottotitoloOrdine', { sottotitolo: n.sottotitolo || '—', ordine: n.ordine })}</p>
               </div>
               <button onClick={() => toggleAttiva(n)} className={`text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${n.attiva ? 'bg-[var(--successo-dim)] text-[var(--successo)]' : 'bg-[var(--bg-terziario)] text-[var(--testo-terziario)]'}`}>{n.attiva ? t('adminNovita.attiva') : t('adminNovita.nascosta')}</button>
-              <button onClick={() => apriForm(n)} className="p-2 text-[var(--testo-secondario)] shrink-0" title={t('comune.modifica')}>✏️</button>
-              <button onClick={() => elimina(n.id)} className="p-2 text-[var(--pericolo)] shrink-0" title={t('comune.elimina')}>🗑️</button>
+              <button onClick={() => apriForm(n)} className="p-2 text-[var(--testo-secondario)] shrink-0" title={t('comune.modifica')} aria-label={t('comune.modifica')}><Pencil size={16} /></button>
+              <button onClick={() => elimina(n.id)} className="p-2 text-[var(--pericolo)] shrink-0" title={t('comune.elimina')} aria-label={t('comune.elimina')}><Trash2 size={16} /></button>
             </div>
           ))}
         </div>

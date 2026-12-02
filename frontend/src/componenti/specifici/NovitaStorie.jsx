@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../../config/api.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
+import IconaSimbolo from '../comuni/IconaSimbolo.jsx';
 import { useLingua } from '../../hooks/useLingua.js';
 
 const CHIAVE_VISTE = 'novita_viste';
@@ -146,8 +147,8 @@ export default function NovitaStorie({ onOccupato }) {
                   {storia.immagine ? (
                     <img src={storia.immagine} alt="" className="w-16 h-16 rounded-[18px] mx-auto object-cover" />
                   ) : (
-                    <div className="w-16 h-16 rounded-[18px] mx-auto flex items-center justify-center text-3xl" style={{ background: 'rgba(255,255,255,0.18)' }}>
-                      {storia.icona || '✨'}
+                    <div className="w-16 h-16 rounded-[18px] mx-auto flex items-center justify-center text-white" style={{ background: 'rgba(255,255,255,0.18)' }}>
+                      <IconaSimbolo nome={storia.icona} fallback="Sparkles" size={30} />
                     </div>
                   )}
                 </div>
@@ -162,8 +163,8 @@ export default function NovitaStorie({ onOccupato }) {
                     <div className="flex flex-col gap-3 mt-4">
                       {punti.map((p, i) => (
                         <div key={i} className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style={{ background: 'var(--accent-dim)' }}>
-                            {p.icona || '•'}
+                          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--accent)] shrink-0" style={{ background: 'var(--accent-dim)' }}>
+                            <IconaSimbolo nome={p.icona} fallback="CircleDot" size={18} />
                           </div>
                           <span className="text-sm text-[var(--testo-secondario)]">{p.testo}</span>
                         </div>

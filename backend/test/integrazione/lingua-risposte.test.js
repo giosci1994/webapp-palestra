@@ -53,10 +53,10 @@ describe('texts built by the routes', () => {
     await prisma.novita.createMany({ data: [
       {
         titolo: 'Notifiche', sottotitolo: 'Anche a schermo bloccato', ordine: 1,
-        punti: JSON.stringify([{ icona: '⏱️', testo: 'Recupero finito' }]), ctaTesto: 'Attivale', ctaRotta: '/profilo',
+        punti: JSON.stringify([{ icona: 'Timer', testo: 'Recupero finito' }]), ctaTesto: 'Attivale', ctaRotta: '/profilo',
         traduzioni: JSON.stringify({ en: {
           titolo: 'Notifications', sottotitolo: 'Even with the screen locked',
-          punti: [{ icona: '⏱️', testo: 'Rest is over' }], ctaTesto: 'Turn them on'
+          punti: [{ icona: 'Timer', testo: 'Rest is over' }], ctaTesto: 'Turn them on'
         } })
       },
       { titolo: 'Solo in italiano', ordine: 2 }
@@ -67,7 +67,7 @@ describe('texts built by the routes', () => {
     assert.deepEqual(en.corpo.dati.map(n => n.titolo), ['Notifications', 'Solo in italiano']);
     const [inglese] = en.corpo.dati;
     assert.equal(inglese.sottotitolo, 'Even with the screen locked');
-    assert.deepEqual(JSON.parse(inglese.punti), [{ icona: '⏱️', testo: 'Rest is over' }]);
+    assert.deepEqual(JSON.parse(inglese.punti), [{ icona: 'Timer', testo: 'Rest is over' }]);
     assert.deepEqual([inglese.ctaTesto, inglese.ctaRotta], ['Turn them on', '/profilo']);
     assert.equal(it.corpo.dati[0].ctaTesto, 'Attivale');
     // The translations stay on the server

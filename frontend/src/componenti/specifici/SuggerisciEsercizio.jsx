@@ -4,6 +4,8 @@
 // ============================================
 
 import { useState, useEffect } from 'react';
+import { Lightbulb, CheckCircle2, PenLine } from 'lucide-react';
+import IconaSimbolo from '../comuni/IconaSimbolo.jsx';
 import { api } from '../../config/api.js';
 import { GRUPPI_MUSCOLARI } from '../../utils/costanti.js';
 import { nomeGruppo } from '../../utils/formattatori.js';
@@ -72,7 +74,9 @@ export default function SuggerisciEsercizio({ className }) {
         whileTap={{ scale: 0.99 }}
       >
         <div className="flex items-center gap-3">
-          <span className="text-2xl">💡</span>
+          <span className="w-9 h-9 rounded-xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center shrink-0">
+            <Lightbulb size={18} aria-hidden="true" />
+          </span>
           <div className="text-left">
             <p className="font-semibold text-sm">{t('suggerisciEsercizio.nonTrovi')}</p>
             <p className="text-xs text-[var(--testo-terziario)]">{t('suggerisciEsercizio.suggerisciNuovo')}</p>
@@ -104,7 +108,9 @@ export default function SuggerisciEsercizio({ className }) {
                   animate={{ opacity: 1, scale: 1 }}
                   className="text-center py-6"
                 >
-                  <span className="text-5xl mb-4 block">✅</span>
+                  <div className="flex justify-center text-[var(--successo)] mb-4">
+                    <CheckCircle2 size={44} aria-hidden="true" />
+                  </div>
                   <h3 className="text-lg font-bold mb-2">{t('suggerisciEsercizio.inviata')}</h3>
                   <p className="text-sm text-[var(--testo-secondario)] mb-4">
                     {t('suggerisciEsercizio.inviataDescrizione')}
@@ -122,7 +128,7 @@ export default function SuggerisciEsercizio({ className }) {
                 /* Suggestion form */
                 <div className="flex flex-col gap-3">
                   <h3 className="font-semibold text-sm text-[var(--testo-secondario)] flex items-center gap-2">
-                    <span>📝</span> {t('suggerisciEsercizio.proponi')}
+                    <PenLine size={15} aria-hidden="true" /> {t('suggerisciEsercizio.proponi')}
                   </h3>
 
                   <input
@@ -142,7 +148,7 @@ export default function SuggerisciEsercizio({ className }) {
                     >
                       <option value="" disabled>{t('suggerisciEsercizio.gruppoPrimario')}</option>
                       {gruppi.map(g => (
-                        <option key={g} value={g}>{GRUPPI_MUSCOLARI[g]?.emoji} {nomeGruppo(g)}</option>
+                        <option key={g} value={g}>{nomeGruppo(g)}</option>
                       ))}
                     </select>
 
@@ -153,7 +159,7 @@ export default function SuggerisciEsercizio({ className }) {
                     >
                       <option value="">{t('suggerisciEsercizio.gruppoSecondario')}</option>
                       {gruppi.map(g => (
-                        <option key={g} value={g}>{GRUPPI_MUSCOLARI[g]?.emoji} {nomeGruppo(g)}</option>
+                        <option key={g} value={g}>{nomeGruppo(g)}</option>
                       ))}
                     </select>
                   </div>
@@ -206,7 +212,9 @@ export default function SuggerisciEsercizio({ className }) {
                         <div className="flex flex-col gap-2 mt-3">
                           {suggerimenti.map(s => (
                             <div key={s.id} className="flex items-center gap-3 p-2.5 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)]">
-                              <span className="text-lg">{GRUPPI_MUSCOLARI[s.gruppoMuscoloPrimario]?.emoji || '💪'}</span>
+                              <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: (GRUPPI_MUSCOLARI[s.gruppoMuscoloPrimario]?.colore || '#6366F1') + '22', color: GRUPPI_MUSCOLARI[s.gruppoMuscoloPrimario]?.colore || '#6366F1' }}>
+                                <IconaSimbolo nome={GRUPPI_MUSCOLARI[s.gruppoMuscoloPrimario]?.icona} fallback="Dumbbell" size={16} />
+                              </span>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium truncate">{s.nome}</p>
                                 <p className="text-[10px] text-[var(--testo-terziario)]">{nomeGruppo(s.gruppoMuscoloPrimario)}</p>

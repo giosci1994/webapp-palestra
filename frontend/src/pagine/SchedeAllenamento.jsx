@@ -11,6 +11,7 @@ import { LIVELLI } from '../utils/costanti.js';
 import { formattaData, nomeGruppo } from '../utils/formattatori.js';
 import { useLingua } from '../hooks/useLingua.js';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ClipboardList, User, Globe, Star, Search, X, Download, Plus } from 'lucide-react';
 import CreaScheda from '../componenti/specifici/CreaScheda.jsx';
 import StellaPreferita from '../componenti/comuni/StellaPreferita.jsx';
 import { usePreferiti } from '../hooks/usePreferiti.js';
@@ -137,13 +138,15 @@ export default function SchedeAllenamento() {
             <button
               onClick={() => setModalitaSelezione(true)}
               title={t('schedeAllenamento.unisciSchede')}
-              className="text-sm font-semibold px-3 py-2 rounded-lg border border-[var(--bordo-light)] text-[var(--testo-secondary,var(--testo-secondario))] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+              className="text-sm font-semibold px-3 py-2 rounded-lg border border-[var(--bordo-light)] text-[var(--testo-secondary,var(--testo-secondario))] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-1.5"
             >
-              {t('schedeAllenamento.esporta')}
+              <Download size={15} aria-hidden="true" />
+              <span>{t('schedeAllenamento.esporta')}</span>
             </button>
           )}
-          <button onClick={() => setMostraCrea(true)} className="btn-primario">
-            {t('schedeAllenamento.nuovaScheda')}
+          <button onClick={() => setMostraCrea(true)} className="btn-primario inline-flex items-center gap-1.5">
+            <Plus size={16} aria-hidden="true" />
+            <span>{t('schedeAllenamento.nuovaScheda')}</span>
           </button>
         </div>
       </div>
@@ -198,24 +201,27 @@ export default function SchedeAllenamento() {
       {/* Category filter tab */}
       <div className="schede-tab-container">
         {[
-          { id: 'tutte', label: t('schedeAllenamento.tab.tutte'), icona: '📋' },
-          { id: 'mie', label: t('schedeAllenamento.tab.mie'), icona: '👤' },
-          { id: 'globali', label: t('schedeAllenamento.tab.globali'), icona: '🌍' },
-          { id: 'preferite', label: t('schedeAllenamento.tab.preferite'), icona: '⭐' }
-        ].map(f => (
+          { id: 'tutte', label: t('schedeAllenamento.tab.tutte'), Icona: ClipboardList },
+          { id: 'mie', label: t('schedeAllenamento.tab.mie'), Icona: User },
+          { id: 'globali', label: t('schedeAllenamento.tab.globali'), Icona: Globe },
+          { id: 'preferite', label: t('schedeAllenamento.tab.preferite'), Icona: Star }
+        ].map(f => {
+          const TabIcona = f.Icona;
+          return (
           <button key={f.id}
             onClick={() => setFiltro(f.id)}
             className={`schede-tab ${filtro === f.id ? 'attivo' : ''}`}>
-            <span className="schede-tab-icona">{f.icona}</span>
+            <TabIcona size={15} className="schede-tab-icona" aria-hidden="true" />
             {f.label}
           </button>
-        ))}
+          );
+        })}
       </div>
 
       {/* Advanced filters bar */}
       <div className="schede-filtri-avanzati">
         <div className="schede-filtro-ricerca">
-          <span className="schede-filtro-icona">🔍</span>
+          <Search size={15} className="schede-filtro-icona" aria-hidden="true" />
           <input
             type="text"
             value={ricercaNome}
@@ -224,7 +230,7 @@ export default function SchedeAllenamento() {
             className="schede-filtro-input"
           />
           {ricercaNome && (
-            <button onClick={() => setRicercaNome('')} className="schede-filtro-clear">✕</button>
+            <button onClick={() => setRicercaNome('')} aria-label={t('schedeAllenamento.reset')} className="schede-filtro-clear flex items-center justify-center"><X size={14} aria-hidden="true" /></button>
           )}
         </div>
 
@@ -265,7 +271,7 @@ export default function SchedeAllenamento() {
         </div>
       ) : schedeFiltrate.length === 0 ? (
         <div className="glass-card p-8 text-center">
-          <div className="text-4xl mb-3">📋</div>
+          <ClipboardList size={38} className="mx-auto mb-3 text-[var(--accent)]" aria-hidden="true" />
           <p className="text-[var(--testo-secondario)]">
             {filtriAttivi
               ? t('schedeAllenamento.nessunaCorrispondenza')

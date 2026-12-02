@@ -364,7 +364,7 @@ describe('bot: an exercise no longer in the catalog is taken out of the draft', 
     geminiFinto([chiama('termina_scheda', { titolo: 'Legs' }), { text: 'Saved!' }]);
     const risposta = await bot('messaggio', { testo: 'done' });
     assert.equal(risposta.stato, 200);
-    assert.equal(risposta.corpo.dati.risposta, 'Saved!\n\n⚠️ Removed from the plan, no longer in the catalog: Lunge.');
+    assert.equal(risposta.corpo.dati.risposta, 'Saved!\n\nRemoved from the plan, no longer in the catalog: Lunge.');
     const [scheda] = await schedeDi(utente);
     assert.equal(scheda.esercizi.length, 1);
   });

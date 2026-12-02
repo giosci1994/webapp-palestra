@@ -146,7 +146,7 @@ describe("\"what's new\" stories", () => {
   });
 
   it('created active unless said otherwise, the points saved as JSON', async () => {
-    const punti = [{ icona: '⏱️', testo: 'Recupero finito' }];
+    const punti = [{ icona: 'Timer', testo: 'Recupero finito' }];
     const risposta = await comeAdmin('POST', '/admin/novita', { titolo: 'Notifiche', punti, ordine: '2', ctaRotta: '/profilo' });
     assert.equal(risposta.stato, 201);
     const n = risposta.corpo.dati;
@@ -167,7 +167,7 @@ describe("\"what's new\" stories", () => {
 
   it('updated only in the fields sent', async () => {
     const { dati } = (await comeAdmin('POST', '/admin/novita', {
-      titolo: 'Notifiche', sottotitolo: 'Sotto', punti: [{ icona: '⏱️', testo: 'Uno' }], ordine: 3
+      titolo: 'Notifiche', sottotitolo: 'Sotto', punti: [{ icona: 'Timer', testo: 'Uno' }], ordine: 3
     })).corpo;
     const risposta = await comeAdmin('PUT', `/admin/novita/${dati.id}`, { titolo: 'Avvisi', attiva: 0, punti: null, ordine: 'x' });
     assert.equal(risposta.stato, 200);

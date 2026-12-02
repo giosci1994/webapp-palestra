@@ -50,7 +50,7 @@ export async function inviaEmailVerifica(utente, token) {
   <div style="background:#0A0A0F;padding:32px 16px;font-family:Inter,Arial,sans-serif;color:#E8E8F0">
     <div style="max-width:480px;margin:0 auto;background:#12121A;border:1px solid #26263A;border-radius:16px;overflow:hidden">
       <div style="padding:28px 28px 0;text-align:center">
-        <div style="font-size:40px">🏋️</div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#10b981">GymMaster</div>
         <h1 style="margin:8px 0 4px;font-size:22px;color:#fff">${t('emailService.verifica.titolo')}</h1>
         <p style="margin:0;color:#A0A0B8;font-size:14px">${t('emailService.verifica.saluto', { nome: testoHtml(utente.nome || '') })}</p>
       </div>
@@ -71,7 +71,7 @@ export async function inviaEmailReset(utente, token) {
   <div style="background:#0A0A0F;padding:32px 16px;font-family:Inter,Arial,sans-serif;color:#E8E8F0">
     <div style="max-width:480px;margin:0 auto;background:#12121A;border:1px solid #26263A;border-radius:16px;overflow:hidden">
       <div style="padding:28px 28px 0;text-align:center">
-        <div style="font-size:40px">🔑</div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#10b981">GymMaster</div>
         <h1 style="margin:8px 0 4px;font-size:22px;color:#fff">${t('emailService.reset.titolo')}</h1>
         <p style="margin:0;color:#A0A0B8;font-size:14px">${t('emailService.reset.saluto', { nome: testoHtml(utente.nome || '') })}</p>
       </div>

@@ -16,6 +16,11 @@ import { formattaNumero, formattaDurata, formattaDataRelativa, nomeEsercizio, no
 import { formattaCarico } from '../utils/carico.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  X, Plus, Calendar, Megaphone, Link2, Users, Mail,
+  Dumbbell, Check, Timer, Package, Trophy
+} from 'lucide-react';
+import IconaSimbolo from '../componenti/comuni/IconaSimbolo.jsx';
+import {
   AreaChart, Area,
   XAxis, YAxis, CartesianGrid, ResponsiveContainer
 } from 'recharts';
@@ -267,7 +272,7 @@ export default function DashboardPT() {
         </div>
         {posto && <PulsanteSepara nome={es.nome} onClick={() => cambiaGruppiPT(lista => separa(lista, idx))} />}
         <button onClick={() => rimuoviEsercizioDaScheda(idx)} aria-label={t('dashboardPT.rimuoviEsercizio', { nome: es.nome })}
-          className="min-w-11 min-h-11 flex items-center justify-center text-[var(--pericolo)] text-xs opacity-60 hover:opacity-100">✕</button>
+          className="min-w-11 min-h-11 flex items-center justify-center text-[var(--pericolo)] text-xs opacity-60 hover:opacity-100"><X size={15} aria-hidden="true" /></button>
         {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
           <div className="basis-full">
             <SelettoreRiserve
@@ -330,17 +335,17 @@ export default function DashboardPT() {
           <div className="glass-card p-4">
             <p className="text-xs font-bold uppercase tracking-wide text-[var(--testo-terziario)] mb-3">{t('dashboardPT.azioniRapide')}</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button onClick={() => setTab('esercizi')} className="flex flex-col items-center gap-1 p-3 rounded-xl bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors">
-                <span className="text-xl">➕</span><span className="text-xs font-semibold">{t('dashboardPT.creaScheda')}</span>
+              <button onClick={() => setTab('esercizi')} className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors text-[var(--accent)]">
+                <Plus size={20} aria-hidden="true" /><span className="text-xs font-semibold text-[var(--testo-primario)]">{t('dashboardPT.creaScheda')}</span>
               </button>
-              <button onClick={() => setTab('calendario')} className="flex flex-col items-center gap-1 p-3 rounded-xl bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors">
-                <span className="text-xl">📅</span><span className="text-xs font-semibold">{t('dashboardPT.appuntamento')}</span>
+              <button onClick={() => setTab('calendario')} className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors text-[var(--accent)]">
+                <Calendar size={20} aria-hidden="true" /><span className="text-xs font-semibold text-[var(--testo-primario)]">{t('dashboardPT.appuntamento')}</span>
               </button>
-              <button onClick={() => setMostraFormAnnuncio(true)} className="flex flex-col items-center gap-1 p-3 rounded-xl bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors">
-                <span className="text-xl">📢</span><span className="text-xs font-semibold">{t('dashboardPT.annuncio')}</span>
+              <button onClick={() => setMostraFormAnnuncio(true)} className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors text-[var(--accent)]">
+                <Megaphone size={20} aria-hidden="true" /><span className="text-xs font-semibold text-[var(--testo-primario)]">{t('dashboardPT.annuncio')}</span>
               </button>
-              <Link to={`/trainer/${utente?.id}`} className="flex flex-col items-center gap-1 p-3 rounded-xl bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors">
-                <span className="text-xl">🔗</span><span className="text-xs font-semibold">{t('dashboardPT.profiloPubblico')}</span>
+              <Link to={`/trainer/${utente?.id}`} className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors text-[var(--accent)]">
+                <Link2 size={20} aria-hidden="true" /><span className="text-xs font-semibold text-[var(--testo-primario)]">{t('dashboardPT.profiloPubblico')}</span>
               </Link>
             </div>
           </div>
@@ -348,19 +353,22 @@ export default function DashboardPT() {
           {/* KPI */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { label: t('dashboardPT.kpi.clientiAttivi'), valore: stats?.clientiAttivi || 0, icona: '👥', colore: 'var(--accent)' },
-              { label: t('dashboardPT.kpi.richieste'), valore: stats?.richiesteInAttesa || 0, icona: '📩', colore: 'var(--avviso)' },
-              { label: t('dashboardPT.kpi.appuntamentiOggi'), valore: stats?.appuntamentiOggi || 0, icona: '📅', colore: 'var(--successo)' },
-              { label: t('dashboardPT.kpi.sessioniClienti'), valore: stats?.sessioniClienti || 0, icona: '🏋️', colore: 'var(--accent-alt)' },
-            ].map((s, i) => (
+              { label: t('dashboardPT.kpi.clientiAttivi'), valore: stats?.clientiAttivi || 0, Icona: Users, colore: 'var(--accent)' },
+              { label: t('dashboardPT.kpi.richieste'), valore: stats?.richiesteInAttesa || 0, Icona: Mail, colore: 'var(--avviso)' },
+              { label: t('dashboardPT.kpi.appuntamentiOggi'), valore: stats?.appuntamentiOggi || 0, Icona: Calendar, colore: 'var(--successo)' },
+              { label: t('dashboardPT.kpi.sessioniClienti'), valore: stats?.sessioniClienti || 0, Icona: Dumbbell, colore: 'var(--accent-alt)' },
+            ].map((s, i) => {
+              const Icona = s.Icona;
+              return (
               <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="glass-card p-4 flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0" style={{ background: 'var(--bg-terziario)' }}>{s.icona}</div>
+                <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--bg-terziario)', color: s.colore }}><Icona size={20} aria-hidden="true" /></div>
                 <div className="min-w-0">
                   <div className="text-2xl font-extrabold leading-none" style={{ color: s.colore }}>{s.valore}</div>
                   <div className="text-[11px] text-[var(--testo-terziario)] mt-1 truncate">{s.label}</div>
                 </div>
               </motion.div>
-            ))}
+              );
+            })}
           </div>
 
           {richieste.length > 0 && (
@@ -489,7 +497,7 @@ export default function DashboardPT() {
                       <p className="text-xs text-[var(--testo-secondario)] line-clamp-2">{a.contenuto}</p>
                       <p className="text-[10px] text-[var(--testo-terziario)] mt-1">{new Date(a.creatoIl).toLocaleDateString(localeCorrente())}</p>
                     </div>
-                    <button onClick={() => eliminaAnnuncio(a.id)} className="text-[var(--pericolo)] text-xs opacity-50 hover:opacity-100 shrink-0 mt-1">✕</button>
+                    <button onClick={() => eliminaAnnuncio(a.id)} aria-label={t('comune.elimina')} className="text-[var(--pericolo)] text-xs opacity-50 hover:opacity-100 shrink-0 mt-1"><X size={14} aria-hidden="true" /></button>
                   </div>
                 ))}
               </div>
@@ -502,7 +510,7 @@ export default function DashboardPT() {
       {tab === 'clienti' && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col gap-3">
           {clienti.length === 0 ? (
-            <div className="glass-card p-8 text-center"><div className="text-4xl mb-3">👥</div><p className="text-[var(--testo-secondario)]">{t('dashboardPT.nessunCliente')}</p></div>
+            <div className="glass-card p-8 text-center"><div className="flex justify-center mb-3 text-[var(--accent)]"><Users size={36} aria-hidden="true" /></div><p className="text-[var(--testo-secondario)]">{t('dashboardPT.nessunCliente')}</p></div>
           ) : clienti.map((c, i) => (
             <motion.div key={c.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}
               onClick={() => apriDettaglioCliente(c.id)}
@@ -593,14 +601,14 @@ export default function DashboardPT() {
                         <button onClick={() => toggleCompletato(a)}
                           className={`w-6 h-6 rounded-full border-2 shrink-0 flex items-center justify-center transition-all ${
                             a.completato ? 'bg-[var(--successo)] border-[var(--successo)] text-white' : 'border-[var(--bordo-light)]'
-                          }`}>{a.completato ? '✓' : ''}</button>
+                          }`}>{a.completato ? <Check size={13} aria-hidden="true" /> : null}</button>
                         <div className="flex-1 min-w-0">
                           <p className={`font-medium text-sm ${a.completato ? 'line-through' : ''}`}>{a.titolo}</p>
                           <p className="text-xs text-[var(--testo-terziario)]">
                             {a.cliente?.nome} · {new Date(a.dataOra).toLocaleTimeString(localeCorrente(), { hour: '2-digit', minute: '2-digit' })} · {a.durataMinuti}min
                           </p>
                         </div>
-                        <button onClick={() => eliminaAppuntamento(a.id)} className="text-[var(--pericolo)] text-xs opacity-60 hover:opacity-100">✕</button>
+                        <button onClick={() => eliminaAppuntamento(a.id)} aria-label={t('comune.elimina')} className="text-[var(--pericolo)] text-xs opacity-60 hover:opacity-100"><X size={14} aria-hidden="true" /></button>
                       </div>
                     ))}
                   </div>
@@ -623,14 +631,14 @@ export default function DashboardPT() {
                       <button onClick={() => toggleCompletato(a)}
                         className={`w-6 h-6 rounded-full border-2 shrink-0 flex items-center justify-center transition-all ${
                           a.completato ? 'bg-[var(--successo)] border-[var(--successo)] text-white' : 'border-[var(--bordo-light)]'
-                        }`}>{a.completato ? '✓' : ''}</button>
+                        }`}>{a.completato ? <Check size={13} aria-hidden="true" /> : null}</button>
                       <div className="flex-1 min-w-0">
                         <p className={`font-medium text-sm ${a.completato ? 'line-through' : ''}`}>{a.titolo}</p>
                         <p className="text-xs text-[var(--testo-terziario)]">
                           {a.cliente?.nome} · {new Date(a.dataOra).toLocaleDateString(localeCorrente())} {new Date(a.dataOra).toLocaleTimeString(localeCorrente(), { hour: '2-digit', minute: '2-digit' })} · {a.durataMinuti}min
                         </p>
                       </div>
-                      <button onClick={() => eliminaAppuntamento(a.id)} className="text-[var(--pericolo)] text-xs opacity-60 hover:opacity-100">✕</button>
+                      <button onClick={() => eliminaAppuntamento(a.id)} aria-label={t('comune.elimina')} className="text-[var(--pericolo)] text-xs opacity-60 hover:opacity-100"><X size={14} aria-hidden="true" /></button>
                     </div>
                   ))}
                 </div>
@@ -830,24 +838,27 @@ export default function DashboardPT() {
                   <h2 className="text-xl font-bold truncate">{clienteDettaglio.cliente?.nome}</h2>
                   <p className="text-xs text-[var(--testo-terziario)]">{clienteDettaglio.cliente?.obiettivoFitness || t('dashboardPT.nessunObiettivo')} · {clienteDettaglio.cliente?.email}</p>
                 </div>
-                <button onClick={() => setClienteDettaglio(null)} className="w-8 h-8 rounded-full bg-[var(--bg-terziario)] flex items-center justify-center shrink-0">✕</button>
+                <button onClick={() => setClienteDettaglio(null)} aria-label={t('comune.chiudi')} className="w-8 h-8 rounded-full bg-[var(--bg-terziario)] flex items-center justify-center shrink-0"><X size={16} aria-hidden="true" /></button>
               </div>
 
               {/* KPI Cards */}
               {clienteDettaglio.statistiche && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-5">
                   {[
-                    { l: t('dashboardPT.statistiche.sessioni'), v: clienteDettaglio.statistiche.totaleSessioni, i: '🏋️', c: '#6366F1' },
-                    { l: t('dashboardPT.statistiche.ore'), v: formattaDurata(clienteDettaglio.statistiche.totaleDurata), i: '⏱️', c: '#8B5CF6' },
-                    { l: t('dashboardPT.statistiche.volume'), v: formattaNumero(clienteDettaglio.statistiche.totaleVolume), i: '📦', c: '#EC4899' },
-                    { l: t('dashboardPT.statistiche.record'), v: clienteDettaglio.statistiche.totaleRecord, i: '🏆', c: '#F59E0B' },
-                  ].map((k, i) => (
+                    { l: t('dashboardPT.statistiche.sessioni'), v: clienteDettaglio.statistiche.totaleSessioni, Icona: Dumbbell, c: '#6366F1' },
+                    { l: t('dashboardPT.statistiche.ore'), v: formattaDurata(clienteDettaglio.statistiche.totaleDurata), Icona: Timer, c: '#8B5CF6' },
+                    { l: t('dashboardPT.statistiche.volume'), v: formattaNumero(clienteDettaglio.statistiche.totaleVolume), Icona: Package, c: '#EC4899' },
+                    { l: t('dashboardPT.statistiche.record'), v: clienteDettaglio.statistiche.totaleRecord, Icona: Trophy, c: '#F59E0B' },
+                  ].map((k, i) => {
+                    const Icona = k.Icona;
+                    return (
                     <div key={i} className="p-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] text-center">
-                      <div className="text-lg mb-0.5">{k.i}</div>
+                      <div className="flex justify-center mb-1" style={{ color: k.c }}><Icona size={18} aria-hidden="true" /></div>
                       <div className="testo-tinta text-lg font-extrabold" style={{ '--tinta': k.c }}>{k.v}</div>
                       <div className="text-[10px] text-[var(--testo-terziario)] uppercase">{k.l}</div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
@@ -895,7 +906,10 @@ export default function DashboardPT() {
                       const max = clienteDettaglio.statistiche.gruppiMuscolari[0]?.serie || 1;
                       return (
                         <div key={g.nome} className="flex items-center gap-2 text-xs">
-                          <span className="w-16 truncate text-[var(--testo-secondario)]">{GRUPPI_MUSCOLARI[g.nome]?.emoji || '💪'} {nomeGruppo(g.nome)}</span>
+                          <span className="w-24 truncate text-[var(--testo-secondario)] inline-flex items-center gap-1.5">
+                            <IconaSimbolo nome={GRUPPI_MUSCOLARI[g.nome]?.icona} fallback="Dumbbell" size={12} className="shrink-0" style={{ color: GRUPPI_MUSCOLARI[g.nome]?.colore || 'var(--accent)' }} />
+                            <span className="truncate">{nomeGruppo(g.nome)}</span>
+                          </span>
                           <div className="flex-1 h-4 bg-[var(--bg-primario)] rounded-full overflow-hidden">
                             <div className="h-full rounded-full transition-all" style={{ width: `${(g.serie / max) * 100}%`, background: COLORI_GRAFICI[i % COLORI_GRAFICI.length] }} />
                           </div>
@@ -921,7 +935,8 @@ export default function DashboardPT() {
                           <p className="text-[10px] text-[var(--testo-terziario)]">{t('comune.esercizi', { count: s.esercizi?.length || 0 })} · {t('dashboardPT.sessioni', { count: s._count?.sessioni || 0 })} · {new Date(s.creatoIl).toLocaleDateString(localeCorrente())}</p>
                         </div>
                         <button onClick={() => eliminaSchedaAssegnata(clienteDettaglio.cliente?.id, s.id)}
-                          className="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--pericolo-dim)] text-[var(--pericolo)] hover:bg-[var(--pericolo-pieno)] hover:text-white transition-colors shrink-0 text-xs">✕</button>
+                          aria-label={t('comune.elimina')}
+                          className="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--pericolo-dim)] text-[var(--pericolo)] hover:bg-[var(--pericolo-pieno)] hover:text-white transition-colors shrink-0 text-xs"><X size={14} aria-hidden="true" /></button>
                       </div>
                     ))}
                   </div>

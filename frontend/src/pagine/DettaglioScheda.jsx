@@ -10,7 +10,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api, scaricaFile } from '../config/api.js';
 import { LIVELLI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Shuffle } from 'lucide-react';
+import { Shuffle, Pencil, Copy, Play, Flame, Activity } from 'lucide-react';
 import CreaScheda from '../componenti/specifici/CreaScheda.jsx';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useAllenamentoInCorso } from '../contesti/AllenamentoInCorsoContesto.jsx';
@@ -111,18 +111,20 @@ export default function DettaglioScheda() {
               {scheda.creatore?.id === utente?.id ? (
                 <button
                   onClick={() => setMostraModifica(true)}
-                  className="text-xs bg-[var(--accent-dim)] text-[var(--accent)] font-semibold px-2 py-1 rounded-[var(--raggio-sm)] hover:bg-[var(--accent-pieno)] hover:text-white transition-colors"
+                  className="text-xs bg-[var(--accent-dim)] text-[var(--accent)] font-semibold px-2.5 py-1 rounded-[var(--raggio-sm)] hover:bg-[var(--accent-pieno)] hover:text-white transition-colors inline-flex items-center gap-1"
                 >
-                  {t('dettaglioScheda.modifica')}
+                  <Pencil size={12} aria-hidden="true" />
+                  <span>{t('dettaglioScheda.modifica')}</span>
                 </button>
               ) : (
                 <button
                   onClick={clonaScheda}
                   disabled={clonando}
-                  className="text-xs bg-[var(--accent-dim)] text-[var(--accent)] font-semibold px-2 py-1 rounded-[var(--raggio-sm)] hover:bg-[var(--accent-pieno)] hover:text-white transition-colors disabled:opacity-50"
+                  className="text-xs bg-[var(--accent-dim)] text-[var(--accent)] font-semibold px-2.5 py-1 rounded-[var(--raggio-sm)] hover:bg-[var(--accent-pieno)] hover:text-white transition-colors disabled:opacity-50 inline-flex items-center gap-1"
                   title={t('dettaglioScheda.clonaTitolo')}
                 >
-                  {clonando ? t('dettaglioScheda.clono') : t('dettaglioScheda.clona')}
+                  <Copy size={12} aria-hidden="true" />
+                  <span>{clonando ? t('dettaglioScheda.clono') : t('dettaglioScheda.clona')}</span>
                 </button>
               )}
 
@@ -204,9 +206,10 @@ export default function DettaglioScheda() {
                 {posto ? posto.etichetta : i + 1}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-medium">
-                  {es.riscaldamento ? '🔥 ' : cardio ? '🏃 ' : ''}{nomeEsercizio(es.esercizio)}
-                  {es.riscaldamento && <span className="text-xs text-[var(--accent)]"> · {t('dettaglioScheda.riscaldamento')}</span>}
+                <p className="font-medium flex items-center gap-1.5 flex-wrap">
+                  {es.riscaldamento ? <Flame size={15} className="text-[var(--avviso)] shrink-0" aria-hidden="true" /> : cardio ? <Activity size={15} className="text-[var(--accent)] shrink-0" aria-hidden="true" /> : null}
+                  <span>{nomeEsercizio(es.esercizio)}</span>
+                  {es.riscaldamento && <span className="text-xs text-[var(--accent)]">· {t('dettaglioScheda.riscaldamento')}</span>}
                 </p>
                 {nomeEsercizioOriginale(es.esercizio) && (
                   <p className="text-xs text-[var(--testo-terziario)] italic truncate">{nomeEsercizioOriginale(es.esercizio)}</p>
@@ -269,8 +272,9 @@ export default function DettaglioScheda() {
         </div>
 
         {/* Start CTA */}
-        <button onClick={avviaAllenamento} className="btn-enorme">
-          {t('dettaglioScheda.iniziaAllenamento')}
+        <button onClick={avviaAllenamento} className="btn-enorme flex items-center justify-center gap-2">
+          <Play size={18} fill="currentColor" aria-hidden="true" />
+          <span>{t('dettaglioScheda.iniziaAllenamento')}</span>
         </button>
       </motion.div>
 
