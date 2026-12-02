@@ -124,7 +124,7 @@ describe('bot: the language of a linked user', () => {
     await imposta(curl, { recuperoSecondi: 60 });
 
     const inglese = (await bot('scheda', { chatId: CHAT_ID, schedaId: scheda.id }, 'it')).corpo.dati.testo;
-    assert.match(inglese, /🔗 Superset A\nA1\. Bench Press — 3x8-12\n/);
+    assert.match(inglese, /Superset A\nA1\. Bench Press — 3x8-12\n/);
     assert.match(inglese, /A2\. Barbell Row — 3x8-12 \(rest 120s after the round\)/);
     assert.match(inglese, /3\. Curl — 3x8-12 \(rest 60s\)$/);
 
@@ -132,15 +132,15 @@ describe('bot: the language of a linked user', () => {
     await prisma.utente.update({ where: { id: utente.id }, data: { lingua: 'it' } });
     const italiano = (await bot('scheda', { chatId: CHAT_ID, schedaId: scheda.id }, 'en')).corpo.dati.testo;
     assert.match(italiano, /A1\. Panca piana — 3x8-12 \(pausa 15s\)/);
-    assert.match(italiano, /🔗 Superset A\nA1\. Panca piana/);
+    assert.match(italiano, /Superset A\nA1\. Panca piana/);
     assert.match(italiano, /A2\. Rematore — 3x8-12 \(rec 120s dopo il giro\)/);
 
     // Three members make a circuit, with its own heading
     await imposta(curl, { gruppo: 1 });
     const circuito = (await bot('scheda', { chatId: CHAT_ID, schedaId: scheda.id }, 'en')).corpo.dati.testo;
-    assert.match(circuito, /🔗 Circuito A\nA1\. Panca piana/);
+    assert.match(circuito, /Circuito A\nA1\. Panca piana/);
     assert.match(circuito, /A3\. Curl — 3x8-12 \(rec 60s dopo il giro\)/);
-    assert.equal((circuito.match(/🔗/g) || []).length, 1);
+    assert.equal((circuito.match(/Circuito A/g) || []).length, 1);
   });
 
   it('the guided creation sends back the data as it is, with the names to show', async () => {

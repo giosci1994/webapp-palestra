@@ -18,7 +18,8 @@ import { useState, useRef, useEffect, useEffectEvent } from 'react';
 import {
   User, Shield, Dumbbell, Lock, CreditCard, FileText, Trash2,
   Sparkles, AlertCircle, ExternalLink, Building, LogOut,
-  Pencil, Download, Smartphone, Monitor, KeyRound, Bell, MessageCircle, Heart, Camera
+  Pencil, Download, Smartphone, Monitor, KeyRound, Bell, MessageCircle, Heart, Camera,
+  Hourglass, Scale, Ruler, Cake, Target, BarChart3, Trophy, Coffee, Cookie
 } from 'lucide-react';
 import ImpostazioniNotifiche from '../componenti/specifici/ImpostazioniNotifiche.jsx';
 import SceltaLingua from '../componenti/specifici/SceltaLingua.jsx';
@@ -218,7 +219,7 @@ export default function Profilo() {
         setModificaAbilitata(false);
       }
       setTimeout(() => setMsgSalvataggio(''), 2000);
-    } catch (err) { setMsgSalvataggio('❌ ' + err.message); }
+    } catch (err) { setMsgSalvataggio(err.message); }
     finally { setSalvando(false); }
   };
 
@@ -370,8 +371,8 @@ export default function Profilo() {
                   {utente?.nome?.charAt(0)?.toUpperCase()}
                 </div>
               )}
-              <div className="absolute inset-0 rounded-2xl bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <span className="text-white text-lg">📷</span>
+              <div className="absolute inset-0 rounded-2xl bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white">
+                <Camera size={22} aria-hidden="true" />
               </div>
               {/* Always visible: on a phone there is no hover to reveal that the photo can be changed */}
               <span aria-hidden="true" className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--su-accento)] flex items-center justify-center border-2 border-[var(--bg-primario)] shadow-md">
@@ -538,7 +539,7 @@ export default function Profilo() {
                   <div className="p-card-inner">
                     {utente?.ruoloRichiesto === 'PERSONAL_TRAINER' ? (
                       <div className="flex items-center gap-4 p-card-inner rounded-[var(--raggio-md)] bg-[var(--avviso-dim)] border border-[var(--avviso)]">
-                        <span className="text-3xl">⏳</span>
+                        <Hourglass size={26} className="text-[var(--avviso)] shrink-0" aria-hidden="true" />
                         <div>
                           <p className="font-bold text-sm">{t('profilo.richiestaInAttesa')}</p>
                           <p className="text-xs text-[var(--testo-secondario)]">{t('profilo.professionale.inAttesaDettaglio')}</p>
@@ -585,16 +586,16 @@ export default function Profilo() {
                 </div>
                 <div className="p-card-inner flex flex-col gap-2">
                   {[
-                    { campo: 'palestra', label: t('profilo.privacy.mostra.palestra'), icona: '🏢' },
-                    { campo: 'peso', label: t('profilo.privacy.mostra.peso'), icona: '⚖️' },
-                    { campo: 'altezza', label: t('profilo.privacy.mostra.altezza'), icona: '📏' },
-                    { campo: 'eta', label: t('profilo.privacy.mostra.eta'), icona: '🎂' },
-                    { campo: 'obiettivo', label: t('profilo.privacy.mostra.obiettivo'), icona: '🎯' },
-                    { campo: 'statistiche', label: t('profilo.privacy.mostra.statistiche'), icona: '📊' },
-                    { campo: 'record', label: t('profilo.privacy.mostra.record'), icona: '🏆' },
-                  ].map(({ campo, label, icona }) => (
+                    { campo: 'palestra', label: t('profilo.privacy.mostra.palestra'), Icona: Building },
+                    { campo: 'peso', label: t('profilo.privacy.mostra.peso'), Icona: Scale },
+                    { campo: 'altezza', label: t('profilo.privacy.mostra.altezza'), Icona: Ruler },
+                    { campo: 'eta', label: t('profilo.privacy.mostra.eta'), Icona: Cake },
+                    { campo: 'obiettivo', label: t('profilo.privacy.mostra.obiettivo'), Icona: Target },
+                    { campo: 'statistiche', label: t('profilo.privacy.mostra.statistiche'), Icona: BarChart3 },
+                    { campo: 'record', label: t('profilo.privacy.mostra.record'), Icona: Trophy },
+                  ].map(({ campo, label, Icona }) => (
                     <div key={campo} className="flex items-center justify-between px-card-inner py-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)]">
-                      <span className="text-sm flex items-center gap-2">{icona} {label}</span>
+                      <span className="text-sm flex items-center gap-2"><Icona size={16} className="text-[var(--accent)] shrink-0" aria-hidden="true" /> {label}</span>
                       <Toggle attivo={visibilita[campo]} onClick={() => toggleVis(campo)} />
                     </div>
                   ))}
@@ -714,7 +715,7 @@ export default function Profilo() {
                     </div>
                   ) : mioPT.stato === 'IN_ATTESA' ? (
                     <div className="flex items-center gap-4 p-card-inner rounded-[var(--raggio-md)] bg-[var(--avviso-dim)] border border-[var(--avviso)]">
-                      <span className="text-3xl">⏳</span>
+                      <Hourglass size={26} className="text-[var(--avviso)] shrink-0" aria-hidden="true" />
                       <div className="flex-1">
                         <p className="font-bold text-sm">{t('profilo.richiestaInAttesa')}</p>
                         <p className="text-xs text-[var(--testo-secondario)]">{t('profilo.pt.attesaRisposta', { nome: mioPT.trainer?.nome })}</p>
@@ -929,7 +930,7 @@ export default function Profilo() {
                   {/* Drawn here, not the image from their site: no request to it until it is tapped */}
                   <a href={LINK_DONAZIONI} target="_blank" rel="noopener noreferrer"
                      className="flex items-center justify-center gap-2 w-full py-3 rounded-[var(--raggio-md)] bg-[#FFDD00] !text-black hover:!text-black font-bold hover:brightness-95 transition-all">
-                    <span className="text-xl" aria-hidden="true">☕</span> {t('profilo.fatturazione.offrimiUnCaffe')}
+                    <Coffee size={18} aria-hidden="true" /> {t('profilo.fatturazione.offrimiUnCaffe')}
                   </a>
                   <p className="text-[10px] text-[var(--testo-terziario)] mt-2 text-center">{t('profilo.fatturazione.notaDonazione')}</p>
                 </div>
@@ -947,16 +948,19 @@ export default function Profilo() {
                 </div>
                 <div className="flex flex-col">
                   {[
-                    { label: t('profilo.legale.termini'), link: '/termini', icona: '📄' },
-                    { label: t('profilo.legale.privacy'), link: '/privacy', icona: '🔐' },
-                    { label: t('profilo.legale.cookie'), link: '/cookie-policy', icona: '🍪' },
-                  ].map((doc, i, arr) => (
+                    { label: t('profilo.legale.termini'), link: '/termini', Icona: FileText },
+                    { label: t('profilo.legale.privacy'), link: '/privacy', Icona: Lock },
+                    { label: t('profilo.legale.cookie'), link: '/cookie-policy', Icona: Cookie },
+                  ].map((doc, i, arr) => {
+                    const DocIcona = doc.Icona;
+                    return (
                     <a key={i} href={doc.link} target="_blank" rel="noopener noreferrer"
                        className={`flex items-center justify-between px-card-inner border-b border-[var(--bordo-light)] last:border-0 hover:bg-[var(--bg-terziario)] transition-colors group py-5 ${i === arr.length - 1 ? 'card-list-ultimo' : ''}`}>
-                      <span className="text-sm font-medium flex items-center gap-2">{doc.icona} {doc.label}</span>
+                      <span className="text-sm font-medium flex items-center gap-2"><DocIcona size={16} className="text-[var(--accent)] shrink-0" aria-hidden="true" /> {doc.label}</span>
                       <ExternalLink size={16} className="text-[var(--testo-terziario)] group-hover:text-[var(--accent)] transition-colors" />
                     </a>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
               {/* App info */}

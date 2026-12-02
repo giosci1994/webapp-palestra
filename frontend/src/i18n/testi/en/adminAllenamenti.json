@@ -2,7 +2,7 @@
   "titolo": "Workouts to check",
   "sottotitolo": "Workouts left open, overlapping, closed automatically, too long or without sets: they skew the statistics. Correct them, merge them or mark them as checked. The user gets a notification.",
   "caricamento": "Loading…",
-  "nessuno": "No workouts to check 🎉",
+  "nessuno": "No workouts to check",
   "inCorso": "In progress",
   "seleziona": "Select to merge",
   "selezionati_one": "{count} workout selected: choose at least another one of the same user",

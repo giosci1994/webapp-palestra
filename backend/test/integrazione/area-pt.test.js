@@ -365,7 +365,7 @@ describe('announcement board', () => {
 
     for (const chi of [cliente, secondo]) {
       const [notifica] = await notificheDi(chi);
-      assert.equal(notifica.titolo, '📢 Chiuso lunedì');
+      assert.equal(notifica.titolo, 'Chiuso lunedì');
       assert.equal(notifica.messaggio, 'x'.repeat(100));
     }
     assert.equal(await prisma.allenamentoNotifica.count(), 2);

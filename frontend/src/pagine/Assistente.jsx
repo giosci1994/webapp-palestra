@@ -10,16 +10,20 @@ import { formattaRisposta } from '../utils/rispostaAssistente.js';
 import { MESSAGGIO_AI_MASSIMO } from '../utils/costanti.js';
 import { useLingua } from '../hooks/useLingua.js';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Bot, MessageCircle, Send, AlertTriangle,
+  Dumbbell, RefreshCw, BarChart3, Utensils, Activity, Scale, History, Plus
+} from 'lucide-react';
 
 // Quick suggestions for the user (testo is a translation key; the text of the
 // suggestion is also what is sent to the assistant, in the app's language)
 const SUGGERIMENTI = [
-  { icona: '💪', testo: 'assistente.suggerimenti.push' },
-  { icona: '🔄', testo: 'assistente.suggerimenti.panca' },
-  { icona: '📊', testo: 'assistente.suggerimenti.progressi' },
-  { icona: '🍽️', testo: 'assistente.suggerimenti.nutrizione' },
-  { icona: '🦵', testo: 'assistente.suggerimenti.gambe' },
-  { icona: '⚖️', testo: 'assistente.suggerimenti.carichi' }
+  { Icona: Dumbbell, testo: 'assistente.suggerimenti.push' },
+  { Icona: RefreshCw, testo: 'assistente.suggerimenti.panca' },
+  { Icona: BarChart3, testo: 'assistente.suggerimenti.progressi' },
+  { Icona: Utensils, testo: 'assistente.suggerimenti.nutrizione' },
+  { Icona: Activity, testo: 'assistente.suggerimenti.gambe' },
+  { Icona: Scale, testo: 'assistente.suggerimenti.carichi' }
 ];
 
 export default function Assistente() {
@@ -79,7 +83,7 @@ export default function Assistente() {
     } catch (err) {
       const msgErrore = {
         ruolo: 'assistente',
-        contenuto: `⚠️ ${err.message || t('assistente.erroreComunicazione')}`,
+        contenuto: err.message || t('assistente.erroreComunicazione'),
         inviatoIl: new Date().toISOString(),
         errore: true
       };
@@ -134,9 +138,9 @@ export default function Assistente() {
       <div className="flex items-center justify-between px-card-inner py-4 border-b border-[var(--bordo)] shrink-0"
            style={{ background: 'var(--bg-secondario)' }}>
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center text-xl"
+          <div className="w-10 h-10 rounded-full flex items-center justify-center text-white"
                style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))' }}>
-            🤖
+            <Bot size={20} aria-hidden="true" />
           </div>
           <div>
             <h1 className="font-bold text-sm">GymBot</h1>
@@ -147,12 +151,12 @@ export default function Assistente() {
         </div>
         <div className="flex gap-2">
           <button onClick={() => setMostraStorico(!mostraStorico)}
-                  className="text-xs px-3 py-1.5 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] text-[var(--testo-secondario)] hover:text-[var(--testo-primario)] transition-all">
-            {t('assistente.storico')}
+                  className="text-xs px-3 py-1.5 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] text-[var(--testo-secondario)] hover:text-[var(--testo-primario)] transition-all inline-flex items-center gap-1.5">
+            <History size={13} aria-hidden="true" /> {t('assistente.storico')}
           </button>
           <button onClick={nuovaConversazione}
-                  className="text-xs px-3 py-1.5 rounded-[var(--raggio-md)] bg-[var(--accent-dim)] text-[var(--accent)] hover:bg-[var(--accent-pieno)] hover:text-white transition-all">
-            {t('assistente.nuova')}
+                  className="text-xs px-3 py-1.5 rounded-[var(--raggio-md)] bg-[var(--accent-dim)] text-[var(--accent)] hover:bg-[var(--accent-pieno)] hover:text-white transition-all inline-flex items-center gap-1">
+            <Plus size={13} aria-hidden="true" /> {t('assistente.nuova')}
           </button>
         </div>
       </div>
@@ -174,7 +178,7 @@ export default function Assistente() {
                             className={`flex items-center gap-2 p-2 rounded-[var(--raggio-sm)] text-left text-xs transition-all ${
                               conversazioneAttiva === c.id ? 'bg-[var(--accent-dim)]' : 'hover:bg-[var(--bg-terziario)]'
                             }`}>
-                      <span className="text-sm">💬</span>
+                      <MessageCircle size={14} className="shrink-0 text-[var(--accent)]" aria-hidden="true" />
                       <div className="flex-1 min-w-0">
                         <p className="truncate text-[var(--testo-primario)]">
                           {c.messaggi?.[0]?.contenuto || t('assistente.conversazione')}
@@ -196,7 +200,10 @@ export default function Assistente() {
         {messaggi.length === 0 && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
                       className="flex flex-col items-center justify-center flex-1 py-8">
-            <div className="text-6xl mb-4">🤖</div>
+            <div className="w-16 h-16 rounded-full flex items-center justify-center text-white mb-4 shadow-lg"
+                 style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))' }}>
+              <Bot size={34} aria-hidden="true" />
+            </div>
             <h2 className="text-xl font-bold mb-1">{t('assistente.benvenuto')}</h2>
             <p className="text-sm text-[var(--testo-secondario)] text-center max-w-md mb-6">
               {t('assistente.benvenutoDescrizione')}
@@ -204,19 +211,22 @@ export default function Assistente() {
 
             {/* Quick suggestions */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 w-full max-w-lg">
-              {SUGGERIMENTI.map((s, i) => (
+              {SUGGERIMENTI.map((s, i) => {
+                const Icona = s.Icona;
+                return (
                 <motion.button
                   key={i}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 + i * 0.05 }}
                   onClick={() => inviaMessaggio(t(s.testo))}
-                  className="flex items-center gap-2 px-card-inner py-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] text-left text-sm hover:bg-[var(--accent-dim)] hover:border-[var(--accent)] border border-transparent transition-all"
+                  className="flex items-center gap-2.5 px-card-inner py-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] text-left text-sm hover:bg-[var(--accent-dim)] hover:border-[var(--accent)] border border-transparent transition-all"
                 >
-                  <span className="text-lg shrink-0">{s.icona}</span>
+                  <Icona size={18} className="shrink-0 text-[var(--accent)]" aria-hidden="true" />
                   <span className="text-[var(--testo-secondario)]">{t(s.testo)}</span>
                 </motion.button>
-              ))}
+                );
+              })}
             </div>
           </motion.div>
         )}
@@ -231,9 +241,9 @@ export default function Assistente() {
           >
             <div className="flex items-start gap-2 max-w-[85%]">
               {msg.ruolo === 'assistente' && (
-                <div className="w-7 h-7 rounded-full flex items-center justify-center text-sm shrink-0 mt-1"
+                <div className="w-7 h-7 rounded-full flex items-center justify-center text-white shrink-0 mt-1"
                      style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))' }}>
-                  🤖
+                  {msg.errore ? <AlertTriangle size={14} aria-hidden="true" /> : <Bot size={14} aria-hidden="true" />}
                 </div>
               )}
               <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
@@ -258,9 +268,9 @@ export default function Assistente() {
           {inAttesa && (
             <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                         className="flex items-start gap-2">
-              <div className="w-7 h-7 rounded-full flex items-center justify-center text-sm shrink-0"
+              <div className="w-7 h-7 rounded-full flex items-center justify-center text-white shrink-0"
                    style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-hover))' }}>
-                🤖
+                <Bot size={14} aria-hidden="true" />
               </div>
               <div className="px-4 py-3 rounded-2xl bg-[var(--bg-terziario)] rounded-bl-md">
                 <div className="flex items-center gap-2">
@@ -294,10 +304,11 @@ export default function Assistente() {
           />
           <button onClick={() => inviaMessaggio()}
                   disabled={!testo.trim() || inAttesa}
-                  className="btn-primario shrink-0 w-11 h-11 p-0 rounded-full">
+                  aria-label={t('comune.invia')}
+                  className="btn-primario shrink-0 w-11 h-11 p-0 rounded-full flex items-center justify-center">
             {inAttesa ? (
               <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full anima-ruota" />
-            ) : '➤'}
+            ) : <Send size={18} aria-hidden="true" />}
           </button>
         </div>
         <p className="text-[10px] text-[var(--testo-terziario)] mt-1 text-center">

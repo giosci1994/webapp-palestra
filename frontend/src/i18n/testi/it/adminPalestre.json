@@ -1,6 +1,6 @@
 {
-  "titolo": "🏢 Gestione Palestre",
-  "nuova": "＋ Nuova",
+  "titolo": "Gestione Palestre",
+  "nuova": "Nuova",
   "confermaElimina": "Elimina questa palestra?",
   "nomeCatena": "Nome Catena *",
   "citta": "Città *",
@@ -8,5 +8,5 @@
   "nazione": "Nazione",
   "googlePlaceId": "Google Place ID (opzionale — per affluenza)",
   "crea": "Crea",
-  "affluenzaAttiva": "· 📊 Affluenza attiva"
+  "affluenzaAttiva": "· Affluenza attiva"
 }

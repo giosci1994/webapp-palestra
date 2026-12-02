@@ -33,7 +33,7 @@ export function problemiStorie(storie) {
     else if (titoli.has(storia.titolo)) problemi.push(`${dove}: titolo ripetuto`);
     else titoli.add(storia.titolo);
     if (!facoltativo(storia.sottotitolo, 300)) problemi.push(`${dove}: sottotitolo troppo lungo`);
-    if (!facoltativo(storia.icona, 20)) problemi.push(`${dove}: icona non valida`);
+    if (!facoltativo(storia.icona, 50)) problemi.push(`${dove}: icona non valida`);
     if (!facoltativo(storia.ctaTesto, 60)) problemi.push(`${dove}: ctaTesto troppo lungo`);
     if (storia.ctaRotta != null && !(testo(storia.ctaRotta, 200) && storia.ctaRotta.startsWith('/'))) {
       problemi.push(`${dove}: ctaRotta deve essere un percorso dell'app, come /profilo`);
@@ -42,7 +42,7 @@ export function problemiStorie(storie) {
       if (storia[chiave] != null && !COLORE.test(storia[chiave])) problemi.push(`${dove}: ${chiave} deve essere un colore come #9060fb`);
     }
     if (storia.punti != null) {
-      const validi = Array.isArray(storia.punti) && storia.punti.every(p => p && facoltativo(p.icona, 20) && testo(p.testo, 300));
+      const validi = Array.isArray(storia.punti) && storia.punti.every(p => p && facoltativo(p.icona, 50) && testo(p.testo, 300));
       if (!validi) problemi.push(`${dove}: punti deve essere un elenco di { icona, testo }`);
     }
     if (storia.ordine != null && !Number.isInteger(storia.ordine)) problemi.push(`${dove}: ordine deve essere un numero intero`);
@@ -50,7 +50,7 @@ export function problemiStorie(storie) {
       const en = storia.en;
       const valida = typeof en === 'object' && testo(en.titolo, 200) && facoltativo(en.sottotitolo, 300) && facoltativo(en.ctaTesto, 60) &&
         (en.punti == null || (Array.isArray(en.punti) && en.punti.length === (storia.punti?.length ?? 0) &&
-          en.punti.every(p => p && facoltativo(p.icona, 20) && testo(p.testo, 300))));
+          en.punti.every(p => p && facoltativo(p.icona, 50) && testo(p.testo, 300))));
       if (!valida) problemi.push(`${dove}: en deve avere titolo, e gli stessi punti della storia`);
     }
   });

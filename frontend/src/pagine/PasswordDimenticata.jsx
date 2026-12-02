@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../config/api.js';
 import { motion } from 'framer-motion';
+import { Mail, KeyRound } from 'lucide-react';
 import { useLingua } from '../hooks/useLingua.js';
 import Testo from '../i18n/Testo.jsx';
 
@@ -37,7 +38,9 @@ export default function PasswordDimenticata() {
                   transition={{ duration: 0.5, ease: 'easeOut' }} className="glass-card w-full max-w-md p-card-inner">
         {inviato ? (
           <div className="text-center">
-            <div className="text-5xl mb-4">📧</div>
+            <div className="w-14 h-14 rounded-2xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center mx-auto mb-4">
+              <Mail size={28} aria-hidden="true" />
+            </div>
             <h2 className="text-2xl font-bold mb-2">{t('passwordDimenticata.controllaEmail')}</h2>
             <p className="text-[var(--testo-secondario)] mb-6">
               <Testo t="passwordDimenticata.linkInviato" valori={{ email }}
@@ -48,7 +51,9 @@ export default function PasswordDimenticata() {
         ) : (
           <>
             <div className="text-center mb-8">
-              <div className="text-5xl mb-3">🔑</div>
+              <div className="w-14 h-14 rounded-2xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center mx-auto mb-3">
+                <KeyRound size={28} aria-hidden="true" />
+              </div>
               <h1 className="text-3xl font-extrabold testo-gradient">{t('passwordDimenticata.titolo')}</h1>
               <p className="text-[var(--testo-secondario)] mt-1 text-sm">{t('passwordDimenticata.sottotitolo')}</p>
             </div>

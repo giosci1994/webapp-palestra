@@ -1,5 +1,5 @@
 {
-  "titolo": "👥 Gestione Utenti",
+  "titolo": "Gestione Utenti",
   "stati": {
     "IN_ATTESA": "In attesa",
     "ATTIVO": "Attivo",
@@ -27,12 +27,12 @@
   "emailNonVerificata": "Email non verificata",
   "ultimoAccesso": "Ultimo accesso {quando}",
   "maiConnesso": "Mai connesso",
-  "vuoleDiventarePT": "🏋️ Vuole diventare PT",
+  "vuoleDiventarePT": "Vuole diventare PT",
   "dataRegistrazione": "Data registrazione",
-  "approva": "✓ Approva",
-  "approvaPT": "✓ Approva PT",
+  "approva": "Approva",
+  "approvaPT": "Approva PT",
   "tuoAccount": "Non puoi modificare o eliminare il tuo stesso account",
-  "tu": "👤 Tu",
+  "tu": "Tu",
   "ruoloBreve": {
     "UTENTE": "Utente",
     "PERSONAL_TRAINER": "PT",

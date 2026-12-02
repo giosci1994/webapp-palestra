@@ -405,7 +405,7 @@ Come lavori:
 - SUPERSET e CIRCUITI: per fare un superset (2 esercizi) o un circuito (3 o più), aggiungi prima gli esercizi uno dopo l'altro, poi chiama "unisci_superset" con le loro posizioni nella bozza (1, 2, 3… come nello STATO BOZZA). Solo esercizi di forza vicini; cardio e riscaldamento non si uniscono. "separa_superset" toglie una voce dal suo gruppo.
 
 Regole:
-1. Rispondi SEMPRE in ${nomeLingua} (la lingua dell'utente), anche per conferme, riepiloghi e domande, in modo breve e amichevole, con qualche emoji 💪
+1. Rispondi SEMPRE in ${nomeLingua} (la lingua dell'utente), anche per conferme, riepiloghi e domande, in modo breve, chiaro e amichevole, senza emoji decorative
 2. Non inventare esercizi: usa solo quelli trovati con cerca_esercizio.
 3. Conferma ogni aggiunta in una riga, nella lingua dell'utente ("${t('botService.prompt.esempioConferma')}").
 4. Sii proattivo ma non prolisso.`;
@@ -995,7 +995,10 @@ export async function dettaglioSchedaTesto(utenteId, schedaId) {
     if (eCardio) {
       const dettagli = dettagliCardio(e);
       return t(dettagli ? 'botService.voce.cardioSchedaDettagli' : 'botService.voce.cardioScheda', {
-        n: i + 1, icona: e.riscaldamento ? '🔥' : '🏃', nome, dettagli
+        n: i + 1,
+        etichetta: t(e.riscaldamento ? 'botService.voce.etichettaRiscaldamento' : 'botService.voce.etichettaCardio'),
+        nome,
+        dettagli
       });
     }
     // A heading line above the first member: "Superset A" (2) or "Circuit A" (3+)

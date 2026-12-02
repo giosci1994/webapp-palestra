@@ -10,6 +10,7 @@
 // in localStorage), so "Try again" resumes from where you were.
 
 import { Component } from 'react';
+import { Wrench } from 'lucide-react';
 import { useLingua } from '../../hooks/useLingua.js';
 
 /** The screen shown after an error (a function component: a class cannot use the translation hook) */
@@ -19,7 +20,9 @@ function SchermataErrore({ errore, riprova }) {
   return (
     <div className="min-h-[70vh] flex items-center justify-center p-4">
       <div className="glass-card p-card-inner max-w-sm w-full text-center flex flex-col gap-4">
-        <div className="text-4xl">🛠️</div>
+        <div className="flex justify-center text-[var(--accent)]">
+          <Wrench size={36} aria-hidden="true" />
+        </div>
         <div>
           <h2 className="text-lg font-bold">{t('comune.errore')}</h2>
           <p className="text-sm text-[var(--testo-secondario)] mt-1">

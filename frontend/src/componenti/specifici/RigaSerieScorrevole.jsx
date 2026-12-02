@@ -19,7 +19,7 @@ import { azioneDelGesto } from '../../utils/scorriSerie.js';
 
 /**
  * @param {object} props
- * @param {React.ReactNode} props.etichetta - left side: "Set 2 ✓", "↳ Drop"
+ * @param {React.ReactNode} props.etichetta - left side: "Set 2", "↳ Drop"
  * @param {React.ReactNode} props.valore - right side: "80 kg × 8"
  * @param {string} props.nome - the set for screen readers: "set 2"
  * @param {string} props.classe - the row's colours and indent

@@ -280,7 +280,7 @@ describe('banner', () => {
 });
 
 describe('"what\'s new" stories', () => {
-  const corpoValido = { titolo: 'Notifiche', sottotitolo: 'Sotto', punti: [{ icona: '⏱️', testo: 'Uno' }], ordine: 3 };
+  const corpoValido = { titolo: 'Notifiche', sottotitolo: 'Sotto', punti: [{ icona: 'Timer', testo: 'Uno' }], ordine: 3 };
 
   it('creating: an order that is not a number is a 400 and nothing is saved', async () => {
     for (const ordine of ['abc', { x: 1 }, ['a'], 1.5, 99999999999, '9999999999']) {
@@ -313,7 +313,7 @@ describe('"what\'s new" stories', () => {
 
   it('creating as the app does works: an empty order, a numeric text, the points as a list or as JSON, nulls', async () => {
     const dellApp = await comeAdmin('POST', '/admin/novita', {
-      titolo: 'Dell\'app', sottotitolo: '', icona: '✨', punti: [{ icona: '', testo: 'Uno' }], ctaTesto: '', ctaRotta: '',
+      titolo: 'Dell\'app', sottotitolo: '', icona: 'Sparkles', punti: [{ icona: '', testo: 'Uno' }], ctaTesto: '', ctaRotta: '',
       coloreInizio: '#8b5cf6', coloreFine: '#06b6d4', attiva: true, ordine: 0
     });
     assert.equal(dellApp.stato, 201);
@@ -361,7 +361,7 @@ describe('"what\'s new" stories', () => {
       assert.deepEqual([spenta.corpo.dati.attiva, spenta.corpo.dati.titolo, spenta.corpo.dati.ordine], [false, 'Notifiche', 3]);
 
       const modulo = await modifica({
-        titolo: 'Avvisi', sottotitolo: '', icona: '🔔', punti: [{ icona: '', testo: 'Due' }], ctaTesto: 'Vai', ctaRotta: '/profilo',
+        titolo: 'Avvisi', sottotitolo: '', icona: 'Bell', punti: [{ icona: '', testo: 'Due' }], ctaTesto: 'Vai', ctaRotta: '/profilo',
         coloreInizio: '#000000', coloreFine: '#ffffff', attiva: true, ordine: 5
       });
       assert.equal(modulo.stato, 200);

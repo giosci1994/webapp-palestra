@@ -4,7 +4,7 @@
 //
 // The rows of the bell panel (desktop) and of the Notifiche tab of the chat
 // page: a tap marks the notification read and opens where it leads, inside
-// the app only; the ✕ deletes it.
+// the app only; the X button deletes it.
 
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';

@@ -4,6 +4,8 @@
 // ============================================
 
 import { useState, useEffect, useMemo } from 'react';
+import { Inbox, X, Pencil, Trash2 } from 'lucide-react';
+import IconaSimbolo from '../componenti/comuni/IconaSimbolo.jsx';
 import { api } from '../config/api.js';
 import { indicizzaEsercizi, cerca } from '../utils/ricerca.js';
 import { GRUPPI_MUSCOLARI } from '../utils/costanti.js';
@@ -145,7 +147,7 @@ export default function AdminEsercizi() {
           className="mb-6"
         >
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-lg">📬</span>
+            <Inbox size={20} className="text-[var(--avviso)]" aria-hidden="true" />
             <h2 className="text-lg font-bold">{t('adminEsercizi.suggerimentiUtenti')}</h2>
             <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--avviso)] text-white">
               {suggerimentiPendenti.length}
@@ -267,9 +269,10 @@ export default function AdminEsercizi() {
                     <button
                       onClick={() => rifiutaSuggerimento(sugg)}
                       disabled={isGestendo}
-                      className="px-4 py-2 rounded-[var(--raggio-md)] text-sm font-semibold bg-[var(--pericolo-dim)] text-[var(--pericolo)] hover:bg-[var(--pericolo-pieno)] hover:text-white transition-all disabled:opacity-50"
+                      aria-label={t('comune.rifiuta')}
+                      className="px-4 py-2 rounded-[var(--raggio-md)] text-sm font-semibold bg-[var(--pericolo-dim)] text-[var(--pericolo)] hover:bg-[var(--pericolo-pieno)] hover:text-white transition-all disabled:opacity-50 flex items-center justify-center"
                     >
-                      ❌
+                      <X size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </motion.div>
@@ -286,7 +289,9 @@ export default function AdminEsercizi() {
               <div className="flex flex-col gap-1 mt-2">
                 {suggerimentiGestiti.map(s => (
                   <div key={s.id} className="flex items-center gap-3 p-2 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] opacity-70">
-                    <span className="text-sm">{GRUPPI_MUSCOLARI[s.gruppoMuscoloPrimario]?.emoji || '💪'}</span>
+                    <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: (GRUPPI_MUSCOLARI[s.gruppoMuscoloPrimario]?.colore || '#6366F1') + '22', color: GRUPPI_MUSCOLARI[s.gruppoMuscoloPrimario]?.colore || '#6366F1' }}>
+                      <IconaSimbolo nome={GRUPPI_MUSCOLARI[s.gruppoMuscoloPrimario]?.icona} fallback="Dumbbell" size={14} />
+                    </span>
                     <div className="flex-1 min-w-0">
                       <span className="text-xs font-medium">{s.nome}</span>
                       <span className="text-[10px] text-[var(--testo-terziario)] ml-2">{t('adminEsercizi.da', { nome: s.utente?.nome })}</span>
@@ -359,7 +364,9 @@ export default function AdminEsercizi() {
           {eserciziVisibili.map((e, i) => (
             <motion.div key={e.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 20) * 0.02 }}
                         className="flex items-center gap-3 px-card-inner py-3 rounded-[var(--raggio-md)] hover:bg-[var(--bg-terziario)] transition-all group">
-              <span className="text-lg">{GRUPPI_MUSCOLARI[e.gruppoMuscoloPrimario]?.emoji || '💪'}</span>
+              <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: (GRUPPI_MUSCOLARI[e.gruppoMuscoloPrimario]?.colore || '#6366F1') + '22', color: GRUPPI_MUSCOLARI[e.gruppoMuscoloPrimario]?.colore || '#6366F1' }}>
+                <IconaSimbolo nome={GRUPPI_MUSCOLARI[e.gruppoMuscoloPrimario]?.icona} fallback="Dumbbell" size={16} />
+              </span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{nomeEsercizio(e)}</p>
                 <p className="text-[10px] text-[var(--testo-terziario)]">
@@ -370,8 +377,8 @@ export default function AdminEsercizi() {
                 </p>
               </div>
               <div className="flex gap-1">
-                <button onClick={() => apriForm(e)} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-xs text-[var(--accent)] hover:bg-[var(--accent-dim)] transition-colors">✏️</button>
-                <button onClick={() => elimina(e.id)} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-xs text-[var(--pericolo)] hover:bg-[var(--pericolo-dim)] transition-colors">🗑️</button>
+                <button onClick={() => apriForm(e)} aria-label={t('comune.modifica')} title={t('comune.modifica')} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-xs text-[var(--accent)] hover:bg-[var(--accent-dim)] transition-colors"><Pencil size={16} aria-hidden="true" /></button>
+                <button onClick={() => elimina(e.id)} aria-label={t('comune.elimina')} title={t('comune.elimina')} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-xs text-[var(--pericolo)] hover:bg-[var(--pericolo-dim)] transition-colors"><Trash2 size={16} aria-hidden="true" /></button>
               </div>
             </motion.div>
           ))}

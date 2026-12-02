@@ -39,14 +39,14 @@
   "sezioneCirconferenze": "Circumferences (cm)",
   "nuovaMisurazione": "New measurement",
   "infoAvanzate": "Advanced info (scale)",
-  "storico": "📋 Measurement history",
+  "storico": "Measurement history",
   "nessunaMisurazione": "No measurements recorded.",
   "voce": {
     "grasso": "{valore}% fat",
     "muscolo": "{valore}kg muscle",
     "circonferenza": "{nome} {valore} cm",
     "nessunValore": "No values",
-    "dalPT": "👨‍🏫 by personal trainer"
+    "dalPT": "by personal trainer"
   },
   "eliminaConferma": "Delete this measurement?"
 }

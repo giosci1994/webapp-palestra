@@ -4,6 +4,7 @@
 // ============================================
 
 import { useState, useEffect, useCallback } from 'react';
+import { AlertTriangle, Dumbbell, MailWarning, ClipboardList, Users, Building2, Calendar, Ban, KeyRound, Trash2 } from 'lucide-react';
 import { api } from '../config/api.js';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useLingua } from '../hooks/useLingua.js';
@@ -91,7 +92,7 @@ export default function AdminUtenti() {
       {inAttesa.length > 0 && !filtroStato && (
         <div className="p-card-inner rounded-[var(--raggio-lg)] mb-4 flex items-center gap-3"
              style={{ background: 'var(--avviso-dim)', border: '1px solid var(--avviso)' }}>
-          <span className="text-xl">⚠️</span>
+          <AlertTriangle size={20} className="text-[var(--avviso)] shrink-0" aria-hidden="true" />
           <div>
             <p className="font-semibold text-sm" style={{ color: 'var(--avviso)' }}>
               {t('adminUtenti.inAttesaApprovazione', { count: inAttesa.length })}
@@ -108,7 +109,7 @@ export default function AdminUtenti() {
       {richiestePT.length > 0 && !filtroStato && (
         <div className="p-card-inner rounded-[var(--raggio-lg)] mb-4 flex items-center gap-3"
              style={{ background: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgb(139, 92, 246)' }}>
-          <span className="text-xl">🏋️</span>
+          <Dumbbell size={20} style={{ color: 'rgb(139, 92, 246)' }} className="shrink-0" aria-hidden="true" />
           <div>
             <p className="font-semibold text-sm" style={{ color: 'rgb(139, 92, 246)' }}>
               {t('adminUtenti.richiedonoPT', { count: richiestePT.length })}
@@ -159,14 +160,21 @@ export default function AdminUtenti() {
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm truncate flex items-center gap-1.5">
                     {u.nome}
-                    {u.emailVerificata === false && <span title={t('adminUtenti.emailNonVerificata')} className="text-[var(--avviso)] text-xs shrink-0">✉️⚠️</span>}
+                    {u.emailVerificata === false && <span title={t('adminUtenti.emailNonVerificata')} className="text-[var(--avviso)] inline-flex shrink-0"><MailWarning size={14} aria-hidden="true" /></span>}
                   </p>
                   <p className="text-xs text-[var(--testo-terziario)] truncate">{u.email}</p>
-                  <p className="text-[10px] text-[var(--testo-terziario)] mt-0.5 truncate">
-                    {u.ultimoAccesso ? t('adminUtenti.ultimoAccesso', { quando: formattaDataRelativa(u.ultimoAccesso) }) : t('adminUtenti.maiConnesso')}
-                    {(u._count?.schedeCreate > 0 || u._count?.sessioni > 0) && ` · 📋 ${u._count?.schedeCreate || 0} · 🏋️ ${u._count?.sessioni || 0}`}
-                    {u._count?.clientiComePT > 0 && ` · 👥 ${u._count.clientiComePT}`}
-                    {u.palestra && ` · 🏢 ${u.palestra.nomeCatena}`}
+                  <p className="text-[10px] text-[var(--testo-terziario)] mt-0.5 truncate flex items-center gap-1.5 flex-wrap">
+                    <span>{u.ultimoAccesso ? t('adminUtenti.ultimoAccesso', { quando: formattaDataRelativa(u.ultimoAccesso) }) : t('adminUtenti.maiConnesso')}</span>
+                    {(u._count?.schedeCreate > 0 || u._count?.sessioni > 0) && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-0.5"><ClipboardList size={10} aria-hidden="true" /> {u._count?.schedeCreate || 0}</span>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-0.5"><Dumbbell size={10} aria-hidden="true" /> {u._count?.sessioni || 0}</span>
+                      </span>
+                    )}
+                    {u._count?.clientiComePT > 0 && <span className="inline-flex items-center gap-0.5">· <Users size={10} aria-hidden="true" /> {u._count.clientiComePT}</span>}
+                    {u.palestra && <span className="inline-flex items-center gap-0.5">· <Building2 size={10} aria-hidden="true" /> {u.palestra.nomeCatena}</span>}
                   </p>
                 </div>
               </div>
@@ -180,7 +188,7 @@ export default function AdminUtenti() {
                     {t('adminUtenti.vuoleDiventarePT')}
                   </span>
                 )}
-                <span className="text-[10px] text-[var(--testo-terziario)]" title={t('adminUtenti.dataRegistrazione')}>📅 {formattaData(u.dataRegistrazione)}</span>
+                <span className="text-[10px] text-[var(--testo-terziario)] inline-flex items-center gap-1" title={t('adminUtenti.dataRegistrazione')}><Calendar size={10} aria-hidden="true" /> {formattaData(u.dataRegistrazione)}</span>
               </div>
 
               {/* Actions */}
@@ -215,8 +223,8 @@ export default function AdminUtenti() {
                     )}
                     {u.stato !== 'BANNATO' && (
                       <button onClick={() => bannaUtente(u.id)}
-                              className="text-xs text-[var(--pericolo)] px-2 py-1.5 rounded-[var(--raggio-md)] hover:bg-[var(--pericolo-dim)] transition-all">
-                        🚫
+                              className="text-xs text-[var(--pericolo)] px-2 py-1.5 rounded-[var(--raggio-md)] hover:bg-[var(--pericolo-dim)] transition-all flex items-center justify-center">
+                        <Ban size={15} aria-hidden="true" />
                       </button>
                     )}
                     {u.stato === 'BANNATO' && (
@@ -227,12 +235,14 @@ export default function AdminUtenti() {
                     )}
                     <button onClick={() => resetPassword(u.id)}
                             title={t('adminUtenti.resetPassword')}
-                            className="text-xs text-[var(--avviso)] px-2 py-1.5 rounded-[var(--raggio-md)] hover:bg-[var(--avviso-dim)] transition-all">
-                      🔑
+                            aria-label={t('adminUtenti.resetPassword')}
+                            className="text-xs text-[var(--avviso)] px-2 py-1.5 rounded-[var(--raggio-md)] hover:bg-[var(--avviso-dim)] transition-all flex items-center justify-center">
+                      <KeyRound size={15} aria-hidden="true" />
                     </button>
                     <button onClick={() => eliminaUtente(u.id)}
-                            className="text-xs text-[var(--pericolo)] px-2 py-1.5 rounded-[var(--raggio-md)] hover:bg-[var(--pericolo-dim)] transition-all ml-1">
-                      🗑️
+                            aria-label={t('comune.elimina')}
+                            className="text-xs text-[var(--pericolo)] px-2 py-1.5 rounded-[var(--raggio-md)] hover:bg-[var(--pericolo-dim)] transition-all ml-1 flex items-center justify-center">
+                      <Trash2 size={15} aria-hidden="true" />
                     </button>
                   </>
                 )}

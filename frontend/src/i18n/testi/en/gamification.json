@@ -7,9 +7,9 @@
   "classifica": "Leaderboard",
   "streak": "Streak",
   "tab": {
-    "badge": "🏅 Badges",
-    "classifica": "🏆 Leaderboard",
-    "record": "🥇 Records"
+    "badge": "Badges",
+    "classifica": "Leaderboard",
+    "record": "Records"
   },
   "tu": "(you)",
   "nessunRecord": "No records yet. Complete workouts to climb the leaderboard!",

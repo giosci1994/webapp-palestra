@@ -8,10 +8,10 @@
     "carichi": "How should I increase the weights progressively?"
   },
   "erroreComunicazione": "Error communicating with GymBot. Try again.",
-  "conversazioneRipresa": "📂 Conversation resumed. Write a message to continue!",
+  "conversazioneRipresa": "Conversation resumed. Write a message to continue!",
   "sottotitolo": "AI fitness assistant · Powered by Gemini",
-  "storico": "📂 History",
-  "nuova": "＋ New",
+  "storico": "History",
+  "nuova": "New",
   "conversazioniPrecedenti": "Previous conversations",
   "nessunaConversazione": "No past conversations",
   "conversazione": "Conversation",

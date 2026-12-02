@@ -3,7 +3,7 @@
   "controllaEmail": "Check your email",
   "linkVerificaInviato": "We sent a verification link to <b>{email}</b>. Tap it to activate your account, then sign in.",
   "vaiAlLogin": "Go to sign in",
-  "emailReinviata": "✓ Email sent again (check your spam folder too)",
+  "emailReinviata": "Email sent again (check your spam folder too)",
   "nonRicevuta": "Didn't get it? Resend",
   "registrazioneCompletata": "You're all set!",
   "accountPronto": "Your account is ready. Sign in and start training!",

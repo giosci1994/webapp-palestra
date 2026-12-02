@@ -33,7 +33,7 @@
   "facoltative": "optional",
   "note": "Notes",
   "serie": "Sets",
-  "suggerimentoTipo": "Tap a set's number to mark it as a failure set ⚡ (counts as a set and towards records), warm-up 🔥 or drop set ↳ (don't count as sets, and warm-ups don't count towards volume either).",
+  "suggerimentoTipo": "Tap a set's number to mark it as a failure set (counts as a set and towards records), warm-up or drop set ↳ (don't count as sets, and warm-ups don't count towards volume either).",
   "nessunaSerieRegistrata": "No sets logged in this workout.",
   "colonne": {
     "numero": "#",

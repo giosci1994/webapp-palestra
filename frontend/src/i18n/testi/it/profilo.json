@@ -27,7 +27,7 @@
     "genere": "Genere",
     "peso": "Peso (kg)",
     "altezza": "Altezza (cm)",
-    "composizione": "📊 Composizione corporea",
+    "composizione": "Composizione corporea",
     "composizioneDettaglio": "peso, grasso, muscolo…",
     "palestra": "Palestra",
     "nessunaPalestra": "Nessuna palestra",
@@ -36,8 +36,8 @@
     "bio": "Bio",
     "bioPlaceholder": "Qualcosa su di te...",
     "salvataggio": "Salvataggio...",
-    "salva": "💾 Salva Modifiche",
-    "salvato": "✅ Salvato!"
+    "salva": "Salva Modifiche",
+    "salvato": "Salvato!"
   },
   "generi": {
     "M": "Maschile",
@@ -56,7 +56,7 @@
     "inAttesaDettaglio": "Un amministratore valuterà a breve la tua richiesta di diventare Personal Trainer.",
     "invito": "Sei un professionista del fitness? Richiedi il ruolo di <b>Personal Trainer</b> per gestire clienti, creare schede pubbliche e apparire tra i PT scopribili dagli utenti.",
     "invio": "Invio richiesta…",
-    "diventa": "🏋️ Diventa Personal Trainer"
+    "diventa": "Diventa Personal Trainer"
   },
   "privacy": {
     "visibilitaTitolo": "Visibilità Profilo",
@@ -71,7 +71,7 @@
       "record": "Mostra record personali"
     },
     "gamification": "Gamification",
-    "gamificationPartecipa": "✨ Partecipa a classifiche e badge",
+    "gamificationPartecipa": "Partecipa a classifiche e badge",
     "gamificationAttiva": "Punti esperienza, livelli e classifiche sono attivi.",
     "gamificationDisattivata": "Gamification disattivata — non apparirai nelle classifiche. Puoi riattivare in qualsiasi momento.",
     "chat": {
@@ -131,7 +131,7 @@
   "pt": {
     "titolo": "Il tuo Personal Trainer",
     "nonIscritto": "Non sei iscritto presso nessun Personal Trainer.",
-    "cerca": "🔍 Cerca un Personal Trainer",
+    "cerca": "Cerca un Personal Trainer",
     "messaggioPlaceholder": "Messaggio per il PT (facoltativo): obiettivi, disponibilità…",
     "messaggioNota": "Arriva al PT che scegli, insieme alla richiesta.",
     "nessuno": "Nessun PT disponibile al momento.",
@@ -151,7 +151,7 @@
     "attuale": "Password attuale",
     "nuova": "Nuova password (min 8 caratteri)",
     "conferma": "Conferma nuova password",
-    "aggiorna": "🔑 Aggiorna Password",
+    "aggiorna": "Aggiorna Password",
     "aggiornamento": "Aggiornamento...",
     "nota": "Cambiando password gli altri dispositivi vengono scollegati.",
     "nonCorrispondono": "Le password non corrispondono",
@@ -176,7 +176,7 @@
     "aggiuntaUsata": "Aggiunta il {data} · usata {ultimoUso}",
     "aggiuntaMaiUsata": "Aggiunta il {data} · mai usata",
     "passwordPlaceholder": "Password attuale, per aggiungere una passkey",
-    "aggiungi": "🔑 Aggiungi una passkey",
+    "aggiungi": "Aggiungi una passkey",
     "istruzioni": "Segui le istruzioni del dispositivo…",
     "nonSupportate": "Questo browser non supporta le passkey.",
     "aggiunta": "Passkey aggiunta: la prossima volta puoi entrare senza password.",
@@ -185,20 +185,20 @@
     "confermaElimina": "Eliminare questa passkey? Per entrare da quel dispositivo servirà di nuovo la password."
   },
   "telegram": {
-    "titolo": "📲 Bot Telegram",
+    "titolo": "Bot Telegram",
     "descrizione": "Collega il tuo account al bot Telegram per leggere le tue schede e crearne di nuove parlando con l'assistente direttamente in chat. Quando l'app è chiusa, lì ti arrivano anche le notifiche e i messaggi.",
-    "collegato": "✅ Account collegato",
+    "collegato": "Account collegato",
     "scollega": "Scollega",
     "invia": "Apri il bot e invia questo codice (valido 10 minuti):",
     "apri": "Apri il bot e collega",
     "nuovoCodice": "Genera nuovo codice",
     "generazione": "Generazione...",
-    "collega": "🔗 Collega Telegram"
+    "collega": "Collega Telegram"
   },
   "reset": {
     "titolo": "Gestione Dati",
     "descrizione": "Azzera tutte le tue statistiche (sessioni e record). Le schede verranno mantenute.",
-    "resetta": "⚠️ Resetta Statistiche",
+    "resetta": "Resetta Statistiche",
     "istruzione": "Digita <strong>{frase}</strong> per procedere.",
     "frase": "CONFERMO",
     "inCorso": "Reset...",
@@ -219,7 +219,7 @@
     "termini": "Termini e Condizioni",
     "privacy": "Informativa sulla Privacy",
     "cookie": "Cookie Policy",
-    "infoTitolo": "🏋️ Info Applicazione",
+    "infoTitolo": "Info Applicazione",
     "versione": "Versione",
     "versioneValori": "App v{app} · Server v{server} · Build {build}",
     "sviluppatore": "Developer",
@@ -235,7 +235,7 @@
     "password": "Conferma con la tua password.",
     "passwordPlaceholder": "Password",
     "inCorso": "Eliminazione...",
-    "definitivo": "🗑️ Elimina Definitivamente",
+    "definitivo": "Elimina Definitivamente",
     "errore": "Eliminazione non riuscita"
   }
 }

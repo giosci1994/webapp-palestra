@@ -27,7 +27,7 @@ async function notificaDestinatari(conversazioneId, mittenteId, messaggio, utent
     for (const p of partecipanti) {
       // Without a sender name the title is a key: inviaPush translates it for the recipient
       inviaPush(p.utenteId, {
-        titolo: messaggio.mittente?.nome ? `💬 ${messaggio.mittente.nome}` : 'chatGestore.pushNuovoMessaggio',
+        titolo: messaggio.mittente?.nome ? messaggio.mittente.nome : 'chatGestore.pushNuovoMessaggio',
         messaggio: anteprima,
         percorso: `/chat/${conversazioneId}`,
         tag: `chat-${conversazioneId}`

@@ -53,7 +53,7 @@ describe('notifications on Telegram', () => {
     assert.equal(chat_id, 4242);
     assert.equal(parse_mode, 'HTML');
     const salvata = await prisma.allenamentoNotifica.findFirst({ where: { utenteId: utente.id } });
-    assert.ok(text.startsWith(`🔔 <b>${salvata.titolo}</b>`), text);
+    assert.ok(text.startsWith(`<b>${salvata.titolo}</b>`), text);
     assert.match(text, /Coach &lt;Anna&gt;/);
     assert.match(text, /<a href="https:\/\/palestra\.test\/trova-pt">Open in GymMaster<\/a>$/);
   });

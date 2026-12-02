@@ -2,29 +2,29 @@
 // GymMaster — Constants and mappings
 // ============================================
 
-/** Muscle group mapping → emoji + color */
+/** Muscle group mapping → Lucide icon name + color */
 export const GRUPPI_MUSCOLARI = {
-  'Petto': { emoji: '🫁', colore: '#EF4444' },
-  'Schiena': { emoji: '🔙', colore: '#3B82F6' },
-  'Dorsali': { emoji: '🔙', colore: '#2563EB' },
-  'Spalle': { emoji: '💪', colore: '#F59E0B' },
-  'Bicipiti': { emoji: '💪', colore: '#10B981' },
-  'Tricipiti': { emoji: '🦾', colore: '#8B5CF6' },
-  'Quadricipiti': { emoji: '🦵', colore: '#EC4899' },
-  'Femorali': { emoji: '🦵', colore: '#DB2777' },
-  'Glutei': { emoji: '🍑', colore: '#D946EF' },
-  'Polpacci': { emoji: '🦶', colore: '#14B8A6' },
-  'Addominali': { emoji: '🧱', colore: '#06B6D4' },
-  'Core': { emoji: '🧱', colore: '#0891B2' },
-  'Trapezio': { emoji: '🔺', colore: '#6366F1' },
-  'Avambracci': { emoji: '✊', colore: '#84CC16' },
-  "Flessori dell'Anca": { emoji: '🔄', colore: '#F97316' },
-  'Abduttori': { emoji: '↔️', colore: '#A855F7' },
-  'Adduttori': { emoji: '↔️', colore: '#7C3AED' },
-  'Tibiali': { emoji: '🦿', colore: '#0D9488' },
-  'Cardiovascolare': { emoji: '❤️', colore: '#EF4444' },
-  'Funzionale': { emoji: '⚡', colore: '#F97316' },
-  'Tutto il corpo': { emoji: '🏋️', colore: '#6B7280' },
+  'Petto': { icona: 'HeartPulse', colore: '#EF4444' },
+  'Schiena': { icona: 'Shield', colore: '#3B82F6' },
+  'Dorsali': { icona: 'Layers', colore: '#2563EB' },
+  'Spalle': { icona: 'BicepsFlexed', colore: '#F59E0B' },
+  'Bicipiti': { icona: 'BicepsFlexed', colore: '#10B981' },
+  'Tricipiti': { icona: 'Dumbbell', colore: '#8B5CF6' },
+  'Quadricipiti': { icona: 'Activity', colore: '#EC4899' },
+  'Femorali': { icona: 'Activity', colore: '#DB2777' },
+  'Glutei': { icona: 'Flame', colore: '#D946EF' },
+  'Polpacci': { icona: 'Footprints', colore: '#14B8A6' },
+  'Addominali': { icona: 'Target', colore: '#06B6D4' },
+  'Core': { icona: 'Target', colore: '#0891B2' },
+  'Trapezio': { icona: 'TrendingUp', colore: '#6366F1' },
+  'Avambracci': { icona: 'Hand', colore: '#84CC16' },
+  "Flessori dell'Anca": { icona: 'RefreshCw', colore: '#F97316' },
+  'Abduttori': { icona: 'ArrowLeftRight', colore: '#A855F7' },
+  'Adduttori': { icona: 'ArrowLeftRight', colore: '#7C3AED' },
+  'Tibiali': { icona: 'Footprints', colore: '#0D9488' },
+  'Cardiovascolare': { icona: 'Heart', colore: '#EF4444' },
+  'Funzionale': { icona: 'Zap', colore: '#F97316' },
+  'Tutto il corpo': { icona: 'PersonStanding', colore: '#6B7280' },
 };
 
 /** The longest title of a plan, PT appointment or PT announcement: the server refuses longer ones (schede.schema.js, pt.schema.js) */

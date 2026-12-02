@@ -4,6 +4,8 @@
 // ============================================
 
 import { useState, useEffect, useMemo } from 'react';
+import { X, Check, Plus, Star } from 'lucide-react';
+import IconaSimbolo from '../comuni/IconaSimbolo.jsx';
 import { indicizzaEsercizi, cerca, preferitiPrima } from '../../utils/ricerca.js';
 import { usePreferiti } from '../../hooks/usePreferiti.js';
 import { useAPezzi } from '../../hooks/useAPezzi.js';
@@ -148,8 +150,8 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
           <span className="esercizio-sel-nome">{es.nome}</span>
           {posto && <PulsanteSepara nome={es.nome} onClick={() => setEserciziSelezionati(prev => separa(prev, idx))} />}
           <button onClick={() => toggleEsercizio({ id: es.esercizioId })}
-                  className="text-[var(--pericolo)] text-sm px-1 hover:scale-110 transition-transform shrink-0"
-                  title={t('creaScheda.rimuoviEsercizio')} aria-label={t('creaScheda.rimuoviEsercizio')}>✕</button>
+                  className="text-[var(--pericolo)] text-sm px-1 hover:scale-110 transition-transform shrink-0 flex items-center justify-center"
+                  title={t('creaScheda.rimuoviEsercizio')} aria-label={t('creaScheda.rimuoviEsercizio')}><X size={16} /></button>
         </div>
 
         {/* Parameters row */}
@@ -292,7 +294,7 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
           <h2 className="text-xl font-bold">
             {schedaEsistente ? t('creaScheda.modificaScheda') : (step === 1 ? t('creaScheda.nuovaScheda') : t('creaScheda.aggiungiEsercizi'))}
           </h2>
-          <button onClick={onChiudi} className="text-[var(--testo-terziario)] hover:text-[var(--testo-primario)] text-xl p-1">✕</button>
+          <button onClick={onChiudi} className="text-[var(--testo-terziario)] hover:text-[var(--testo-primario)] p-1 flex items-center justify-center" aria-label={t('comune.chiudi')}><X size={20} /></button>
         </div>
 
         {/* Content */}
@@ -399,7 +401,7 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
                         className={`crea-scheda-gruppo-btn ${filtroGruppo === g ? 'attivo' : ''}`}
                         style={filtroGruppo === g && info ? { borderColor: info.colore, background: `${info.colore}22` } : {}}
                       >
-                        {info?.emoji && <span>{info.emoji}</span>}
+                        {info?.icona && <IconaSimbolo nome={info.icona} fallback="Dumbbell" size={14} />}
                         {nomeGruppo(g)}
                       </button>
                     );
@@ -422,9 +424,14 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
                             className={`flex items-center gap-3 p-2.5 rounded-[var(--raggio-md)] text-left transition-all text-sm ${
                               selezionato ? 'bg-[var(--accent-dim)] border border-[var(--accent)]' : 'hover:bg-[var(--bg-terziario)]'
                             }`}>
-                      <span className="text-lg">{selezionato ? '✅' : '➕'}</span>
+                      <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${selezionato ? 'bg-[var(--successo)] text-white' : 'bg-[var(--bg-terziario)] text-[var(--accent)]'}`}>
+                        {selezionato ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+                      </span>
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">{preferiti.has(es.id) && <span title={t('creaScheda.preferito')}>⭐ </span>}{nomeEsercizio(es)}</p>
+                        <p className="font-medium truncate flex items-center gap-1">
+                          {preferiti.has(es.id) && <span title={t('creaScheda.preferito')} className="text-[var(--stella)] shrink-0 inline-flex"><Star size={12} fill="currentColor" aria-hidden="true" /></span>}
+                          <span className="truncate">{nomeEsercizio(es)}</span>
+                        </p>
                         <p className="text-xs text-[var(--testo-terziario)]">
                           {nomeGruppo(es.gruppoMuscoloPrimario)} {es.attrezzatura ? `· ${nomeAttrezzatura(es.attrezzatura.nome)}` : ''}
                         </p>

@@ -152,12 +152,12 @@ async function scrapaAffluenza(page, palestra) {
 
     const scheda = await apriSchedaLocale(page);
     if (scheda === 'limitata') {
-      console.log('  ⛔ Google mostra una versione ridotta di Maps, senza "Orari di punta": niente dati in questo giro');
+      console.log('  [limitata] Google mostra una versione ridotta di Maps, senza "Orari di punta": niente dati in questo giro');
       risultato.vistaLimitata = true;
       return risultato;
     }
     if (!scheda) {
-      console.log('  ⚠️  Sezione "Orari di punta" non trovata sulla scheda');
+      console.log('  [avviso] Sezione "Orari di punta" non trovata sulla scheda');
       return risultato;
     }
     await delay(1500, 2500);
@@ -195,7 +195,7 @@ async function scrapaAffluenza(page, palestra) {
     }, SEL_ORARI_PUNTA);
 
     if (estratto.errore) {
-      console.log(`  ⚠️  ${estratto.errore}`);
+      console.log(`  [avviso] ${estratto.errore}`);
       return risultato;
     }
 
@@ -242,7 +242,7 @@ async function scrapaAffluenza(page, palestra) {
     }
 
   } catch (err) {
-    console.error(`  ❌ Errore scraping:`, err.message);
+    console.error(`  Errore scraping:`, err.message);
   }
 
   return risultato;
@@ -251,8 +251,8 @@ async function scrapaAffluenza(page, palestra) {
 async function main() {
   const oraInizio = new Date();
   console.log(`\n${'═'.repeat(50)}`);
-  console.log(`🏋️ GymMaster Scraper Affluenza`);
-  console.log(`📅 ${oraInizio.toLocaleString('it-IT')}`);
+  console.log(`GymMaster Scraper Affluenza`);
+  console.log(`${oraInizio.toLocaleString('it-IT')}`);
   console.log(`${'═'.repeat(50)}\n`);
 
   // Only gyms with a Place ID AND registered users
@@ -265,12 +265,12 @@ async function main() {
   });
 
   if (palestre.length === 0) {
-    console.log('⚠️  Nessuna palestra attiva (con Place ID e utenti). Nulla da scrapare.');
+    console.log('Nessuna palestra attiva (con Place ID e utenti). Nulla da scrapare.');
     return;
   }
 
   const totaleConPlaceId = await prisma.palestra.count({ where: { googlePlaceId: { not: null } } });
-  console.log(`📊 ${palestre.length}/${totaleConPlaceId} palestre da scrapare (solo quelle con utenti)\n`);
+  console.log(`${palestre.length}/${totaleConPlaceId} palestre da scrapare (solo quelle con utenti)\n`);
 
   const launchOptions = {
     headless: true,
@@ -279,9 +279,9 @@ async function main() {
 
   if (CONFIG.PROXY_URL) {
     launchOptions.proxy = { server: CONFIG.PROXY_URL };
-    console.log(`🔀 Proxy attivo: ${CONFIG.PROXY_URL.replace(/:[^:]+@/, ':***@')}\n`);
+    console.log(`Proxy attivo: ${CONFIG.PROXY_URL.replace(/:[^:]+@/, ':***@')}\n`);
   } else {
-    console.log(`🌐 Nessun proxy (connessione diretta)\n`);
+    console.log(`Nessun proxy (connessione diretta)\n`);
   }
 
   const browser = await chromium.launch(launchOptions);
@@ -295,11 +295,11 @@ async function main() {
 
   // Get past the consent wall only once: the choice cookie stays valid for
   // the whole browser session and applies to all the following gyms.
-  console.log('🍪 Consenso cookie Google (rifiuto tracciamento)...');
+  console.log('Consenso cookie Google (rifiuto tracciamento)...');
   await page.goto('https://www.google.com/maps', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await delay(2000, 3000);
   const consensoGestito = await superaConsensoGoogle(page);
-  console.log(consensoGestito ? '  ✅ Consenso gestito\n' : '  ✅ Nessun consenso richiesto\n');
+  console.log(consensoGestito ? '  Consenso gestito\n' : '  Nessun consenso richiesto\n');
 
   let successi = 0;
   let fallimenti = 0;
@@ -313,7 +313,7 @@ async function main() {
 
     while (tentativo < CONFIG.MAX_TENTATIVI && !dati?.storici?.length && !dati?.live && !dati?.vistaLimitata) {
       tentativo++;
-      if (tentativo > 1) console.log(`  🔄 Tentativo ${tentativo}/${CONFIG.MAX_TENTATIVI}...`);
+      if (tentativo > 1) console.log(`  Tentativo ${tentativo}/${CONFIG.MAX_TENTATIVI}...`);
       dati = await scrapaAffluenza(page, palestra);
     }
 
@@ -373,21 +373,21 @@ async function main() {
         datiSalvati++;
       }
 
-      console.log(`  ✅ ${dati.storici.length} storici${dati.live ? ' + live' : ''}`);
+      console.log(`  [ok] ${dati.storici.length} storici${dati.live ? ' + live' : ''}`);
       successi++;
     } else if (dati.vistaLimitata) {
       // The other gyms would get the same reduced page: the run stops here
       fallimenti += palestre.length - i;
-      if (i < palestre.length - 1) console.log(`  ⏭️  Le altre ${palestre.length - i - 1} palestre si riprovano al prossimo giro`);
+      if (i < palestre.length - 1) console.log(`  [salto] Le altre ${palestre.length - i - 1} palestre si riprovano al prossimo giro`);
       break;
     } else {
-      console.log(`  ⚠️  Nessun dato trovato`);
+      console.log(`  [avviso] Nessun dato trovato`);
       fallimenti++;
     }
 
     if (i < palestre.length - 1) {
       const attesa = CONFIG.DELAY_MIN + Math.random() * (CONFIG.DELAY_MAX - CONFIG.DELAY_MIN);
-      console.log(`  ⏳ ${Math.round(attesa / 1000)}s...\n`);
+      console.log(`  Attesa ${Math.round(attesa / 1000)}s...\n`);
       await new Promise(r => setTimeout(r, attesa));
     }
   }
@@ -396,11 +396,11 @@ async function main() {
 
   const durata = Math.round((Date.now() - oraInizio.getTime()) / 1000);
   console.log(`\n${'═'.repeat(50)}`);
-  console.log(`📊 Riepilogo:`);
-  console.log(`  ✅ Successi: ${successi}/${palestre.length}`);
-  console.log(`  ⚠️  Fallimenti: ${fallimenti}`);
-  console.log(`  💾 Dati: ${datiSalvati}`);
-  console.log(`  ⏱️  Durata: ${durata}s`);
+  console.log(`Riepilogo:`);
+  console.log(`  Successi: ${successi}/${palestre.length}`);
+  console.log(`  Fallimenti: ${fallimenti}`);
+  console.log(`  Dati: ${datiSalvati}`);
+  console.log(`  Durata: ${durata}s`);
   console.log(`${'═'.repeat(50)}\n`);
 }
 
@@ -408,7 +408,7 @@ async function main() {
 // responding) the process is terminated anyway. Without this a single stuck
 // run blocks all the following runs forever.
 const watchdog = setTimeout(() => {
-  console.error(`\n\u23f0 Timeout globale superato (${Math.round(CONFIG.TIMEOUT_GLOBALE / 60000)} min) \u2014 chiusura forzata.`);
+  console.error(`\nTimeout globale superato (${Math.round(CONFIG.TIMEOUT_GLOBALE / 60000)} min) \u2014 chiusura forzata.`);
   browserGlobale?.close().catch(() => {});
   process.exit(1);
 }, CONFIG.TIMEOUT_GLOBALE);

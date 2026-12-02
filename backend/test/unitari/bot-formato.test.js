@@ -27,28 +27,28 @@ describe('bot formatting: escaping', () => {
 
   it('the exercise added: the name is escaped and in bold, the plural follows the count', () => {
     const forza = testoAggiunto(en, { aggiunto: 'Curl <EZ> & bar', totaleEsercizi: 2 }, 3, '8-12');
-    assert.equal(forza, '✅ Added <b>Curl &lt;EZ&gt; &amp; bar</b> (3×8-12). Draft: 2 exercises.');
+    assert.equal(forza, 'Added <b>Curl &lt;EZ&gt; &amp; bar</b> (3×8-12). Draft: 2 exercises.');
     const cardio = testoAggiunto(ita, { aggiunto: 'Tapis_roulant', cardio: true, durataMinuti: 15, totaleEsercizi: 1 });
-    assert.equal(cardio, '✅ Aggiunto <b>Tapis_roulant</b> (15 min). Bozza: 1 esercizio.');
+    assert.equal(cardio, 'Aggiunto <b>Tapis_roulant</b> (15 min). Bozza: 1 esercizio.');
   });
 
   it('the plan saved: the title is escaped', () => {
-    assert.equal(testoSchedaSalvata(en, { titolo: 'A <i>*', numEsercizi: 1 }), '🎉 Plan <b>A &lt;i&gt;*</b> saved with 1 exercise!\nSee it with /plans');
+    assert.equal(testoSchedaSalvata(en, { titolo: 'A <i>*', numEsercizi: 1 }), 'Plan <b>A &lt;i&gt;*</b> saved with 1 exercise!\nSee it with /plans');
   });
 });
 
 describe('bot formatting: errors and unknown commands', () => {
   it('a chat not linked yet, a message from the backend, or the generic error', () => {
     assert.match(messaggioErrore(en, { status: 409, corpo: { codice: 'NON_COLLEGATO' } }), /not linked yet/);
-    assert.equal(messaggioErrore(en, { status: 409, corpo: { codice: 'BOT_OCCUPATO', messaggio: 'Busy' } }), '⚠️ Busy');
-    assert.equal(messaggioErrore(en, { status: 500, corpo: {} }), '⚠️ Something went wrong, please try again.');
-    assert.equal(messaggioErrore(ita, { status: 0 }), '⚠️ Si è verificato un errore, riprova.');
+    assert.equal(messaggioErrore(en, { status: 409, corpo: { codice: 'BOT_OCCUPATO', messaggio: 'Busy' } }), 'Busy');
+    assert.equal(messaggioErrore(en, { status: 500, corpo: {} }), 'Something went wrong, please try again.');
+    assert.equal(messaggioErrore(ita, { status: 0 }), 'Si è verificato un errore, riprova.');
   });
 
   it('an unknown command gets the list of commands, with the names of the user\'s language', () => {
     for (const [ctx, inizio, comandi] of [
-      [en, /^🤔 I don't know that command/, ['/new', '/guided', '/plans', '/stats', '/cancel', '/start']],
-      [ita, /^🤔 Non conosco questo comando/, ['/nuova', '/guidata', '/schede', '/statistiche', '/annulla', '/start']]
+      [en, /^I don't know that command/, ['/new', '/guided', '/plans', '/stats', '/cancel', '/start']],
+      [ita, /^Non conosco questo comando/, ['/nuova', '/guidata', '/schede', '/statistiche', '/annulla', '/start']]
     ]) {
       const testo = testoComandoSconosciuto(ctx);
       assert.match(testo, inizio);
@@ -75,20 +75,20 @@ describe('bot formatting: keyboards', () => {
     const scheda = (id, titolo) => ({ id, titolo, numEsercizi: 2 });
     const tutti = messaggiSchede(ita, { proprie: [scheda(1, 'Mia')], globali: [scheda(2, 'Palestra')], altreProprie: 3, altreGlobali: 1 });
     assert.deepEqual(tutti.map(([testo, extra]) => [testo, bottoni(extra.reply_markup)]), [
-      ['📚 Le tue schede:\n…e altre 3 nell\'app.', [[['Mia (2)', 'scheda:1']]]],
-      ['🌍 Schede globali:\n…e un\'altra nell\'app.', [[['Palestra (2)', 'scheda:2']]]]
+      ['Le tue schede:\n…e altre 3 nell\'app.', [[['Mia (2)', 'scheda:1']]]],
+      ['Schede globali:\n…e un\'altra nell\'app.', [[['Palestra (2)', 'scheda:2']]]]
     ]);
     // Nothing more in the app: just the heading
-    assert.deepEqual(messaggiSchede(en, { proprie: [scheda(1, 'Mine')], globali: [], altreProprie: 0, altreGlobali: 0 }).map(([testo]) => testo), ['📚 Your plans:']);
+    assert.deepEqual(messaggiSchede(en, { proprie: [scheda(1, 'Mine')], globali: [], altreProprie: 0, altreGlobali: 0 }).map(([testo]) => testo), ['Your plans:']);
     // No own plan: how to make one, then the global ones
     assert.deepEqual(messaggiSchede(en, { proprie: [], globali: [scheda(2, 'Gym')], altreProprie: 0, altreGlobali: 4 }).map(([testo]) => testo),
-      ['You don\'t have any plans of your own yet. Create one with /new! 💪', '🌍 Global plans:\n…and 4 more in the app.']);
-    assert.deepEqual(messaggiSchede(en, { proprie: [], globali: [] }), [['You don\'t have any plans yet. Create one with /new! 💪', {}]]);
+      ['You don\'t have any plans of your own yet. Create one with /new!', 'Global plans:\n…and 4 more in the app.']);
+    assert.deepEqual(messaggiSchede(en, { proprie: [], globali: [] }), [['You don\'t have any plans yet. Create one with /new!', {}]]);
   });
 
   it('guided creation: the most used first, then regions and groups with their labels', () => {
     const categorie = bottoni(tastieraCategorie(en, { regioni: ['Core', 'Parte Superiore'], etichette: { 'Parte Superiore': 'Upper Body' } }));
-    assert.deepEqual(categorie, [[['⭐ Your most used', 'gcat:__usati__']], [['Core', 'gcat:Core']], [['Upper Body', 'gcat:Parte Superiore']]]);
+    assert.deepEqual(categorie, [[['Your most used', 'gcat:__usati__']], [['Core', 'gcat:Core']], [['Upper Body', 'gcat:Parte Superiore']]]);
     assert.deepEqual(bottoni(tastieraGruppi({ gruppi: ['Petto'], etichette: { Petto: 'Chest' } })), [[['Chest', 'ggrp:Petto']]]);
     assert.deepEqual(bottoni(tastieraGruppi({})), []);
   });
@@ -101,7 +101,7 @@ describe('bot formatting: keyboards', () => {
       [['4×10', 'gadd:7:4:10'], ['4×12', 'gadd:7:4:12'], ['3×8-12', 'gadd:7:3:8-12']]
     ]);
     assert.deepEqual(bottoni(tastieraMinuti(9)), [[['10 min', 'gcadd:9:10'], ['15 min', 'gcadd:9:15'], ['20 min', 'gcadd:9:20'], ['30 min', 'gcadd:9:30']]]);
-    assert.deepEqual(bottoni(tastieraDopoAggiunta(ita)), [[['➕ Aggiungi altro', 'gmenu'], ['✅ Termina', 'gfine']]]);
+    assert.deepEqual(bottoni(tastieraDopoAggiunta(ita)), [[['+ Aggiungi altro', 'gmenu'], ['Termina', 'gfine']]]);
   });
 
   it('every callback data fits Telegram\'s 64 bytes', () => {
@@ -127,38 +127,38 @@ describe('bot formatting: keyboards', () => {
 describe('bot formatting: the guided creation, step by step', () => {
   it('the categories: "Cardio / warm-up" after the most used, only when the catalog has cardio', () => {
     assert.deepEqual(bottoni(tastieraCategorie(ita, { cardio: true, regioni: ['Core'] })),
-      [[['⭐ I tuoi più usati', 'gcat:__usati__']], [['🏃 Cardio / riscaldamento', 'gcat:__cardio__']], [['Core', 'gcat:Core']]]);
-    assert.deepEqual(bottoni(tastieraCategorie(en, { cardio: false, regioni: [] })), [[['⭐ Your most used', 'gcat:__usati__']]]);
+      [[['I tuoi più usati', 'gcat:__usati__']], [['Cardio / riscaldamento', 'gcat:__cardio__']], [['Core', 'gcat:Core']]]);
+    assert.deepEqual(bottoni(tastieraCategorie(en, { cardio: false, regioni: [] })), [[['Your most used', 'gcat:__usati__']]]);
   });
 
-  it('a page of exercises: "◀ Back" and "More ▶" only towards the pages there are', () => {
+  it('a page of exercises: "« Back" and "More »" only towards the pages there are', () => {
     const es = [{ id: 1, nome: 'A' }, { id: 2, nome: 'B', cardio: true }];
     const versoPetto = o => datiPaginaGruppo('Petto', o);
     assert.deepEqual(bottoni(tastieraEsercizi(es, ita, { precedente: null, successivo: 12 }, versoPetto)),
-      [[['A', 'gex:1']], [['B', 'gcx:2']], [['Altri ▶', 'gpg:12:Petto']]]);
+      [[['A', 'gex:1']], [['B', 'gcx:2']], [['Altri »', 'gpg:12:Petto']]]);
     assert.deepEqual(bottoni(tastieraEsercizi(es, en, { precedente: 0, successivo: 24 }, versoPetto)).at(-1),
-      [['◀ Back', 'gpg:0:Petto'], ['More ▶', 'gpg:24:Petto']]);
-    assert.deepEqual(bottoni(tastieraEsercizi(es, en, { precedente: 12, successivo: null }, datiPaginaCardio)).at(-1), [['◀ Back', 'gcar:12']]);
+      [['« Back', 'gpg:0:Petto'], ['More »', 'gpg:24:Petto']]);
+    assert.deepEqual(bottoni(tastieraEsercizi(es, en, { precedente: 12, successivo: null }, datiPaginaCardio)).at(-1), [['« Back', 'gcar:12']]);
     // One page only, or no navigation asked for: no extra row
     assert.equal(bottoni(tastieraEsercizi(es, en, { precedente: null, successivo: null }, versoPetto)).length, 2);
     assert.equal(bottoni(tastieraEsercizi(es)).length, 2);
   });
 
   it('/guidata with a draft: continue (with the count) or start again', () => {
-    assert.deepEqual(bottoni(tastieraBozzaInCorso(ita, 1)), [[['▶️ Continua la bozza (1 esercizio)', 'gcont']], [['🔄 Ricomincia', 'griniz']]]);
-    assert.deepEqual(bottoni(tastieraBozzaInCorso(en, 3)), [[['▶️ Continue the draft (3 exercises)', 'gcont']], [['🔄 Start again', 'griniz']]]);
+    assert.deepEqual(bottoni(tastieraBozzaInCorso(ita, 1)), [[['Continua la bozza (1 esercizio)', 'gcont']], [['Ricomincia', 'griniz']]]);
+    assert.deepEqual(bottoni(tastieraBozzaInCorso(en, 3)), [[['Continue the draft (3 exercises)', 'gcont']], [['Start again', 'griniz']]]);
   });
 
   it('"Finish": the question for the title, escaped, with the suggested title and "add more"', () => {
     assert.equal(testoChiediTitolo(en, { titoloProposto: 'Plan <from> & Telegram' }),
-      '📝 What should I call the plan? Write me the title, or use the suggested one: <b>Plan &lt;from&gt; &amp; Telegram</b>');
-    assert.deepEqual(bottoni(tastieraTitolo(ita)), [[['✅ Usa il titolo proposto', 'gtit']], [['➕ Aggiungi altro', 'gmenu']]]);
+      'What should I call the plan? Write me the title, or use the suggested one: <b>Plan &lt;from&gt; &amp; Telegram</b>');
+    assert.deepEqual(bottoni(tastieraTitolo(ita)), [[['Usa il titolo proposto', 'gtit']], [['+ Aggiungi altro', 'gmenu']]]);
   });
 
   it('the plan saved: the exercises taken out of the catalog come first, escaped', () => {
     assert.equal(testoSchedaSalvata(ita, { titolo: 'Gambe', numEsercizi: 2, tolti: ['Affondo <bulgaro>'] }),
-      '⚠️ Tolto <b>Affondo &lt;bulgaro&gt;</b>: non è più nel catalogo.\n🎉 Scheda <b>Gambe</b> salvata con 2 esercizi!\nVedila con /schede');
-    assert.equal(testoSchedaSalvata(en, { titolo: 'Legs', numEsercizi: 1, tolti: [] }), '🎉 Plan <b>Legs</b> saved with 1 exercise!\nSee it with /plans');
+      'Tolto <b>Affondo &lt;bulgaro&gt;</b>: non è più nel catalogo.\nScheda <b>Gambe</b> salvata con 2 esercizi!\nVedila con /schede');
+    assert.equal(testoSchedaSalvata(en, { titolo: 'Legs', numEsercizi: 1, tolti: [] }), 'Plan <b>Legs</b> saved with 1 exercise!\nSee it with /plans');
   });
 });
 
@@ -172,20 +172,20 @@ describe('bot: updates in order per chat', () => {
 describe('bot formatting: notes and supersets in the guided creation', () => {
   it('after a step: "Note" and "Join the previous one" only when the backend says they fit', () => {
     assert.deepEqual(bottoni(tastieraDopoAggiunta(ita, { nota: true, unibile: true })), [
-      [['➕ Aggiungi altro', 'gmenu'], ['✅ Termina', 'gfine']],
-      [['📝 Nota', 'gnota'], ['🔗 Unisci al precedente', 'gunisci']]
+      [['+ Aggiungi altro', 'gmenu'], ['Termina', 'gfine']],
+      [['Nota', 'gnota'], ['Unisci al precedente', 'gunisci']]
     ]);
-    assert.deepEqual(bottoni(tastieraDopoAggiunta(en, { nota: true, unibile: false })).at(-1), [['📝 Note', 'gnota']]);
-    assert.deepEqual(bottoni(tastieraDopoAggiunta(en, { nota: false, unibile: false })), [[['➕ Add another', 'gmenu'], ['✅ Finish', 'gfine']]]);
-    assert.deepEqual(bottoni(tastieraNota(ita)), [[['➕ Aggiungi altro', 'gmenu']]]);
+    assert.deepEqual(bottoni(tastieraDopoAggiunta(en, { nota: true, unibile: false })).at(-1), [['Note', 'gnota']]);
+    assert.deepEqual(bottoni(tastieraDopoAggiunta(en, { nota: false, unibile: false })), [[['+ Add another', 'gmenu'], ['Finish', 'gfine']]]);
+    assert.deepEqual(bottoni(tastieraNota(ita)), [[['+ Aggiungi altro', 'gmenu']]]);
   });
 
   it('the texts: the name and the letter escaped, the summary as the backend sent it (already escaped)', () => {
     assert.equal(testoChiediNota(en, { nome: 'Curl <EZ>' }),
-      '📝 Write me the note for <b>Curl &lt;EZ&gt;</b> (technique, tempo, grip…): your next message becomes the note.');
-    assert.equal(testoNotaSalvata(ita, { nome: 'Panca & co', riepilogo: '1. Panca &amp; co' }), '📝 Nota salvata su <b>Panca &amp; co</b>.\n\n1. Panca &amp; co');
-    assert.equal(testoUnito(ita, { gruppo: 'A', tipo: 'superset', riepilogo: 'R' }), '🔗 Fatto: <b>Superset A</b>.\n\nR');
-    assert.equal(testoUnito(en, { gruppo: 'B', tipo: 'circuito', riepilogo: 'R' }), '🔗 Done: <b>Circuit B</b>.\n\nR');
+      'Write me the note for <b>Curl &lt;EZ&gt;</b> (technique, tempo, grip…): your next message becomes the note.');
+    assert.equal(testoNotaSalvata(ita, { nome: 'Panca & co', riepilogo: '1. Panca &amp; co' }), 'Nota salvata su <b>Panca &amp; co</b>.\n\n1. Panca &amp; co');
+    assert.equal(testoUnito(ita, { gruppo: 'A', tipo: 'superset', riepilogo: 'R' }), 'Fatto: <b>Superset A</b>.\n\nR');
+    assert.equal(testoUnito(en, { gruppo: 'B', tipo: 'circuito', riepilogo: 'R' }), 'Done: <b>Circuit B</b>.\n\nR');
   });
 });
 
@@ -208,8 +208,8 @@ describe('bot formatting: long HTML messages in pieces Telegram takes', () => {
   });
 
   it('a long plan: cut between lines, every piece within the limit, the keyboard only on the last', () => {
-    const righe = Array.from({ length: 300 }, (_, i) => `${i + 1}. <b>Curl &lt;EZ&gt; &amp; bar</b> — 3x10\n   📝 ${'&amp;'.repeat(20)}`);
-    const testo = `📋 <b>Plan</b>\n\n${righe.join('\n')}`;
+    const righe = Array.from({ length: 300 }, (_, i) => `${i + 1}. <b>Curl &lt;EZ&gt; &amp; bar</b> — 3x10\n   Note: ${'&amp;'.repeat(20)}`);
+    const testo = `<b>Plan</b>\n\n${righe.join('\n')}`;
     const tastiera = { inline_keyboard: [[{ text: 'x', callback_data: 'x' }]] };
     const messaggi = messaggiHtml(testo, { reply_markup: tastiera });
     assert.ok(messaggi.length > 1);

@@ -33,7 +33,7 @@
   "facoltative": "facoltative",
   "note": "Note",
   "serie": "Serie",
-  "suggerimentoTipo": "Tocca il numero di una serie per segnarla come a cedimento ⚡ (conta fra le serie e nei record), riscaldamento 🔥 o drop ↳ (non contano fra le serie, il riscaldamento neanche nel volume).",
+  "suggerimentoTipo": "Tocca il numero di una serie per segnarla come a cedimento (conta fra le serie e nei record), riscaldamento o drop ↳ (non contano fra le serie, il riscaldamento neanche nel volume).",
   "nessunaSerieRegistrata": "Nessuna serie registrata in questo allenamento.",
   "colonne": {
     "numero": "N.",
