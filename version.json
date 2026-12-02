@@ -1,7 +1,21 @@
 {
-  "versione": "1.7.6",
-  "build": "2026-12-01",
+  "versione": "1.7.7",
+  "build": "2026-12-02",
   "changelog": [
+    {
+      "versione": "1.7.7",
+      "data": "2026-12-02",
+      "modifiche": [
+        "Interfaccia più pulita senza emoji decorative: sostituite con icone vettoriali coerenti in tutta l'app, nelle traduzioni, nelle email e nel bot Telegram",
+        "Badge di Gamification e Storie Novità aggiornati con icone vettoriali coerenti con il tema (e selettore di icone SVG nell'area admin)",
+        "Catalogo esercizi ripulito: filtri delle regioni corporee e schede esercizi più leggibili senza icone superflue"
+      ],
+      "modificheEn": [
+        "Cleaner interface with no decorative emojis: replaced with consistent vector icons across the app, translations, emails and Telegram bot",
+        "Gamification badges and What's New stories updated to theme-aware vector icons (including an SVG icon picker in the admin area)",
+        "Cleaner Exercise Catalog: body region filters and exercise cards streamlined without redundant icons"
+      ]
+    },
     {
       "versione": "1.7.6",
       "data": "2026-12-01",
