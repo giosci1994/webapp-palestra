@@ -1,14 +1,14 @@
 {
   "confermaElimina": "Delete this story?",
-  "titolo": "✨ What's new management",
-  "nuova": "＋ New",
-  "scegliEmoji": "Pick an emoji",
+  "titolo": "What's new management",
+  "nuova": "New",
+  "scegliIcona": "Pick an icon",
   "titoloCampo": "Title *",
   "sottotitolo": "Subtitle",
   "punti": "Bullet points",
   "descrizionePunto": "Bullet point text",
   "rimuovi": "Remove",
-  "nuovoPunto": "＋ Bullet point",
+  "nuovoPunto": "Bullet point",
   "ctaTesto": "Button text (e.g. Connect Telegram)",
   "ctaRotta": "Button destination (e.g. /profilo)",
   "colore1": "Color 1",
@@ -16,7 +16,7 @@
   "ordine": "Order",
   "attiva": "Active",
   "crea": "Create",
-  "nessuna": "No stories yet. Create one! ✨",
+  "nessuna": "No stories yet. Create one!",
   "sottotitoloOrdine": "{sottotitolo} · order {ordine}",
   "nascosta": "Hidden"
 }

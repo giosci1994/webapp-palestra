@@ -10,7 +10,11 @@ import { RUOLI, GRUPPI_MUSCOLARI } from '../utils/costanti.js';
 import { formattaData, formattaDurata, formattaNumero, nomeEsercizio, nomeGruppo } from '../utils/formattatori.js';
 import { formattaCarico } from '../utils/carico.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Building } from 'lucide-react';
+import {
+  X, Building, Star, Flame, Check, Trophy, Medal, Award,
+  Dumbbell, Target, Scale, Ruler, Cake, ClipboardList
+} from 'lucide-react';
+import IconaSimbolo from '../componenti/comuni/IconaSimbolo.jsx';
 import { useLingua } from '../hooks/useLingua.js';
 import Testo from '../i18n/Testo.jsx';
 
@@ -76,9 +80,9 @@ export default function Gamification() {
     : 100;
 
   const TABS = [
-    { id: 'badge', label: t('gamification.tab.badge'), cnt: `${profilo?.badgeSbloccati}/${profilo?.badgeTotali}` },
-    { id: 'classifica', label: t('gamification.tab.classifica'), cnt: `#${posizione}` },
-    { id: 'record', label: t('gamification.tab.record'), cnt: `${classificaRecord.length}` }
+    { id: 'badge', Icona: Award, label: t('gamification.tab.badge'), cnt: `${profilo?.badgeSbloccati}/${profilo?.badgeTotali}` },
+    { id: 'classifica', Icona: Trophy, label: t('gamification.tab.classifica'), cnt: `#${posizione}` },
+    { id: 'record', Icona: Medal, label: t('gamification.tab.record'), cnt: `${classificaRecord.length}` }
   ];
 
   return (
@@ -97,7 +101,9 @@ export default function Gamification() {
 
         <div className="absolute inset-0 opacity-10" style={{ background: 'linear-gradient(135deg, var(--accent), transparent)' }} />
         <div className="relative">
-          <div className="text-5xl mb-2">⭐</div>
+          <div className="flex justify-center mb-2 text-[var(--stella)]">
+            <Star size={40} fill="currentColor" aria-hidden="true" />
+          </div>
           <p className="text-xs text-[var(--testo-terziario)] uppercase tracking-widest mb-1">{t('gamification.livello', { livello: profilo?.livello?.livello })}</p>
           <h1 className="text-2xl font-bold testo-gradient mb-1">{profilo?.livello?.nome}</h1>
           <p className="text-lg font-bold">{profilo?.xp} XP</p>
@@ -121,23 +127,28 @@ export default function Gamification() {
           <div className="grid grid-cols-3 gap-4 mt-5">
             <div><p className="text-lg font-bold">{profilo?.badgeSbloccati}</p><p className="text-[10px] text-[var(--testo-terziario)]">{t('gamification.badge')}</p></div>
             <div><p className="text-lg font-bold">#{posizione || '—'}</p><p className="text-[10px] text-[var(--testo-terziario)]">{t('gamification.classifica')}</p></div>
-            <div><p className="text-lg font-bold">{profilo?.stats?.streak || 0}🔥</p><p className="text-[10px] text-[var(--testo-terziario)]">{t('gamification.streak')}</p></div>
+            <div><p className="text-lg font-bold inline-flex items-center justify-center gap-1">{profilo?.stats?.streak || 0}<Flame size={16} className="text-[var(--avviso)]" aria-hidden="true" /></p><p className="text-[10px] text-[var(--testo-terziario)]">{t('gamification.streak')}</p></div>
           </div>
         </div>
       </motion.div>
 
       {/* Tabs — more visible */}
       <div className="flex gap-3 mb-8 mt-2">
-        {TABS.map(voce => (
+        {TABS.map(voce => {
+          const TabIcona = voce.Icona;
+          return (
           <button key={voce.id} onClick={() => setTab(voce.id)}
-                  className={`px-5 py-3 rounded-xl text-base font-semibold transition-all flex-1 text-center ${
+                  className={`px-4 py-3 rounded-xl text-base font-semibold transition-all flex-1 flex items-center justify-center gap-1.5 text-center ${
                     tab === voce.id
                       ? 'bg-[var(--accent-pieno)] text-white shadow-lg shadow-[var(--accent)]/25'
                       : 'bg-[var(--bg-terziario)] text-[var(--testo-secondario)] hover:bg-[var(--bordo)]'
                   }`}>
-            {voce.label} <span className="text-xs opacity-70 ml-1">{voce.cnt}</span>
+            <TabIcona size={17} aria-hidden="true" />
+            <span>{voce.label}</span>
+            <span className="text-xs opacity-70">{voce.cnt}</span>
           </button>
-        ))}
+          );
+        })}
       </div>
 
       {/* Badge grid */}
@@ -149,11 +160,13 @@ export default function Gamification() {
                         className={`glass-card p-4 text-center transition-all ${
                           b.sbloccato ? 'border-[var(--accent)] shadow-[0_0_15px_rgba(99,102,241,0.15)]' : 'opacity-40 grayscale'
                         }`}>
-              <div className="text-3xl mb-2">{b.icona}</div>
+              <div className="w-11 h-11 rounded-xl mx-auto mb-2 flex items-center justify-center bg-[var(--accent-dim)] text-[var(--accent)]">
+                <IconaSimbolo nome={b.icona} fallback="Award" size={24} />
+              </div>
               <p className="text-sm font-bold">{b.nome}</p>
               <p className="text-[10px] text-[var(--testo-terziario)] mt-0.5">{b.desc}</p>
               <p className="text-xs font-semibold mt-2" style={{ color: b.sbloccato ? 'var(--successo)' : 'var(--testo-terziario)' }}>
-                {b.sbloccato ? `✓ +${b.xp} XP` : `${b.xp} XP`}
+                {b.sbloccato ? <span className="inline-flex items-center justify-center gap-1"><Check size={12} aria-hidden="true" /> +{b.xp} XP</span> : `${b.xp} XP`}
               </p>
             </motion.div>
           ))}
@@ -165,7 +178,10 @@ export default function Gamification() {
         <div className="flex flex-col gap-1">
           {classifica.map((u, i) => {
             const mio = u.id === utente?.id;
-            const medaglia = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`;
+            const coloreMedaglia = i === 0 ? '#FACC15' : i === 1 ? '#CBD5E1' : '#D97706';
+            const medaglia = i < 3
+              ? <Medal size={18} className="mx-auto" style={{ color: coloreMedaglia }} aria-hidden="true" />
+              : `${i + 1}`;
             return (
               <motion.div key={u.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: i * 0.03 }}
@@ -206,7 +222,7 @@ export default function Gamification() {
         <div className="flex flex-col gap-4">
           {classificaRecord.length === 0 ? (
             <div className="glass-card p-card-inner text-center">
-              <div className="text-4xl mb-3">🏋️</div>
+              <Dumbbell size={36} className="mx-auto mb-3 text-[var(--testo-terziario)]" aria-hidden="true" />
               <p className="text-sm text-[var(--testo-terziario)]">{t('gamification.nessunRecord')}</p>
             </div>
           ) : classificaRecord.map((item, idx) => {
@@ -220,7 +236,7 @@ export default function Gamification() {
                 <div className="flex items-center gap-3 px-card-inner py-4 border-b border-[var(--bordo-light)]">
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm"
                        style={{ background: (gruppo?.colore || '#6366F1') + '22', color: gruppo?.colore || '#6366F1' }}>
-                    {gruppo?.emoji || '💪'}
+                    <IconaSimbolo nome={gruppo?.icona} fallback="Dumbbell" size={16} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold truncate">{nomeEsercizio(item.esercizio)}</p>
@@ -231,7 +247,8 @@ export default function Gamification() {
                 <div className="px-card-inner py-3 flex flex-col gap-1">
                   {item.top.map((riga, pos) => {
                     const isMio = riga.utente.id === utente?.id;
-                    const medal = pos === 0 ? '🥇' : pos === 1 ? '🥈' : '🥉';
+                    const colorePos = pos === 0 ? '#FACC15' : pos === 1 ? '#CBD5E1' : '#D97706';
+                    const medal = <Medal size={16} className="mx-auto" style={{ color: colorePos }} aria-hidden="true" />;
                     return (
                       <div key={riga.utente.id}
                            onClick={() => apriProfilo(riga.utente.id)}
@@ -326,16 +343,16 @@ export default function Gamification() {
                             </div>
                           )}
                           {profiloPubblico.obiettivoFitness && (
-                            <div className="flex items-center gap-2 text-sm"><span>🎯</span> {profiloPubblico.obiettivoFitness}</div>
+                            <div className="flex items-center gap-2 text-sm"><Target size={14} className="text-[var(--testo-terziario)] shrink-0" aria-hidden="true" /> {profiloPubblico.obiettivoFitness}</div>
                           )}
                           {profiloPubblico.pesoKg && (
-                            <div className="flex items-center gap-2 text-sm"><span>⚖️</span> {profiloPubblico.pesoKg} kg</div>
+                            <div className="flex items-center gap-2 text-sm"><Scale size={14} className="text-[var(--testo-terziario)] shrink-0" aria-hidden="true" /> {profiloPubblico.pesoKg} kg</div>
                           )}
                           {profiloPubblico.altezzaCm && (
-                            <div className="flex items-center gap-2 text-sm"><span>📏</span> {profiloPubblico.altezzaCm} cm</div>
+                            <div className="flex items-center gap-2 text-sm"><Ruler size={14} className="text-[var(--testo-terziario)] shrink-0" aria-hidden="true" /> {profiloPubblico.altezzaCm} cm</div>
                           )}
                           {profiloPubblico.dataNascita && (
-                            <div className="flex items-center gap-2 text-sm"><span>🎂</span> {formattaData(profiloPubblico.dataNascita)}</div>
+                            <div className="flex items-center gap-2 text-sm"><Cake size={14} className="text-[var(--testo-terziario)] shrink-0" aria-hidden="true" /> {formattaData(profiloPubblico.dataNascita)}</div>
                           )}
                         </div>
                       </div>
@@ -371,7 +388,7 @@ export default function Gamification() {
                         <div className="flex flex-col gap-1.5">
                           {profiloPubblico.schedeGlobali.map(s => (
                             <div key={s.id} className="flex items-center gap-2 p-2 rounded-lg bg-[var(--bg-terziario)]">
-                              <span>📋</span>
+                              <ClipboardList size={14} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
                               <span className="text-sm font-medium flex-1 truncate">{s.titolo}</span>
                               <span className="text-[10px] text-[var(--testo-terziario)]">{t('gamification.eserciziBreve', { count: s._count?.esercizi || 0 })}</span>
                             </div>
@@ -389,7 +406,9 @@ export default function Gamification() {
                         <div className="flex flex-col gap-1.5 max-h-[200px] overflow-y-auto no-scrollbar">
                           {profiloPubblico.record.map(r => (
                             <div key={r.id} className="flex items-center gap-2 p-2 rounded-lg bg-[var(--bg-terziario)]">
-                              <span>{GRUPPI_MUSCOLARI[r.esercizio?.gruppoMuscoloPrimario]?.emoji || '💪'}</span>
+                              <span className="shrink-0" style={{ color: GRUPPI_MUSCOLARI[r.esercizio?.gruppoMuscoloPrimario]?.colore || 'var(--accent)' }}>
+                                <IconaSimbolo nome={GRUPPI_MUSCOLARI[r.esercizio?.gruppoMuscoloPrimario]?.icona} fallback="Dumbbell" size={14} />
+                              </span>
                               <span className="text-sm flex-1 truncate">{nomeEsercizio(r.esercizio)}</span>
                               <span className="text-sm font-bold text-[var(--successo)]">{formattaCarico(r.pesoMaxRaggiunto, r.esercizio?.tipoCarico, t)}</span>
                             </div>

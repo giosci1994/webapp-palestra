@@ -68,6 +68,9 @@ mkdir "$lavoro/progetto"
 "${bubblewrap[@]}" update --skipVersionUpgrade --config="$lavoro/bubblewrap.json" \
   --manifest="$lavoro/twa-manifest.json" --directory="$lavoro/progetto"
 
+# Bubblewrap 1.27.0 still generates jcenter() (shut down); switch to mavenCentral()
+find "$lavoro/progetto" -maxdepth 2 -name '*.gradle' -exec sed -i 's/jcenter()/mavenCentral()/g' {} +
+
 echo "Compilo"
 (cd "$lavoro/progetto" && ./gradlew --no-daemon --quiet assembleRelease)
 grezzo="$lavoro/progetto/app/build/outputs/apk/release/app-release-unsigned.apk"

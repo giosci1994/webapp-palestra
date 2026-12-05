@@ -116,9 +116,9 @@ describe('bot AI: notes and supersets', () => {
     const riepilogo = gemini.risposte.find(r => r.name === 'mostra_bozza').response.riepilogo;
     assert.equal(riepilogo, [
       'Items (3):',
-      '🔗 Superset A',
+      'Superset A',
       '1 · A1. Bench Press — 4x8',
-      '   📝 scapole addotte',
+      '   Note: scapole addotte',
       '2 · A2. Barbell Row — 4x8 (rest 90s after the round)',
       '3. Curl — 3x12 (rest 90s)'
     ].join('\n'));
@@ -234,7 +234,7 @@ describe('bot guided creation: "Note"', () => {
     assert.equal(gemini.numero, 0);
     const { nota } = risposta.corpo.dati;
     assert.equal(nota.nome, 'Bench <Press>');
-    assert.equal(nota.riepilogo, 'Items (1):\n1. Bench &lt;Press&gt; — 3x8 (rest 90s)\n   📝 elbows &lt;45°&gt; &amp; slow');
+    assert.equal(nota.riepilogo, 'Items (1):\n1. Bench &lt;Press&gt; — 3x8 (rest 90s)\n   Note: elbows &lt;45°&gt; &amp; slow');
     const stato = await statoSalvato(utente);
     assert.equal(stato.bozza.esercizi[0].note, 'elbows <45°> & slow');
     assert.equal(stato.attesaNotaFino, undefined);
@@ -242,7 +242,7 @@ describe('bot guided creation: "Note"', () => {
     // A long note is short in the summary, whole in the plan
     await bot('guida/nota');
     const lunga = 'x'.repeat(300);
-    assert.match((await bot('messaggio', { testo: lunga })).corpo.dati.nota.riepilogo, /📝 x{39}…$/);
+    assert.match((await bot('messaggio', { testo: lunga })).corpo.dati.nota.riepilogo, /Note: x{39}…$/);
     await bot('guida/termina', { titolo: 'Push' });
     assert.equal((await voci(utente))[0].note, lunga);
   });
@@ -334,7 +334,7 @@ describe('bot guided creation: "Join the previous one"', () => {
     const circuito = await bot('guida/unisci');
     assert.equal(circuito.corpo.dati.tipo, 'circuito');
     assert.equal(circuito.corpo.dati.riepilogo, [
-      'Items (3):', '🔗 Circuit A',
+      'Items (3):', 'Circuit A',
       '1 · A1. Squat — 3x8-12', '2 · A2. Lunge — 3x8-12', '3 · A3. Calf &lt;raise&gt; — 3x8-12 (rest 90s after the round)'
     ].join('\n'));
 
@@ -369,11 +369,11 @@ describe('bot: plan details with notes', () => {
     assert.equal(risposta.stato, 200);
     const righe = risposta.corpo.dati.testo.split('\n');
     assert.deepEqual(righe.slice(3), [
-      '🔗 Superset A',
+      'Superset A',
       'A1. Dip — 3x8-12',
-      '   📝 &lt;b&gt;lean&lt;/b&gt; &amp; go',
+      '   Note: &lt;b&gt;lean&lt;/b&gt; &amp; go',
       'A2. Pull-up — 3x8-12',
-      `   📝 ${'y'.repeat(199)}…`
+      `   Note: ${'y'.repeat(199)}…`
     ]);
   });
 });

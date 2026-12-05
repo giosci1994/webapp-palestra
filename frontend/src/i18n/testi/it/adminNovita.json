@@ -1,14 +1,14 @@
 {
   "confermaElimina": "Eliminare questa novità?",
-  "titolo": "✨ Gestione Novità",
-  "nuova": "＋ Nuova",
-  "scegliEmoji": "Scegli un'emoji",
+  "titolo": "Gestione Novità",
+  "nuova": "Nuova",
+  "scegliIcona": "Scegli un'icona",
   "titoloCampo": "Titolo *",
   "sottotitolo": "Sottotitolo",
   "punti": "Punti",
   "descrizionePunto": "Descrizione del punto",
   "rimuovi": "Rimuovi",
-  "nuovoPunto": "＋ Punto",
+  "nuovoPunto": "Punto",
   "ctaTesto": "Testo bottone (es. Collega Telegram)",
   "ctaRotta": "Destinazione bottone (es. /profilo)",
   "colore1": "Colore 1",
@@ -16,7 +16,7 @@
   "ordine": "Ordine",
   "attiva": "Attiva",
   "crea": "Crea",
-  "nessuna": "Nessuna novità. Creane una! ✨",
+  "nessuna": "Nessuna novità. Creane una!",
   "sottotitoloOrdine": "{sottotitolo} · ordine {ordine}",
   "nascosta": "Nascosta"
 }

@@ -6,5 +6,8 @@
   "accountInAttesa": "Il tuo account è in attesa di approvazione",
   "tokenScaduto": "Token di accesso scaduto",
   "tokenNonValido": "Token di accesso non valido",
-  "erroreAutenticazione": "Errore di autenticazione"
+  "erroreAutenticazione": "Errore di autenticazione",
+  "tokenSoloLetturaMetodo": "Questo token di sola lettura consente solo richieste GET",
+  "tokenSoloLetturaRotta": "Questo endpoint non è accessibile con un token di sola lettura",
+  "tokenSoloLetturaAltroUtente": "Un token di sola lettura può accedere solo ai tuoi dati"
 }

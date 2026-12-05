@@ -159,6 +159,9 @@ router.delete('/:id', async (req, res, next) => {
 // GET /api/v1/misurazioni/cliente/:id — the personal trainer sees a client's measurements
 router.get('/cliente/:id', async (req, res, next) => {
   try {
+    if (req.utente.tokenPersonale) {
+      return res.status(403).json({ successo: false, messaggio: t('autenticazione.tokenSoloLetturaRotta') });
+    }
     const clienteId = parseInt(req.params.id);
     if (!(await isPTDelCliente(req.utente.id, clienteId))) {
       return res.status(403).json({ successo: false, messaggio: t('misurazioniRoutes.nonSeiIlPtDelCliente') });

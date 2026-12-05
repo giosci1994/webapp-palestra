@@ -32,7 +32,10 @@ import { usaRir, scalaDi, formattaSforzo, chiaveEtichettaSforzo, statoRispettoTa
 import { supportaCaricoConSegno, modalitaDaPeso, pesoDaModalita, formattaCarico } from '../utils/carico.js';
 import { formattaPeso, formattaNumero, formattaData, formattaDurata, nomeEsercizio, nomeGruppo, nomeAttrezzatura } from '../utils/formattatori.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Shuffle, RotateCcw, Zap } from 'lucide-react';
+import {
+  Shuffle, RotateCcw, Zap, Flag, Trophy, X, Star, ArrowLeftRight,
+  Plus, Video, Check, SkipForward, CheckCircle2, ChevronDown, Lock
+} from 'lucide-react';
 import FineAllenamento from '../componenti/specifici/FineAllenamento.jsx';
 import RigaSerieScorrevole from '../componenti/specifici/RigaSerieScorrevole.jsx';
 import BannerAffluenza from '../componenti/specifici/BannerAffluenza.jsx';
@@ -1237,7 +1240,9 @@ export default function WorkoutLive() {
     return (
       <div className="min-h-screen bg-[var(--bg-primario)] flex items-center justify-center p-4">
         <div className="glass-card p-8 max-w-md w-full text-center">
-          <div className="text-5xl mb-4">🏁</div>
+          <div className="w-14 h-14 rounded-2xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center mx-auto mb-4">
+            <Flag size={28} aria-hidden="true" />
+          </div>
           <h1 className="text-2xl font-bold mb-2">{t('workoutLive.conclusa.titolo')}</h1>
           <p className="text-sm text-[var(--testo-secondario)]">
             {t('workoutLive.conclusa.testo', { giorno: formattaData(fine), ora: ora(fine) })}
@@ -1276,7 +1281,9 @@ export default function WorkoutLive() {
       <div className="min-h-screen bg-[var(--bg-primario)] flex items-center justify-center p-4">
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
                     className="glass-card p-8 max-w-md w-full text-center">
-          <div className="text-6xl mb-4">🎉</div>
+          <div className="w-16 h-16 rounded-2xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center mx-auto mb-4">
+            <Trophy size={32} aria-hidden="true" />
+          </div>
           <h1 className="text-2xl font-bold mb-2">{t('workoutLive.riepilogo.titolo')}</h1>
           {chiusura.inCoda && (
             <p className="text-xs text-[var(--testo-secondario)] px-3 py-2 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)]">
@@ -1354,7 +1361,7 @@ export default function WorkoutLive() {
         >
           <div className="p-4 border-b border-[var(--bordo)] flex items-center justify-between sticky top-0 bg-[var(--bg-primario)]/90 backdrop-blur-md z-10">
             <h3 className="font-bold text-lg">{t('workoutLive.ricerca.titolo')}</h3>
-            <button onClick={() => setMostraRicercaEsercizi(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--bg-terziario)] hover:bg-[var(--bordo-hover)] transition-colors">✕</button>
+            <button onClick={() => setMostraRicercaEsercizi(false)} aria-label={t('comune.chiudi')} className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--bg-terziario)] hover:bg-[var(--bordo-hover)] transition-colors"><X size={16} aria-hidden="true" /></button>
           </div>
           
           <div className="p-4 border-b border-[var(--bordo)]">
@@ -1376,10 +1383,10 @@ export default function WorkoutLive() {
                 className="flex items-center justify-between p-3 rounded-xl border border-[var(--bordo)] bg-[var(--bg-terziario)] hover:border-[var(--accent)] hover:bg-[var(--accent-dim)] transition-colors text-left"
               >
                 <div>
-                  <p className="font-semibold text-sm">{preferiti.has(es.id) && <span title={t('workoutLive.ricerca.preferito')}>⭐ </span>}{nomeEsercizio(es)}</p>
+                  <p className="font-semibold text-sm flex items-center gap-1">{preferiti.has(es.id) && <span title={t('workoutLive.ricerca.preferito')} className="text-[var(--stella)] inline-flex shrink-0"><Star size={12} fill="currentColor" aria-hidden="true" /></span>}<span>{nomeEsercizio(es)}</span></p>
                   <p className="text-[10px] text-[var(--testo-terziario)] mt-0.5">{nomeGruppo(es.gruppoMuscoloPrimario)} · {es.attrezzatura?.nome ? nomeAttrezzatura(es.attrezzatura.nome) : t('workoutLive.ricerca.varie')}</p>
                 </div>
-                <span className="text-[var(--accent)] font-bold">➕</span>
+                <Plus size={18} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
               </button>
             ))}
 {restanti > 0 && (
@@ -1436,11 +1443,17 @@ export default function WorkoutLive() {
             onClick={() => setMostraSelettoreEsercizi(true)}
             className="flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors bg-[var(--accent-dim)] px-2 py-1 rounded-[var(--raggio-sm)]"
           >
-            {t('workoutLive.barra.esercizioNumero', { numero: esercizioIdx + 1, totale: esercizi.length })}
+            <span>{t('workoutLive.barra.esercizioNumero', { numero: esercizioIdx + 1, totale: esercizi.length })}</span>
+            <ChevronDown size={13} aria-hidden="true" />
           </button>
         </div>
         <div className="flex items-center gap-2">
-          {wakeLock.attivo && <span className="text-xs text-[var(--successo)]">{t('workoutLive.barra.schermoAttivo')}</span>}
+          {wakeLock.attivo && (
+            <span className="text-xs text-[var(--successo)] inline-flex items-center gap-1">
+              <Lock size={12} aria-hidden="true" />
+              <span>{t('workoutLive.barra.schermoAttivo')}</span>
+            </span>
+          )}
           <button onClick={() => setChiediFine(true)} disabled={chiudendo}
                   className="text-sm font-medium text-[var(--pericolo)] px-3 py-1.5 rounded-[var(--raggio-md)] hover:bg-[var(--pericolo-dim)] disabled:opacity-60">
             {chiudendo ? t('workoutLive.unAttimo') : t('workoutLive.barra.termina')}
@@ -1605,7 +1618,7 @@ export default function WorkoutLive() {
                 onClick={() => setMostraVideo(v => !v)}
                 className="workout-video-toggle"
               >
-                <span className="workout-video-toggle-icona">🎬</span>
+                <Video size={16} className="workout-video-toggle-icona shrink-0" aria-hidden="true" />
                 <span>{mostraVideo ? t('workoutLive.video.nascondi') : t('workoutLive.video.mostra')}</span>
                 <span className="workout-video-toggle-freccia">{mostraVideo ? '▲' : '▼'}</span>
               </button>
@@ -1659,7 +1672,10 @@ export default function WorkoutLive() {
                   <div className="flex flex-col gap-1 pt-1">
                     {scorriAttivo && suggerimentoScorri && (
                       <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[var(--raggio-sm)] border border-dashed border-[var(--bordo)] text-xs text-[var(--testo-secondario)]">
-                        <span>↔ {t('workoutLive.scorri.suggerimento')}</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <ArrowLeftRight size={14} className="shrink-0" aria-hidden="true" />
+                          {t('workoutLive.scorri.suggerimento')}
+                        </span>
                         <button type="button" onClick={vistoSuggerimento} className="shrink-0 font-semibold text-[var(--accent)]">
                           {t('workoutLive.scorri.capito')}
                         </button>
@@ -1734,7 +1750,7 @@ export default function WorkoutLive() {
                                 : stato === 'leggero'
                                   ? t('workoutLive.sforzo.statoLeggero')
                                   : null;
-                            const simbolo = stato === 'in_linea' ? '✓' : stato === 'duro' ? '▲' : stato === 'leggero' ? '▼' : null;
+                            const simbolo = stato === 'in_linea' ? <Check size={10} aria-hidden="true" /> : stato === 'duro' ? '▲' : stato === 'leggero' ? '▼' : null;
                             return (
                               <span className="inline-flex items-center gap-1.5 flex-wrap justify-end">
                                 <span className="tabular-nums">{base}</span>
@@ -1745,7 +1761,7 @@ export default function WorkoutLive() {
                                 >
                                   <span>{sforzoSerie}</span>
                                   {statoTesto && (
-                                    <span className="text-[10px] font-medium">
+                                    <span className="text-[10px] font-medium inline-flex items-center gap-0.5">
                                       {simbolo} {statoTesto}
                                     </span>
                                   )}
@@ -1988,7 +2004,7 @@ export default function WorkoutLive() {
                     aria-label={t('workoutLive.aggiustamento.ignoraAria')}
                     className="w-7 h-7 flex items-center justify-center rounded-[var(--raggio-sm)] text-[var(--testo-terziario)] hover:text-[var(--testo-primario)]"
                   >
-                    ✕
+                    <X size={14} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -2082,7 +2098,7 @@ export default function WorkoutLive() {
                            inputMode="numeric" min="0" aria-label={t('workoutLive.drop.ariaRipetizioni', { numero: i + 1 })} />
                     <button type="button" onClick={() => togliDrop(i)} aria-label={t('workoutLive.drop.ariaTogli', { numero: i + 1 })}
                             className="h-9 flex items-center justify-center rounded-[var(--raggio-sm)] text-[var(--testo-terziario)] hover:text-[var(--pericolo)]">
-                      ✕
+                      <X size={14} aria-hidden="true" />
                     </button>
                   </div>
                 ))}
@@ -2170,7 +2186,7 @@ export default function WorkoutLive() {
                             title={t('workoutLive.sforzo.azzeraAria')}
                             className="w-5 h-5 inline-flex items-center justify-center rounded-full bg-[var(--bg-primario)] border border-[var(--bordo-light)] text-[10px] text-[var(--testo-terziario)] hover:text-[var(--pericolo)] hover:border-[var(--pericolo)] transition-colors"
                           >
-                            ✕
+                            <X size={11} aria-hidden="true" />
                           </button>
                         </>
                       ) : (
@@ -2259,7 +2275,7 @@ export default function WorkoutLive() {
                     style={{ background: 'var(--attenzione-dim, rgba(245,158,11,0.1))' }}
                   >
                     <div className="flex items-center gap-2 px-3 py-2 border-b border-[var(--attenzione)]/30">
-                      <span className="text-sm">⏭️</span>
+                      <SkipForward size={15} className="shrink-0" style={{ color: 'var(--attenzione, #F59E0B)' }} aria-hidden="true" />
                       <span className="text-xs font-semibold" style={{ color: 'var(--attenzione, #F59E0B)' }}>
                         {t('workoutLive.eserciziDaFare', { count: eserciziSaltati.length })}
                       </span>
@@ -2307,7 +2323,7 @@ export default function WorkoutLive() {
             >
               <div className="p-4 border-b border-[var(--bordo)] flex items-center justify-between sticky top-0 bg-[var(--bg-primario)]/90 backdrop-blur-md z-10">
                 <h3 className="font-bold text-lg">{t('workoutLive.selettore.titolo')}</h3>
-                <button onClick={() => setMostraSelettoreEsercizi(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--bg-terziario)] hover:bg-[var(--bordo-hover)] transition-colors">✕</button>
+                <button onClick={() => setMostraSelettoreEsercizi(false)} aria-label={t('comune.chiudi')} className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--bg-terziario)] hover:bg-[var(--bordo-hover)] transition-colors"><X size={16} aria-hidden="true" /></button>
               </div>
               <div className="p-4 overflow-y-auto flex flex-col gap-2" style={{ paddingBottom: 'calc(16px + var(--safe-bottom))' }}>
                 {esercizi.map((es, idx) => {
@@ -2332,7 +2348,7 @@ export default function WorkoutLive() {
                         : tutteSeriFatte ? 'bg-[var(--successo)] text-white'
                         : 'bg-[var(--bg-primario)] text-[var(--testo-secondario)]'
                       }`}>
-                        {tutteSeriFatte ? '✓' : idx + 1}
+                        {tutteSeriFatte ? <Check size={14} aria-hidden="true" /> : idx + 1}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className={`font-semibold truncate ${
@@ -2356,7 +2372,7 @@ export default function WorkoutLive() {
                         </p>
                       </div>
                       {tutteSeriFatte && !inCorso && (
-                        <div className="text-[var(--successo)] shrink-0 pr-2 text-lg">✅</div>
+                        <CheckCircle2 size={18} className="text-[var(--successo)] shrink-0 mr-1" aria-hidden="true" />
                       )}
                     </button>
                   );

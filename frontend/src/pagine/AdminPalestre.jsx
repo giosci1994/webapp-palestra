@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Pencil, Trash2, MapPin, Wrench } from 'lucide-react';
 import { api } from '../config/api.js';
 import { useLingua } from '../hooks/useLingua.js';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -73,12 +74,16 @@ export default function AdminPalestre() {
               <div className="flex items-start justify-between mb-2">
                 <h3 className="font-semibold">{p.nomeCatena}</h3>
                 <div className="flex gap-1 -mt-2 -mr-2">
-                  <button onClick={() => apriForm(p)} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-xs text-[var(--accent)] hover:bg-[var(--accent-dim)] transition-colors">✏️</button>
-                  <button onClick={() => elimina(p.id)} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-xs text-[var(--pericolo)] hover:bg-[var(--pericolo-dim)] transition-colors">🗑️</button>
+                  <button onClick={() => apriForm(p)} aria-label={t('comune.modifica')} title={t('comune.modifica')} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-xs text-[var(--accent)] hover:bg-[var(--accent-dim)] transition-colors"><Pencil size={16} aria-hidden="true" /></button>
+                  <button onClick={() => elimina(p.id)} aria-label={t('comune.elimina')} title={t('comune.elimina')} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-xs text-[var(--pericolo)] hover:bg-[var(--pericolo-dim)] transition-colors"><Trash2 size={16} aria-hidden="true" /></button>
                 </div>
               </div>
-              <p className="text-sm text-[var(--testo-secondario)]">📍 {p.indirizzo}, {p.citta}</p>
-              <p className="text-xs text-[var(--testo-terziario)] mt-1">{p.nazione} {p.attrezzature?.length > 0 ? `· 🔧 ${p.attrezzature.length}` : ''} {p.googlePlaceId ? t('adminPalestre.affluenzaAttiva') : ''}</p>
+              <p className="text-sm text-[var(--testo-secondario)] flex items-center gap-1.5"><MapPin size={14} className="shrink-0 text-[var(--testo-terziario)]" aria-hidden="true" /> {p.indirizzo}, {p.citta}</p>
+              <p className="text-xs text-[var(--testo-terziario)] mt-1 flex items-center gap-1.5 flex-wrap">
+                <span>{p.nazione}</span>
+                {p.attrezzature?.length > 0 && <span className="inline-flex items-center gap-1">· <Wrench size={11} aria-hidden="true" /> {p.attrezzature.length}</span>}
+                {p.googlePlaceId && <span>{t('adminPalestre.affluenzaAttiva')}</span>}
+              </p>
             </motion.div>
           ))}
         </div>

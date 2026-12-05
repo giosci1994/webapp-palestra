@@ -2,7 +2,7 @@
   "titolo": "Allenamenti da controllare",
   "sottotitolo": "Allenamenti rimasti aperti, sovrapposti, chiusi in automatico, troppo lunghi o senza serie: falsano le statistiche. Correggili, uniscili o segnali come controllati. L'utente riceve una notifica.",
   "caricamento": "Caricamento…",
-  "nessuno": "Nessun allenamento da controllare 🎉",
+  "nessuno": "Nessun allenamento da controllare",
   "inCorso": "In corso",
   "seleziona": "Seleziona per unire",
   "selezionati_one": "{count} allenamento selezionato: scegline almeno un altro dello stesso utente",

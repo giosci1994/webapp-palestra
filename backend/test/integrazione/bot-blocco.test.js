@@ -13,8 +13,8 @@ import { impostaClientAI } from '../../src/services/bot.service.js';
 
 const SEGRETO = 'segreto-di-prova-del-bot';
 const CHAT_ID = 777004;
-const OCCUPATO = "I'm still working on your previous request: wait for my answer, then try again. ⏳";
-const NON_SALVATA = "I couldn't save the plan: your draft is still here, try again. 🙏";
+const OCCUPATO = "I'm still working on your previous request: wait for my answer, then try again.";
+const NON_SALVATA = "I couldn't save the plan: your draft is still here, try again.";
 
 let io;
 let base;
@@ -156,7 +156,7 @@ describe('bot: one change at a time per user', () => {
     mock.method(redis, 'set', giu);
     const risposta = await bot('guida/aggiungi', { esercizioId: esercizio.id });
     assert.equal(risposta.stato, 503);
-    assert.equal(risposta.corpo.messaggio, "The bot's memory can't be reached right now: try again in a moment. ⏳");
+    assert.equal(risposta.corpo.messaggio, "The bot's memory can't be reached right now: try again in a moment.");
   });
 });
 
@@ -191,7 +191,7 @@ describe('bot: "finish" empties the draft first, then creates the plan', () => {
     await prisma.utente.update({ where: { id: utente.id }, data: { lingua: 'it' } });
     const italiano = await bot('guida/termina', {}, 'it');
     assert.equal(italiano.stato, 500);
-    assert.equal(italiano.corpo.messaggio, 'Non sono riuscito a salvare la scheda: la bozza è ancora qui, riprova. 🙏');
+    assert.equal(italiano.corpo.messaggio, 'Non sono riuscito a salvare la scheda: la bozza è ancora qui, riprova.');
 
     // The database is back: "finish" again saves exactly one plan
     databaseSu();

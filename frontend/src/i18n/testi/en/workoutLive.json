@@ -2,20 +2,20 @@
   "unAttimo": "One moment...",
   "usa": "Use",
   "proposta": {
-    "sali": "📈 Today's suggestion · go up",
-    "resta": "🎯 Today's suggestion",
-    "scarico": "🔄 Today's suggestion · deload"
+    "sali": "Today's suggestion · go up",
+    "resta": "Today's suggestion",
+    "scarico": "Today's suggestion · deload"
   },
   "riepilogo": {
     "titolo": "Workout complete!",
-    "senzaRete": "📴 You're offline: the workout is saved on your phone and I'll send it as soon as you're back online. You'll find your records in Stats afterwards.",
+    "senzaRete": "You're offline: the workout is saved on your phone and I'll send it as soon as you're back online. You'll find your records in Stats afterwards.",
     "serieCompletate": "Sets completed",
     "volumeTotale": "Total volume",
-    "nuoviRecord": "🏆 New records!",
+    "nuoviRecord": "New records!",
     "tornaDashboard": "Back to Dashboard",
     "rimastoAperto": "It had been left open: I ended it at your last set, at {ora}.",
     "terminatoAlle": "Finished at {ora}: to change anything, open it from History.",
-    "riprendi": "↩️ I closed it by mistake, resume",
+    "riprendi": "I closed it by mistake, resume",
     "riprendiEntro": "You can resume the workout within {minuti} minutes, also from History."
   },
   "conclusa": {
@@ -23,7 +23,7 @@
     "testo": "You finished it on {giorno} at {ora}: you'll find it in History.",
     "durata": "Duration: {durata}",
     "storico": "Go to History",
-    "riprendi": "↩️ Resume the workout",
+    "riprendi": "Resume the workout",
     "riprendiFino": "You can still resume it until {ora}."
   },
   "elimina": {
@@ -36,17 +36,17 @@
     "togli": "Remove a set, just for today",
     "soloOggi_one": "Just for today: the plan has {count} set",
     "soloOggi_other": "Just for today: the plan has {count} sets",
-    "unaInPiu": "＋ One more set",
-    "ancoraUna": "＋ One more set of {nome}"
+    "unaInPiu": "One more set",
+    "ancoraUna": "One more set of {nome}"
   },
   "nessunEsercizio": "No exercises in this plan",
   "tornaAlleSchede": "Back to plans",
   "barra": {
-    "esercizioNumero": "Exercise {numero}/{totale} ▾",
-    "schermoAttivo": "🔒 Screen on",
+    "esercizioNumero": "Exercise {numero}/{totale}",
+    "schermoAttivo": "Screen on",
     "termina": "Finish",
-    "codaFerma_one": "📴 Offline: {count} set saved on your phone, I'll send it as soon as you're back online",
-    "codaFerma_other": "📴 Offline: {count} sets saved on your phone, I'll send them as soon as you're back online"
+    "codaFerma_one": "Offline: {count} set saved on your phone, I'll send it as soon as you're back online",
+    "codaFerma_other": "Offline: {count} sets saved on your phone, I'll send them as soon as you're back online"
   },
   "recupero": {
     "titolo": "Rest",
@@ -63,7 +63,7 @@
     "notificaGiro": "Round {giro} · {nome}",
     "dopoGiro": "Rest after the round",
     "pausa": "Pause",
-    "fineTitolo": "⏱️ Rest over",
+    "fineTitolo": "Rest over",
     "fineMessaggio": "Your turn: {prossimo}",
     "fineMessaggioSenza": "Your turn: the next set",
     "fineChiudi": "OK"
@@ -88,8 +88,8 @@
   "serieFatte": {
     "titolo_one": "{count} set completed",
     "titolo_other": "{count} sets completed",
-    "riscaldamento": "🔥 Warm-up",
-    "serie": "Set {numero} ✓",
+    "riscaldamento": "Warm-up",
+    "serie": "Set {numero}",
     "serieCedimento": "Set {numero}",
     "livello": "(Lvl {livello})"
   },
@@ -107,7 +107,7 @@
     "ariaRipetizioni": "Reps of drop {numero}",
     "ariaTogli": "Remove drop {numero}",
     "incompleto": "Enter the weight and reps of the drop, or remove it",
-    "aggiungi": "↘ Add a drop set"
+    "aggiungi": "Add a drop set"
   },
   "riferimento": {
     "ultimaVolta": "Last time · {data}",
@@ -115,7 +115,7 @@
     "minutiLivello": "{minuti} min · lvl {livello}",
     "corpoLibero": "Bodyweight"
   },
-  "rampa": "🔥 Warm-up to {peso} kg · tap a step when you've done it",
+  "rampa": "Warm-up to {peso} kg · tap a step when you've done it",
   "campi": {
     "durata": "Duration (minutes)",
     "resistenza": "Resistance / Lvl",
@@ -128,18 +128,18 @@
     "rir": "RIR (reps in reserve)"
   },
   "dischi": {
-    "perLato": "🏋️ Per side: <b>{dischi}</b>",
+    "perLato": "Per side: <b>{dischi}</b>",
     "mancano": "{kg} kg short"
   },
   "azioni": {
-    "serieCompletata": "✓ Set complete",
-    "serieCompletataConDrop_one": "✓ Set complete + drop",
-    "serieCompletataConDrop_other": "✓ Set complete + {count} drops",
-    "riscaldamento": "🔥 Log as warm-up (doesn't count as a set)",
-    "saltaSerie": "⏭ Skip set",
-    "cambiaEsercizio": "🔄 Change exercise",
+    "serieCompletata": "Set complete",
+    "serieCompletataConDrop_one": "Set complete + drop",
+    "serieCompletataConDrop_other": "Set complete + {count} drops",
+    "riscaldamento": "Log as warm-up (doesn't count as a set)",
+    "saltaSerie": "Skip set",
+    "cambiaEsercizio": "Change exercise",
     "vai": "Go →",
-    "completaAllenamento": "🏆 Finish workout"
+    "completaAllenamento": "Finish workout"
   },
   "eserciziDaFare_one": "{count} exercise to do",
   "eserciziDaFare_other": "{count} exercises to do",
@@ -152,7 +152,7 @@
     "serieFatte_one": "{fatte}/{count} set done",
     "serieFatte_other": "{fatte}/{count} sets done",
     "cardio": "Cardio",
-    "aggiungiExtra": "➕ Add extra exercise"
+    "aggiungiExtra": "Add extra exercise"
   },
   "ricerca": {
     "titolo": "Add exercise",

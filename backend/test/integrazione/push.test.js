@@ -78,7 +78,7 @@ describe('push con le chiavi VAPID', () => {
     assert.equal(risposta.corpo.dati.raggiunti, 2);
     const [destinatario, contenuto, opzioni] = invii.mock.calls[0].arguments;
     assert.deepEqual(destinatario.keys, iscrizione(1).keys);
-    assert.deepEqual([JSON.parse(contenuto).titolo, JSON.parse(contenuto).sempre], ['🔔 Notifiche attive', true]);
+    assert.deepEqual([JSON.parse(contenuto).titolo, JSON.parse(contenuto).sempre], ['Notifiche attive', true]);
     assert.equal(opzioni.urgency, 'normal');
   });
 
@@ -135,7 +135,7 @@ describe('push con le chiavi VAPID', () => {
     const [, contenuto, opzioni] = invii.mock.calls[0].arguments;
     // The tap goes back to the workout, not to the list of plans
     assert.deepEqual(JSON.parse(contenuto), {
-      titolo: '⏱️ Recupero finito', messaggio: 'Tocca a te: Panca piana · serie 2', percorso: '/allenamento/42', tag: 'recupero'
+      titolo: 'Recupero finito', messaggio: 'Tocca a te: Panca piana · serie 2', percorso: '/allenamento/42', tag: 'recupero'
     });
     assert.deepEqual([opzioni.urgency, opzioni.TTL], ['high', 60]);
   });

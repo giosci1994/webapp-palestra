@@ -19,7 +19,7 @@
   "messaggioTroppoLungo": "The message can be at most {max} characters long",
   "richiestaGiaInAttesa": "You already have a pending request",
   "giaIscritto": "You are already enrolled with a Personal Trainer",
-  "nuovaRichiestaTitolo": "New enrollment request! 🆕",
+  "nuovaRichiestaTitolo": "New enrollment request!",
   "nuovaRichiestaMessaggio": "{nome} wants to sign up as your client.",
   "nessunaIscrizione": "No active enrollment",
   "iscrizioneTerminata": "Enrollment ended",

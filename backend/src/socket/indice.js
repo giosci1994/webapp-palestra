@@ -137,6 +137,6 @@ export function inizializzaSocket(serverHttp) {
     });
   });
 
-  logger.info('🔌 Socket.io inizializzato');
+  logger.info('Socket.io inizializzato');
   return io;
 }

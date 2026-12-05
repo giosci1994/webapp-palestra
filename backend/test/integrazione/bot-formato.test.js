@@ -63,7 +63,7 @@ describe('bot: HTML formatting', () => {
     const risposta = await bot('scheda', { schedaId: scheda.id });
     assert.equal(risposta.stato, 200);
     const testo = risposta.corpo.dati.testo;
-    assert.match(testo, /^📋 <b>Upper_A \*heavy\* \[1\] `v2` &lt;i&gt;&amp;<\/b>\n/);
+    assert.match(testo, /^<b>Upper_A \*heavy\* \[1\] `v2` &lt;i&gt;&amp;<\/b>\n/);
     assert.match(testo, /1\. Curl_EZ \*bar\* \[cable\] `x` &lt;b&gt; — 3x8&lt;12/);
     // No markup left from the data, and every & starts an entity
     assert.doesNotMatch(senzaTag(testo), /[<>]/);
@@ -76,7 +76,7 @@ describe('bot: HTML formatting', () => {
   it('statistics: HTML tags, no Markdown left', async () => {
     await utenteCollegato();
     const testo = (await bot('statistiche')).corpo.dati.testo;
-    assert.match(testo, /^<b>📊 Your stats<\/b>/);
+    assert.match(testo, /^<b>Your stats<\/b>/);
     assert.match(testo, /Total workouts: <b>0<\/b>/);
     assert.doesNotMatch(testo, /[*_]/);
   });

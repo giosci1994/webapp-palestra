@@ -4,7 +4,7 @@
 // ============================================
 
 import { useEffect, useMemo, useState } from 'react';
-import { Shuffle, Plus, X } from 'lucide-react';
+import { Shuffle, Plus, X, Star } from 'lucide-react';
 import { api } from '../../config/api.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import { useAPezzi } from '../../hooks/useAPezzi.js';
@@ -116,8 +116,9 @@ export default function SelettoreRiserve({
       className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[var(--raggio-sm)] text-left text-xs hover:bg-[var(--accent-dim)] transition-colors"
     >
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-[var(--testo-primario)] truncate">
-          {preferiti?.has(es.id) ? '⭐ ' : ''}{nomeEsercizio(es)}
+        <p className="font-medium text-[var(--testo-primario)] truncate flex items-center gap-1">
+          {preferiti?.has(es.id) && <Star size={12} className="shrink-0 text-[var(--stella)]" fill="currentColor" aria-hidden="true" />}
+          <span className="truncate">{nomeEsercizio(es)}</span>
         </p>
         <p className="text-[10px] text-[var(--testo-terziario)] truncate">
           {nomeGruppo(es.gruppoMuscoloPrimario)}

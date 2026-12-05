@@ -40,7 +40,7 @@ export function SocketProvider({ children }) {
 
     socket.on('connect', () => {
       setConnesso(true);
-      console.log('🔌 Socket.io connesso');
+      console.log('Socket.io connesso');
     });
 
     socket.on('disconnect', () => {

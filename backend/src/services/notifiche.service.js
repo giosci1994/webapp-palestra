@@ -116,7 +116,7 @@ function linkApp(percorso) {
 async function avvisaSuTelegram(io, utenteId, { titolo, messaggio, percorso, lingua }) {
   const collegato = io ? (await io.in(`utente:${utenteId}`).fetchSockets()).length > 0 : false;
   if (collegato) return;
-  const righe = [`🔔 <b>${escapeHtml(titolo)}</b>`];
+  const righe = [`<b>${escapeHtml(titolo)}</b>`];
   if (messaggio) righe.push(escapeHtml(messaggio));
   const link = linkApp(percorso);
   if (link) righe.push(`<a href="${escapeHtml(link).replace(/"/g, '&quot;')}">${escapeHtml(traduciPer(lingua, 'notificheService.telegramApri'))}</a>`);

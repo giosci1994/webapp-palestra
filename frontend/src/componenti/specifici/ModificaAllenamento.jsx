@@ -5,7 +5,7 @@
 
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { X, Save, Pencil, Plus, Trash2, AlertTriangle, Shuffle, Zap } from 'lucide-react';
+import { X, Save, Pencil, Plus, Trash2, AlertTriangle, Shuffle, Zap, Flame } from 'lucide-react';
 import { api } from '../../config/api.js';
 import { useLingua } from '../../hooks/useLingua.js';
 import Testo from '../../i18n/Testo.jsx';
@@ -290,7 +290,7 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, sca
                                       ? 'border-[var(--pericolo)] bg-[var(--pericolo-dim)] text-[var(--pericolo)] font-bold'
                                       : 'border-dashed border-[var(--bordo)] text-[var(--testo-secondario)] hover:border-[var(--accent)]'
                                   }`}>
-                            {s.tipo === 'RISCALDAMENTO' ? '🔥' : s.tipo === 'DROP' ? '↳' : (() => {
+                            {s.tipo === 'RISCALDAMENTO' ? <Flame size={14} className="mx-auto text-[var(--avviso)]" aria-hidden="true" /> : s.tipo === 'DROP' ? '↳' : (() => {
                               const numeroLavoro = g.serie.slice(0, i + 1).filter(diLavoro).length;
                               return s.tipo === 'CEDIMENTO' ? (
                                 <span className="inline-flex items-center justify-center gap-0.5">

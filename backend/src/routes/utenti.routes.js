@@ -4,13 +4,14 @@
 // ============================================
 
 import { Router } from 'express';
-import { listaUtenti, profilo, approva, banna, cambiaRuolo, elimina, aggiornaProfilo, cambiaPassword, infoApp, esportaDati } from '../controllers/utenti.controller.js';
+import { listaUtenti, profilo, approva, banna, cambiaRuolo, elimina, aggiornaProfilo, cambiaPassword, infoApp, esportaDati, datiAllenamento, listaTokenPersonali, creaTokenPersonale, revocaTokenPersonale } from '../controllers/utenti.controller.js';
 import { verificaToken } from '../middleware/autenticazione.js';
 import { autorizza } from '../middleware/autorizzazione.js';
 import { idNumerico, valida } from '../middleware/validazione.js';
 import {
-  schemaAggiornaProfilo, schemaCambiaPassword, schemaCompletaProfilo, schemaCambiaRuolo, schemaListaUtenti, schemaCercaUtenti
+  schemaAggiornaProfilo, schemaCambiaPassword, schemaCompletaProfilo, schemaCambiaRuolo, schemaListaUtenti, schemaCercaUtenti, schemaCreaTokenPersonale
 } from '../validators/utenti.schema.js';
+import { ErroreNonAutorizzato } from '../utils/errori.js';
 import { t } from '../i18n/index.js';
 import { creaNotifica, notificaAdmin } from '../services/notifiche.service.js';
 
@@ -32,11 +33,27 @@ router.param('id', idNumerico);
 // Every route requires authentication
 router.use(verificaToken);
 
+// Token management and full GDPR export require a normal JWT session (never a read-only token)
+const soloSessioneUtente = (req, res, next) => {
+  if (req.utente?.tokenPersonale) {
+    return next(new ErroreNonAutorizzato(t('autenticazione.tokenSoloLetturaRotta')));
+  }
+  next();
+};
+
 // GET /api/v1/utenti/profilo — Profile of the current user
 router.get('/profilo', profilo);
 
+// GET /api/v1/utenti/dati-allenamento — Clean fitness JSON (JWT session or read-only token)
+router.get('/dati-allenamento', datiAllenamento);
+
 // GET /api/v1/utenti/esportazione — All your own data in a JSON file
-router.get('/esportazione', esportaDati);
+router.get('/esportazione', soloSessioneUtente, esportaDati);
+
+// Personal read-only API tokens (normal JWT session only)
+router.get('/token-personali', soloSessioneUtente, listaTokenPersonali);
+router.post('/token-personali', soloSessioneUtente, valida({ body: schemaCreaTokenPersonale }), creaTokenPersonale);
+router.delete('/token-personali/:id', soloSessioneUtente, revocaTokenPersonale);
 
 // PATCH /api/v1/utenti/profilo — Update the profile
 router.patch('/profilo', valida({ body: schemaAggiornaProfilo }), aggiornaProfilo);

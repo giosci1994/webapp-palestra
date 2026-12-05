@@ -141,7 +141,7 @@ describe('the audio prepared at the first gesture', () => {
 });
 
 describe('the end-of-rest notification shown by the page', () => {
-  const contenuto = { titolo: '⏱️ Rest over', messaggio: 'Your turn: the next set', percorso: '/allenamento/7' };
+  const contenuto = { titolo: 'Rest over', messaggio: 'Your turn: the next set', percorso: '/allenamento/7' };
   const ambiente = (permission, registrazione) => ({
     Notification: { permission },
     navigator: { serviceWorker: { getRegistration: () => Promise.resolve(registrazione) } }
@@ -150,7 +150,7 @@ describe('the end-of-rest notification shown by the page', () => {
   it('with the permission: the same tag and icon as the push, so the push replaces it', async () => {
     const registrazione = { showNotification: vi.fn(() => Promise.resolve()) };
     expect(await mostraNotificaFine(contenuto, ambiente('granted', registrazione))).toBe(true);
-    expect(registrazione.showNotification).toHaveBeenCalledWith('⏱️ Rest over', expect.objectContaining({
+    expect(registrazione.showNotification).toHaveBeenCalledWith('Rest over', expect.objectContaining({
       body: 'Your turn: the next set',
       icon: '/icons/icon-192.png',
       tag: 'recupero',

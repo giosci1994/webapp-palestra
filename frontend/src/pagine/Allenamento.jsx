@@ -12,7 +12,7 @@ import { useLingua } from '../hooks/useLingua.js';
 import { LIVELLI } from '../utils/costanti.js';
 import { nomeGruppo } from '../utils/formattatori.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Plus } from 'lucide-react';
+import { Play, Plus, Dumbbell, Star, User, Globe } from 'lucide-react';
 import InProgramma from '../componenti/specifici/InProgramma.jsx';
 import StellaPreferita from '../componenti/comuni/StellaPreferita.jsx';
 import { usePreferiti } from '../hooks/usePreferiti.js';
@@ -140,7 +140,7 @@ function ListaSchede({ lista, onApri, preferite, onPreferita }) {
                      boxShadow: '0 4px 15px var(--accent-dim)',
                      color: 'white'
                    }}>
-                ▶
+                    <Play size={20} fill="currentColor" aria-hidden="true" />
               </div>
             </div>
           </motion.div>
@@ -253,7 +253,7 @@ export default function Allenamento() {
         </div>
       ) : schede.length === 0 ? (
         <div className="glass-card p-8 text-center mt-10">
-          <div className="text-5xl mb-4">🏋️‍♂️</div>
+          <div className="flex justify-center mb-4 text-[var(--accent)]"><Dumbbell size={44} aria-hidden="true" /></div>
           <h2 className="text-xl font-bold mb-2">{t('allenamento.nessunaScheda.titolo')}</h2>
           <p className="text-[var(--testo-secondario)] mb-4">
             {t('allenamento.nessunaScheda.testo')}
@@ -267,7 +267,7 @@ export default function Allenamento() {
           {schedePreferite.length > 0 && (
             <section>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                <span>⭐</span> {t('allenamento.preferite')}
+                <Star size={20} className="text-[var(--stella)]" fill="currentColor" aria-hidden="true" /> {t('allenamento.preferite')}
               </h2>
               <GrigliaSchede lista={schedePreferite} onApri={setSchedaSelezionata} {...stelle} />
               <ListaSchede lista={schedePreferite} onApri={setSchedaSelezionata} {...stelle} />
@@ -277,7 +277,7 @@ export default function Allenamento() {
           {mieSchede.length > 0 && (
             <section>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                <span>👤</span> {t('allenamento.tueSchede')}
+                <User size={20} className="text-[var(--accent)]" aria-hidden="true" /> {t('allenamento.tueSchede')}
               </h2>
               <GrigliaSchede lista={mieSchede} onApri={setSchedaSelezionata} {...stelle} />
               <ListaSchede lista={mieSchede} onApri={setSchedaSelezionata} {...stelle} />
@@ -287,7 +287,7 @@ export default function Allenamento() {
           {schedeGlobali.length > 0 && (
             <section>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                <span>🌍</span> {t('allenamento.schedeGlobali')}
+                <Globe size={20} className="text-[var(--accent)]" aria-hidden="true" /> {t('allenamento.schedeGlobali')}
               </h2>
               <GrigliaSchede lista={schedeGlobali} onApri={setSchedaSelezionata} {...stelle} />
               <ListaSchede lista={schedeGlobali} onApri={setSchedaSelezionata} {...stelle} />
@@ -318,8 +318,8 @@ export default function Allenamento() {
                 <div className="absolute -top-20 -right-20 w-40 h-40 rounded-full blur-3xl opacity-20" style={{ background: 'var(--accent)' }}></div>
 
                 <div className="text-center relative z-10">
-                  <div className="w-16 h-16 bg-[var(--accent-dim)] rounded-full flex items-center justify-center text-3xl mx-auto mb-4 text-[var(--accent)] shadow-[var(--ombra-accent)]">
-                    🏋️‍♂️
+                  <div className="w-16 h-16 bg-[var(--accent-dim)] rounded-full flex items-center justify-center mx-auto mb-4 text-[var(--accent)] shadow-[var(--ombra-accent)]">
+                    <Dumbbell size={28} aria-hidden="true" />
                   </div>
                   <h3 className="text-2xl font-bold mb-2">{schedaAperta.titolo}</h3>
                   <p className="text-[var(--testo-secondario)] text-sm mb-6">

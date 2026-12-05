@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { api } from '../config/api.js';
 import { motion } from 'framer-motion';
+import { Mail, CheckCircle2, Dumbbell } from 'lucide-react';
 import FooterLegale from '../componenti/comuni/FooterLegale.jsx';
 import { useLingua } from '../hooks/useLingua.js';
 import Testo from '../i18n/Testo.jsx';
@@ -82,7 +83,9 @@ export default function Registrazione() {
         >
           {modoVerifica ? (
             <>
-              <div className="text-5xl mb-4">📧</div>
+              <div className="w-14 h-14 rounded-2xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center mx-auto mb-4">
+                <Mail size={28} aria-hidden="true" />
+              </div>
               <h2 className="text-2xl font-bold mb-2">{t('registrazione.controllaEmail')}</h2>
               <p className="text-[var(--testo-secondario)] mb-6">
                 <Testo t="registrazione.linkVerificaInviato" valori={{ email: form.email }}
@@ -104,7 +107,9 @@ export default function Registrazione() {
             </>
           ) : (
             <>
-              <div className="text-5xl mb-4">✅</div>
+              <div className="w-14 h-14 rounded-2xl bg-[var(--successo-dim)] text-[var(--successo)] flex items-center justify-center mx-auto mb-4">
+                <CheckCircle2 size={28} aria-hidden="true" />
+              </div>
               <h2 className="text-2xl font-bold mb-2">{t('registrazione.registrazioneCompletata')}</h2>
               <p className="text-[var(--testo-secondario)] mb-6">
                 {t('registrazione.accountPronto')}
@@ -135,7 +140,9 @@ export default function Registrazione() {
         className="glass-card w-full max-w-md p-card-inner"
       >
         <div className="text-center mb-8">
-          <div className="text-5xl mb-3">🏋️</div>
+          <div className="w-14 h-14 rounded-2xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center mx-auto mb-3">
+            <Dumbbell size={28} aria-hidden="true" />
+          </div>
           <h1 className="text-3xl font-extrabold testo-gradient">{t('registrazione.titolo')}</h1>
           <p className="text-[var(--testo-secondario)] mt-1 text-sm">
             {t('registrazione.sottotitolo')}

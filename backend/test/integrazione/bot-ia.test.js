@@ -186,7 +186,7 @@ describe('bot: Redis unreachable', () => {
     mock.method(redis, 'get', giu);
     const risposta = await bot('messaggio', { testo: 'hello' });
     assert.equal(risposta.stato, 503);
-    assert.equal(risposta.corpo.messaggio, "The bot's memory can't be reached right now: try again in a moment. ⏳");
+    assert.equal(risposta.corpo.messaggio, "The bot's memory can't be reached right now: try again in a moment.");
   });
 
   it('an exercise the AI adds and cannot save is a 503, not a confirmation', async () => {

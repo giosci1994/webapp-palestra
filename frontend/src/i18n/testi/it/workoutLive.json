@@ -2,20 +2,20 @@
   "unAttimo": "Un attimo...",
   "usa": "Usa",
   "proposta": {
-    "sali": "📈 Proposta per oggi · si sale",
-    "resta": "🎯 Proposta per oggi",
-    "scarico": "🔄 Proposta per oggi · scarico"
+    "sali": "Proposta per oggi · si sale",
+    "resta": "Proposta per oggi",
+    "scarico": "Proposta per oggi · scarico"
   },
   "riepilogo": {
     "titolo": "Allenamento completato!",
-    "senzaRete": "📴 Sei senza rete: l'allenamento è salvato sul telefono e lo invio appena torna la connessione. I record li trovi poi nelle Statistiche.",
+    "senzaRete": "Sei senza rete: l'allenamento è salvato sul telefono e lo invio appena torna la connessione. I record li trovi poi nelle Statistiche.",
     "serieCompletate": "Serie completate",
     "volumeTotale": "Volume totale",
-    "nuoviRecord": "🏆 Nuovi Record!",
+    "nuoviRecord": "Nuovi Record!",
     "tornaDashboard": "Torna alla Dashboard",
     "rimastoAperto": "Era rimasto aperto: l'ho fatto finire all'ultima serie, alle {ora}.",
     "terminatoAlle": "Terminato alle {ora}: per cambiare qualcosa, aprilo dallo Storico.",
-    "riprendi": "↩️ Ho chiuso per sbaglio, riprendi",
+    "riprendi": "Ho chiuso per sbaglio, riprendi",
     "riprendiEntro": "Puoi riprendere l'allenamento entro {minuti} minuti, anche dallo Storico."
   },
   "conclusa": {
@@ -23,7 +23,7 @@
     "testo": "L'hai terminato il {giorno} alle {ora}: lo trovi nello Storico.",
     "durata": "Durata: {durata}",
     "storico": "Vai allo Storico",
-    "riprendi": "↩️ Riprendi l'allenamento",
+    "riprendi": "Riprendi l'allenamento",
     "riprendiFino": "Puoi ancora riprenderlo fino alle {ora}."
   },
   "elimina": {
@@ -36,17 +36,17 @@
     "togli": "Togli una serie, solo per oggi",
     "soloOggi_one": "Solo per oggi: nella scheda c'è {count} serie",
     "soloOggi_other": "Solo per oggi: nella scheda ci sono {count} serie",
-    "unaInPiu": "＋ Una serie in più",
-    "ancoraUna": "＋ Ancora una serie di {nome}"
+    "unaInPiu": "Una serie in più",
+    "ancoraUna": "Ancora una serie di {nome}"
   },
   "nessunEsercizio": "Nessun esercizio nella scheda",
   "tornaAlleSchede": "Torna alle schede",
   "barra": {
-    "esercizioNumero": "Esercizio {numero}/{totale} ▾",
-    "schermoAttivo": "🔒 Schermo attivo",
+    "esercizioNumero": "Esercizio {numero}/{totale}",
+    "schermoAttivo": "Schermo attivo",
     "termina": "Termina",
-    "codaFerma_one": "📴 Senza rete: {count} serie salvata sul telefono, le invio appena torna la connessione",
-    "codaFerma_other": "📴 Senza rete: {count} serie salvate sul telefono, le invio appena torna la connessione"
+    "codaFerma_one": "Senza rete: {count} serie salvata sul telefono, le invio appena torna la connessione",
+    "codaFerma_other": "Senza rete: {count} serie salvate sul telefono, le invio appena torna la connessione"
   },
   "recupero": {
     "titolo": "Recupero",
@@ -63,7 +63,7 @@
     "notificaGiro": "Giro {giro} · {nome}",
     "dopoGiro": "Recupero dopo il giro",
     "pausa": "Pausa",
-    "fineTitolo": "⏱️ Recupero finito",
+    "fineTitolo": "Recupero finito",
     "fineMessaggio": "Tocca a te: {prossimo}",
     "fineMessaggioSenza": "Tocca a te: la prossima serie",
     "fineChiudi": "OK"
@@ -88,8 +88,8 @@
   "serieFatte": {
     "titolo_one": "{count} serie completata",
     "titolo_other": "{count} serie completate",
-    "riscaldamento": "🔥 Riscaldamento",
-    "serie": "Serie {numero} ✓",
+    "riscaldamento": "Riscaldamento",
+    "serie": "Serie {numero}",
     "serieCedimento": "Serie {numero}",
     "livello": "(Liv. {livello})"
   },
@@ -107,7 +107,7 @@
     "ariaRipetizioni": "Ripetizioni del drop {numero}",
     "ariaTogli": "Togli il drop {numero}",
     "incompleto": "Scrivi peso e ripetizioni del drop, o toglilo",
-    "aggiungi": "↘ Aggiungi un drop set"
+    "aggiungi": "Aggiungi un drop set"
   },
   "riferimento": {
     "ultimaVolta": "Ultima volta · {data}",
@@ -115,7 +115,7 @@
     "minutiLivello": "{minuti} min · liv. {livello}",
     "corpoLibero": "Corpo libero"
   },
-  "rampa": "🔥 Riscaldamento verso {peso} kg · tocca un passo quando l'hai fatto",
+  "rampa": "Riscaldamento verso {peso} kg · tocca un passo quando l'hai fatto",
   "campi": {
     "durata": "Durata (minuti)",
     "resistenza": "Resistenza / Liv.",
@@ -128,18 +128,18 @@
     "rir": "RIR (ripetizioni in riserva)"
   },
   "dischi": {
-    "perLato": "🏋️ Per lato: <b>{dischi}</b>",
+    "perLato": "Per lato: <b>{dischi}</b>",
     "mancano": "mancano {kg} kg"
   },
   "azioni": {
-    "serieCompletata": "✓ Serie Completata",
-    "serieCompletataConDrop_one": "✓ Serie Completata + drop",
-    "serieCompletataConDrop_other": "✓ Serie Completata + {count} drop",
-    "riscaldamento": "🔥 Registra come riscaldamento (non conta fra le serie)",
-    "saltaSerie": "⏭ Salta Serie",
-    "cambiaEsercizio": "🔄 Cambia Esercizio",
+    "serieCompletata": "Serie Completata",
+    "serieCompletataConDrop_one": "Serie Completata + drop",
+    "serieCompletataConDrop_other": "Serie Completata + {count} drop",
+    "riscaldamento": "Registra come riscaldamento (non conta fra le serie)",
+    "saltaSerie": "Salta Serie",
+    "cambiaEsercizio": "Cambia Esercizio",
     "vai": "Vai →",
-    "completaAllenamento": "🏆 Completa Allenamento"
+    "completaAllenamento": "Completa Allenamento"
   },
   "eserciziDaFare_one": "{count} esercizio da fare",
   "eserciziDaFare_other": "{count} esercizi da fare",
@@ -152,7 +152,7 @@
     "serieFatte_one": "{fatte}/{count} serie fatte",
     "serieFatte_other": "{fatte}/{count} serie fatte",
     "cardio": "Cardio",
-    "aggiungiExtra": "➕ Aggiungi Esercizio Extra"
+    "aggiungiExtra": "Aggiungi Esercizio Extra"
   },
   "ricerca": {
     "titolo": "Aggiungi Esercizio",

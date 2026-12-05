@@ -20,8 +20,8 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const BACKEND_URL = process.env.BACKEND_URL || 'http://backend:3000';
 const BOT_SECRET = process.env.BOT_SECRET;
 
-if (!TOKEN) { console.error('❌ TELEGRAM_BOT_TOKEN mancante'); process.exit(1); }
-if (!BOT_SECRET) { console.error('❌ BOT_SECRET mancante'); process.exit(1); }
+if (!TOKEN) { console.error('TELEGRAM_BOT_TOKEN mancante'); process.exit(1); }
+if (!BOT_SECRET) { console.error('BOT_SECRET mancante'); process.exit(1); }
 
 const bot = new Bot(TOKEN);
 
@@ -73,7 +73,7 @@ bot.command(nomiComando('start'), async (ctx) => {
     if (r.ok) {
       await ctx.reply(t(ctx, 'collegato', { nome: r.corpo.dati.nome }));
     } else {
-      await ctx.reply(`❌ ${r.corpo?.messaggio || t(ctx, 'codiceNonValido')}`);
+      await ctx.reply(r.corpo?.messaggio || t(ctx, 'codiceNonValido'));
     }
     return;
   }
@@ -137,7 +137,7 @@ bot.callbackQuery('griniz', async (ctx) => {
 });
 
 /**
- * A page of exercises. A "More ▶" / "◀ Back" button changes the message it is
+ * A page of exercises. A "More »" / "« Back" button changes the message it is
  * on instead of sending a new one (a new message if Telegram refuses, for
  * example on a very old message).
  */
@@ -187,7 +187,7 @@ bot.callbackQuery(/^gcat:(.+)$/, async (ctx) => {
 });
 
 // A muscle group: its first page in a new message, the other pages from
-// "More ▶" / "◀ Back" in the same message
+// "More »" / "« Back" in the same message
 async function mostraGruppo(ctx, gruppo, offset, cambiaMessaggio) {
   const versoPagina = (altro) => datiPaginaGruppo(gruppo, altro);
   const dati = await mostraPaginaEsercizi(ctx, { gruppo, offset }, testoGruppo(ctx, gruppo), versoPagina, cambiaMessaggio);
@@ -300,7 +300,7 @@ bot.on('message:text', async (ctx) => {
 bot.catch(async (err) => {
   console.error('Errore bot:', err.error?.message || err.message || err);
   try {
-    if (err.ctx?.chat) await err.ctx.reply(`⚠️ ${t(err.ctx, 'erroreGenerico')}`);
+    if (err.ctx?.chat) await err.ctx.reply(t(err.ctx, 'erroreGenerico'));
   } catch (e) {
     console.error('Risposta di errore non inviata:', e.message);
   }
@@ -357,7 +357,7 @@ async function avvia() {
   await bot.api.deleteWebhook();
   runner = run(bot);
   avviato = true;
-  console.log(`🤖 GymBot avviato come @${bot.botInfo.username}`);
+  console.log(`GymBot avviato come @${bot.botInfo.username}`);
   await impostaComandi();
 }
 

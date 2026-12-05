@@ -128,17 +128,17 @@ async function cercaPlaceId(page, query) {
       }
     } catch {}
 
-    console.log(`  ⚠️  Place ID non trovato`);
+    console.log(`  Place ID non trovato`);
     console.log(`  URL: ${currentUrl.substring(0, 120)}`);
     return null;
   } catch (err) {
-    console.error(`  ❌ Errore:`, err.message);
+    console.error(`  Errore:`, err.message);
     return null;
   }
 }
 
 async function main() {
-  console.log('🔍 Ricerca Google Place IDs per tutte le palestre...\n');
+  console.log('Ricerca Google Place IDs per tutte le palestre...\n');
 
   const palestre = await prisma.palestra.findMany({
     where: { googlePlaceId: null },
@@ -146,11 +146,11 @@ async function main() {
   });
 
   if (palestre.length === 0) {
-    console.log('✅ Tutte le palestre hanno già un Place ID!');
+    console.log('Tutte le palestre hanno già un Place ID.');
     return;
   }
 
-  console.log(`📊 ${palestre.length} palestre da cercare\n`);
+  console.log(`${palestre.length} palestre da cercare\n`);
 
   const browser = await chromium.launch({
     headless: true,
@@ -165,7 +165,7 @@ async function main() {
   const page = await context.newPage();
 
   // Pre-accept cookies by visiting Google Maps once
-  console.log('🍪 Accettazione cookie Google...');
+  console.log('Accettazione cookie Google...');
   await page.goto('https://www.google.com/maps', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await delay(2000, 3000);
   await accettaCookieGoogle(page);
@@ -176,7 +176,7 @@ async function main() {
     await page.waitForURL('**/maps/**', { timeout: 15000 }).catch(() => {});
     await delay(2000, 3000);
   }
-  console.log(`  ✅ Cookie gestiti. URL: ${page.url().substring(0, 60)}...\n`);
+  console.log(`  Cookie gestiti. URL: ${page.url().substring(0, 60)}...\n`);
 
   let trovati = 0;
   let nonTrovati = 0;
@@ -192,7 +192,7 @@ async function main() {
         where: { id: p.id },
         data: { googlePlaceId: placeId }
       });
-      console.log(`  ✅ Place ID: ${placeId}`);
+      console.log(`  Place ID: ${placeId}`);
       trovati++;
     } else {
       nonTrovati++;
@@ -200,7 +200,7 @@ async function main() {
 
     if (i < palestre.length - 1) {
       const attesa = 5000 + Math.random() * 10000;
-      console.log(`  ⏳ Attendo ${Math.round(attesa / 1000)}s...\n`);
+      console.log(`  Attendo ${Math.round(attesa / 1000)}s...\n`);
       await delay(attesa, attesa + 1000);
     }
   }
@@ -208,9 +208,9 @@ async function main() {
   await browser.close();
 
   console.log(`\n${'═'.repeat(40)}`);
-  console.log(`📊 Riepilogo:`);
-  console.log(`  ✅ Trovati: ${trovati}`);
-  console.log(`  ⚠️  Non trovati: ${nonTrovati}`);
+  console.log(`Riepilogo:`);
+  console.log(`  Trovati: ${trovati}`);
+  console.log(`  Non trovati: ${nonTrovati}`);
   console.log(`${'═'.repeat(40)}`);
 }
 

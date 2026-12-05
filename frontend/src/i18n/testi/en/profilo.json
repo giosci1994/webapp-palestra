@@ -27,7 +27,7 @@
     "genere": "Gender",
     "peso": "Weight (kg)",
     "altezza": "Height (cm)",
-    "composizione": "📊 Body composition",
+    "composizione": "Body composition",
     "composizioneDettaglio": "weight, fat, muscle…",
     "palestra": "Gym",
     "nessunaPalestra": "No gym",
@@ -36,8 +36,8 @@
     "bio": "Bio",
     "bioPlaceholder": "Something about you…",
     "salvataggio": "Saving…",
-    "salva": "💾 Save changes",
-    "salvato": "✅ Saved!"
+    "salva": "Save changes",
+    "salvato": "Saved!"
   },
   "generi": {
     "M": "Male",
@@ -56,7 +56,7 @@
     "inAttesaDettaglio": "An admin will review your request to become a personal trainer shortly.",
     "invito": "Are you a fitness professional? Request the <b>Personal Trainer</b> role to manage clients, create public plans and show up among the trainers members can find.",
     "invio": "Sending request…",
-    "diventa": "🏋️ Become a Personal Trainer"
+    "diventa": "Become a Personal Trainer"
   },
   "privacy": {
     "visibilitaTitolo": "Profile visibility",
@@ -71,7 +71,7 @@
       "record": "Show personal records"
     },
     "gamification": "Gamification",
-    "gamificationPartecipa": "✨ Take part in leaderboards and badges",
+    "gamificationPartecipa": "Take part in leaderboards and badges",
     "gamificationAttiva": "Experience points, levels and leaderboards are on.",
     "gamificationDisattivata": "Gamification is off — you won't appear on the leaderboards. You can turn it back on any time.",
     "chat": {
@@ -93,10 +93,45 @@
     "preparazione": "Preparing the file…",
     "errore": "Download failed"
   },
+  "tokenApi": {
+    "titolo": "Personal API tokens",
+    "descrizione": "Create a personal token for external assistants or scripts (read-only, or read & write limited to your own workouts, schedule, measurements and personal plans). It can never edit your profile, password, tokens, chats, PT routes or other users' data. Changing or resetting your password revokes all tokens.",
+    "endpointTitolo": "Endpoint for assistants and scripts",
+    "copiaUrl": "Copy URL",
+    "copiaComando": "Copy curl",
+    "copiato": "Copied!",
+    "nomeLabel": "Token label",
+    "nomePlaceholder": "Claude",
+    "permessiLabel": "Permissions",
+    "permessoSoloLettura": "Read-only",
+    "permessoScrittura": "Read and write workouts",
+    "notaScrittura": "Can read and edit only your own workouts, schedule, measurements and personal plans. Cannot touch profile, password, tokens, chats, PT routes or other users' data.",
+    "scadenzaLabel": "Expiration",
+    "durata30": "30 days",
+    "durata90": "90 days (recommended)",
+    "durata180": "180 days",
+    "durata365": "365 days",
+    "durataNessuna": "No expiration",
+    "scadeIl": "Expires on {data}",
+    "scadutoIl": "Expired on {data}",
+    "senzaScadenza": "No expiration",
+    "conteggio": "{count}/{max} active",
+    "genera": "Generate",
+    "creazione": "Generating…",
+    "limiteRaggiunto": "Limit of {max} tokens reached. Revoke an existing token to create a new one.",
+    "appenaCreatoTitolo": "Token \"{nome}\" created",
+    "appenaCreatoNota": "Copy it now: it is shown only once and will not be visible again.",
+    "copiaToken": "Copy token",
+    "nessuno": "No personal API tokens yet.",
+    "creatoUsato": "Created on {data} · used {ultimoUso}",
+    "creatoMaiUsato": "Created on {data} · Never used",
+    "revoca": "Revoke",
+    "confermaRevoca": "Revoke token \"{nome}\"? Any assistant or script using it will stop working immediately."
+  },
   "pt": {
     "titolo": "Your personal trainer",
     "nonIscritto": "You're not signed up with any personal trainer.",
-    "cerca": "🔍 Find a personal trainer",
+    "cerca": "Find a personal trainer",
     "messaggioPlaceholder": "Message for the personal trainer (optional): goals, availability…",
     "messaggioNota": "It goes to the trainer you pick, along with your request.",
     "nessuno": "No personal trainers available right now.",
@@ -116,7 +151,7 @@
     "attuale": "Current password",
     "nuova": "New password (min 8 characters)",
     "conferma": "Confirm new password",
-    "aggiorna": "🔑 Update password",
+    "aggiorna": "Update password",
     "aggiornamento": "Updating…",
     "nota": "Changing your password signs out your other devices.",
     "nonCorrispondono": "Passwords don't match",
@@ -141,7 +176,7 @@
     "aggiuntaUsata": "Added on {data} · used {ultimoUso}",
     "aggiuntaMaiUsata": "Added on {data} · never used",
     "passwordPlaceholder": "Current password, to add a passkey",
-    "aggiungi": "🔑 Add a passkey",
+    "aggiungi": "Add a passkey",
     "istruzioni": "Follow your device's prompts…",
     "nonSupportate": "This browser doesn't support passkeys.",
     "aggiunta": "Passkey added: next time you can sign in without a password.",
@@ -150,20 +185,20 @@
     "confermaElimina": "Delete this passkey? You'll need your password again to sign in from that device."
   },
   "telegram": {
-    "titolo": "📲 Telegram bot",
+    "titolo": "Telegram bot",
     "descrizione": "Link your account to the Telegram bot to read your plans and create new ones by chatting with the assistant. When the app is closed, your notifications and messages arrive there too.",
-    "collegato": "✅ Account linked",
+    "collegato": "Account linked",
     "scollega": "Unlink",
     "invia": "Open the bot and send this code (valid for 10 minutes):",
     "apri": "Open the bot and link",
     "nuovoCodice": "Generate new code",
     "generazione": "Generating…",
-    "collega": "🔗 Link Telegram"
+    "collega": "Link Telegram"
   },
   "reset": {
     "titolo": "Data management",
     "descrizione": "Reset all your stats (sessions and records). Your plans will be kept.",
-    "resetta": "⚠️ Reset stats",
+    "resetta": "Reset stats",
     "istruzione": "Type <strong>{frase}</strong> to proceed.",
     "frase": "CONFIRM",
     "inCorso": "Resetting…",
@@ -184,7 +219,7 @@
     "termini": "Terms and conditions",
     "privacy": "Privacy policy",
     "cookie": "Cookie policy",
-    "infoTitolo": "🏋️ App info",
+    "infoTitolo": "App info",
     "versione": "Version",
     "versioneValori": "App v{app} · Server v{server} · Build {build}",
     "sviluppatore": "Developer",
@@ -200,7 +235,7 @@
     "password": "Confirm with your password.",
     "passwordPlaceholder": "Password",
     "inCorso": "Deleting…",
-    "definitivo": "🗑️ Delete permanently",
+    "definitivo": "Delete permanently",
     "errore": "Could not delete the account"
   }
 }

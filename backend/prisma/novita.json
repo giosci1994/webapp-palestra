@@ -3,18 +3,18 @@
     "versione": "1.2.1",
     "titolo": "Ti avvisa anche in tasca",
     "sottotitolo": "Notifiche sul telefono, anche ad app chiusa e schermo bloccato",
-    "icona": "🔔",
+    "icona": "Bell",
     "punti": [
       {
-        "icona": "⏱️",
+        "icona": "Timer",
         "testo": "Recupero finito? Il telefono ti avvisa e ti dice cosa tocca dopo, anche se è in tasca"
       },
       {
-        "icona": "💬",
+        "icona": "MessageCircle",
         "testo": "Messaggi in chat, promemoria e avvisi arrivano anche ad app chiusa"
       },
       {
-        "icona": "📱",
+        "icona": "Smartphone",
         "testo": "Su iPhone prima aggiungi l'app alla schermata Home, poi attivale dal Profilo"
       }
     ],
@@ -27,15 +27,15 @@
       "sottotitolo": "Notifications on your phone, even with the app closed and the screen locked",
       "punti": [
         {
-          "icona": "⏱️",
+          "icona": "Timer",
           "testo": "Rest over? Your phone tells you, and what comes next, even in your pocket"
         },
         {
-          "icona": "💬",
+          "icona": "MessageCircle",
           "testo": "Chat messages, reminders and alerts arrive even with the app closed"
         },
         {
-          "icona": "📱",
+          "icona": "Smartphone",
           "testo": "On iPhone, first add the app to the Home screen, then turn them on in Profile"
         }
       ],
@@ -46,18 +46,18 @@
     "versione": "1.2.1",
     "titolo": "Anche senza campo",
     "sottotitolo": "In palestra la rete va e viene: l'allenamento no",
-    "icona": "📴",
+    "icona": "WifiOff",
     "punti": [
       {
-        "icona": "✅",
+        "icona": "CheckCircle2",
         "testo": "Registri le serie come sempre, anche senza connessione: restano salvate sul telefono"
       },
       {
-        "icona": "📶",
+        "icona": "Wifi",
         "testo": "Quando torna la rete partono da sole, una volta sola, con l'ora in cui le hai fatte"
       },
       {
-        "icona": "🏁",
+        "icona": "Flag",
         "testo": "Puoi anche chiudere l'allenamento senza rete: durata e record arrivano giusti"
       }
     ],
@@ -70,15 +70,15 @@
       "sottotitolo": "At the gym the network comes and goes: your workout doesn't",
       "punti": [
         {
-          "icona": "✅",
+          "icona": "CheckCircle2",
           "testo": "Log your sets as always, even offline: they stay saved on your phone"
         },
         {
-          "icona": "📶",
+          "icona": "Wifi",
           "testo": "When the network is back they're sent on their own, once, with the time you did them"
         },
         {
-          "icona": "🏁",
+          "icona": "Flag",
           "testo": "You can even finish the workout offline: duration and records come out right"
         }
       ],
@@ -89,18 +89,18 @@
     "versione": "1.3.0",
     "titolo": "Riscaldamento e drop set",
     "sottotitolo": "Contano solo le serie che contano",
-    "icona": "🔥",
+    "icona": "Flame",
     "punti": [
       {
-        "icona": "🔥",
+        "icona": "Flame",
         "testo": "Prima della prima serie l'app propone la rampa di riscaldamento: un tocco per ogni passo fatto"
       },
       {
-        "icona": "↘️",
+        "icona": "ArrowDownRight",
         "testo": "Drop set: aggiungi i cali di peso alla serie prima di registrarla"
       },
       {
-        "icona": "📊",
+        "icona": "BarChart3",
         "testo": "Il riscaldamento non gonfia più volume, serie e record. Nello Storico correggi il tipo di una serie toccando il suo numero"
       }
     ],
@@ -113,15 +113,15 @@
       "sottotitolo": "Only the sets that matter count",
       "punti": [
         {
-          "icona": "🔥",
+          "icona": "Flame",
           "testo": "Before the first set the app suggests a warm-up ramp: one tap for each step you've done"
         },
         {
-          "icona": "↘️",
+          "icona": "ArrowDownRight",
           "testo": "Drop sets: add the weight drops to a set before logging it"
         },
         {
-          "icona": "📊",
+          "icona": "BarChart3",
           "testo": "Warm-ups no longer inflate volume, sets and records. In History, change a set's type by tapping its number"
         }
       ],
@@ -132,18 +132,18 @@
     "versione": "1.6.0",
     "titolo": "Una serie in più, oggi",
     "sottotitolo": "Quando hai forza da vendere",
-    "icona": "💪",
+    "icona": "Dumbbell",
     "punti": [
       {
-        "icona": "➕",
+        "icona": "Plus",
         "testo": "Con − e + accanto a \"Serie 2 / 3\" aggiungi o togli serie all'esercizio che stai facendo"
       },
       {
-        "icona": "📋",
+        "icona": "ClipboardList",
         "testo": "Vale solo per quel giorno: la scheda resta com'è, e anche la proposta del carico"
       },
       {
-        "icona": "↩️",
+        "icona": "Undo2",
         "testo": "Appena finito un esercizio, durante il recupero tocca \"Ancora una serie\" per tornarci"
       }
     ],
@@ -156,15 +156,15 @@
       "sottotitolo": "When you have strength to spare",
       "punti": [
         {
-          "icona": "➕",
+          "icona": "Plus",
           "testo": "With − and + next to \"Set 2 / 3\" you add or remove sets of the exercise you are doing"
         },
         {
-          "icona": "📋",
+          "icona": "ClipboardList",
           "testo": "It is just for that day: the plan stays as it is, and so does the load suggestion"
         },
         {
-          "icona": "↩️",
+          "icona": "Undo2",
           "testo": "Right after finishing an exercise, tap \"One more set\" during the rest to go back to it"
         }
       ],
@@ -175,18 +175,18 @@
     "versione": "1.6.2",
     "titolo": "Un allenamento salvato per sbaglio?",
     "sottotitolo": "Ora lo cancelli in un tocco",
-    "icona": "🗑️",
+    "icona": "Trash2",
     "punti": [
       {
-        "icona": "🗑️",
+        "icona": "Trash2",
         "testo": "Nello Storico ogni allenamento ha il suo cestino, sempre in vista anche sul telefono"
       },
       {
-        "icona": "👆",
+        "icona": "Hand",
         "testo": "Toccalo e conferma: l'allenamento sparisce dallo Storico"
       },
       {
-        "icona": "✏️",
+        "icona": "Pencil",
         "testo": "Se va solo corretto, aprilo e tocca \"Modifica\": orari, note e serie si sistemano senza cancellarlo"
       }
     ],
@@ -199,15 +199,15 @@
       "sottotitolo": "Now you delete it with one tap",
       "punti": [
         {
-          "icona": "🗑️",
+          "icona": "Trash2",
           "testo": "In History every workout has its own bin, always in sight, on the phone too"
         },
         {
-          "icona": "👆",
+          "icona": "Hand",
           "testo": "Tap it and confirm: the workout is gone from History"
         },
         {
-          "icona": "✏️",
+          "icona": "Pencil",
           "testo": "If it just needs fixing, open it and tap \"Edit\": times, notes and sets can be corrected without deleting it"
         }
       ],
@@ -218,18 +218,18 @@
     "versione": "1.7.3",
     "titolo": "Scarica l'app",
     "sottotitolo": "Su Android, iPhone e Windows si apre come le altre app",
-    "icona": "📲",
+    "icona": "Download",
     "punti": [
       {
-        "icona": "🤖",
+        "icona": "Smartphone",
         "testo": "Android: dalla pagina Scarica prendi l'APK, aprilo e tocca «Installa»"
       },
       {
-        "icona": "🍎",
+        "icona": "TabletSmartphone",
         "testo": "iPhone e iPad: apri la pagina in Safari, tocca «Condividi» e poi «Aggiungi alla schermata Home»"
       },
       {
-        "icona": "🪟",
+        "icona": "Monitor",
         "testo": "Windows: scarica il programma di installazione, aprilo e trovi GymMaster nel menu Start"
       }
     ],
@@ -242,15 +242,15 @@
       "sottotitolo": "On Android, iPhone and Windows it opens like any other app",
       "punti": [
         {
-          "icona": "🤖",
+          "icona": "Smartphone",
           "testo": "Android: get the APK from the download page, open it and tap \"Install\""
         },
         {
-          "icona": "🍎",
+          "icona": "TabletSmartphone",
           "testo": "iPhone and iPad: open the page in Safari, tap \"Share\" and then \"Add to Home Screen\""
         },
         {
-          "icona": "🪟",
+          "icona": "Monitor",
           "testo": "Windows: download the installer, open it and find GymMaster in the Start menu"
         }
       ],
@@ -261,18 +261,18 @@
     "versione": "1.7.3",
     "titolo": "Superset e circuiti",
     "sottotitolo": "Più esercizi di fila, a turno",
-    "icona": "🔗",
+    "icona": "Link2",
     "punti": [
       {
-        "icona": "🔗",
+        "icona": "Link2",
         "testo": "Nell'editor della scheda tocca «Unisci con il successivo»: due esercizi fanno un superset, tre o più un circuito"
       },
       {
-        "icona": "🔁",
+        "icona": "Repeat",
         "testo": "Scegli quanti giri e il recupero dopo il giro"
       },
       {
-        "icona": "▶️",
+        "icona": "Play",
         "testo": "Nell'allenamento dal vivo l'app ti porta da un esercizio all'altro e ti dice cosa viene dopo"
       }
     ],
@@ -285,15 +285,15 @@
       "sottotitolo": "Several exercises back to back, in turn",
       "punti": [
         {
-          "icona": "🔗",
+          "icona": "Link2",
           "testo": "In the plan editor tap \"Join with next\": two exercises make a superset, three or more a circuit"
         },
         {
-          "icona": "🔁",
+          "icona": "Repeat",
           "testo": "Choose the number of rounds and the rest after the round"
         },
         {
-          "icona": "▶️",
+          "icona": "Play",
           "testo": "In the live workout the app takes you from one exercise to the next and tells you what comes next"
         }
       ],
@@ -304,18 +304,18 @@
     "versione": "1.7.3",
     "titolo": "Esercizio di riserva",
     "sottotitolo": "Quando la macchina è occupata",
-    "icona": "🔄",
+    "icona": "RefreshCw",
     "punti": [
       {
-        "icona": "➕",
+        "icona": "Plus",
         "testo": "Nella scheda aggiungi fino a 3 riserve per esercizio con «+ Riserva»"
       },
       {
-        "icona": "🔄",
+        "icona": "RefreshCw",
         "testo": "Nell'allenamento tocca «Macchina occupata?» e scegli una riserva della scheda o un esercizio simile dal catalogo"
       },
       {
-        "icona": "📈",
+        "icona": "TrendingUp",
         "testo": "Vedi «Sull'originale: … kg» come riferimento, e nello storico «al posto di …»"
       }
     ],
@@ -328,15 +328,15 @@
       "sottotitolo": "When the machine is busy",
       "punti": [
         {
-          "icona": "➕",
+          "icona": "Plus",
           "testo": "In the plan add up to 3 backups per exercise with \"+ Backup\""
         },
         {
-          "icona": "🔄",
+          "icona": "RefreshCw",
           "testo": "In the workout tap \"Machine busy?\" and pick one of the plan's backups or a similar exercise from the catalog"
         },
         {
-          "icona": "📈",
+          "icona": "TrendingUp",
           "testo": "You see \"On original: … kg\" as a reference, and \"instead of …\" in the history"
         }
       ],
@@ -347,18 +347,18 @@
     "versione": "1.7.3",
     "titolo": "L'affluenza la dite voi",
     "sottotitolo": "Quanto è piena la palestra, detto da chi c'è",
-    "icona": "👥",
+    "icona": "Users",
     "punti": [
       {
-        "icona": "🙋",
+        "icona": "User",
         "testo": "A inizio allenamento rispondi a «Quanta gente c'è adesso in palestra?» con un tocco"
       },
       {
-        "icona": "📊",
+        "icona": "BarChart3",
         "testo": "Quando le segnalazioni bastano, l'affluenza e i migliori orari usano i vostri dati al posto di quelli di Google"
       },
       {
-        "icona": "🕒",
+        "icona": "Clock",
         "testo": "Nella Dashboard vedi quanto è piena adesso e quando andare"
       }
     ],
@@ -371,15 +371,15 @@
       "sottotitolo": "How busy the gym is, told by the people there",
       "punti": [
         {
-          "icona": "🙋",
+          "icona": "User",
           "testo": "At the start of a workout answer \"How busy is the gym right now?\" with one tap"
         },
         {
-          "icona": "📊",
+          "icona": "BarChart3",
           "testo": "Once there are enough reports, crowd levels and best times use your data instead of Google's"
         },
         {
-          "icona": "🕒",
+          "icona": "Clock",
           "testo": "On the Dashboard you see how busy it is now and when to go"
         }
       ],
@@ -390,18 +390,18 @@
     "versione": "1.7.4",
     "titolo": "RIR o RPE, a modo tuo",
     "sottotitolo": "Segni quanto è stata dura ogni serie, e l'app ti aiuta con il carico",
-    "icona": "🎯",
+    "icona": "Target",
     "punti": [
       {
-        "icona": "⚙️",
+        "icona": "SlidersHorizontal",
         "testo": "Nel Profilo, in «Scala di sforzo», scegli RIR o RPE: tutta l'app usa la tua scala"
       },
       {
-        "icona": "📝",
+        "icona": "FileText",
         "testo": "Nell'editor della scheda dai a ogni esercizio un obiettivo RPE o RIR"
       },
       {
-        "icona": "⚖️",
+        "icona": "Scale",
         "testo": "Nell'allenamento lo sforzo parte da «Non segnato»: se una serie è più dura o più facile dell'obiettivo, l'app ti propone il carico per la prossima"
       }
     ],
@@ -414,15 +414,15 @@
       "sottotitolo": "Log how hard each set was, and the app helps you with the load",
       "punti": [
         {
-          "icona": "⚙️",
+          "icona": "SlidersHorizontal",
           "testo": "In your Profile, under \"Effort scale\", choose RIR or RPE: the whole app uses your scale"
         },
         {
-          "icona": "📝",
+          "icona": "FileText",
           "testo": "In the plan editor give each exercise an RPE or RIR target"
         },
         {
-          "icona": "⚖️",
+          "icona": "Scale",
           "testo": "In the workout effort starts as \"Not logged\": if a set is harder or easier than the target, the app suggests the load for the next one"
         }
       ],
@@ -433,18 +433,18 @@
     "versione": "1.7.4",
     "titolo": "Serie dure, massimale e scarico",
     "sottotitolo": "Lo sforzo che segni lavora anche dopo",
-    "icona": "🔥",
+    "icona": "Flame",
     "punti": [
       {
-        "icona": "💪",
+        "icona": "BicepsFlexed",
         "testo": "In Statistiche, nella sezione Corpo, vedi le serie dure a settimana per ogni muscolo: RPE 7 o più (RIR 3 o meno) o a cedimento"
       },
       {
-        "icona": "🏆",
+        "icona": "Trophy",
         "testo": "Il massimale stimato tiene conto dello sforzo: 8 ripetizioni con 2 in riserva contano come 10"
       },
       {
-        "icona": "🔄",
+        "icona": "RefreshCw",
         "testo": "Se per 3 sedute di fila resti allo stesso peso e lo sforzo sale, la proposta per oggi è uno scarico del 10%"
       }
     ],
@@ -457,15 +457,15 @@
       "sottotitolo": "The effort you log keeps working for you",
       "punti": [
         {
-          "icona": "💪",
+          "icona": "BicepsFlexed",
           "testo": "In Statistics, in the Body section, see the hard sets per week for each muscle: RPE 7 or more (RIR 3 or less) or to failure"
         },
         {
-          "icona": "🏆",
+          "icona": "Trophy",
           "testo": "The estimated max takes effort into account: 8 reps with 2 in reserve count as 10"
         },
         {
-          "icona": "🔄",
+          "icona": "RefreshCw",
           "testo": "If for 3 sessions in a row you stay at the same weight and effort goes up, today's suggestion is a 10% deload"
         }
       ],
@@ -476,18 +476,18 @@
     "versione": "1.7.4",
     "titolo": "Misure del corpo",
     "sottotitolo": "Non solo il peso: anche i centimetri",
-    "icona": "📏",
+    "icona": "Ruler",
     "punti": [
       {
-        "icona": "📏",
+        "icona": "Ruler",
         "testo": "Dal Profilo apri Composizione corporea, tocca «Nuova misurazione» e poi «Circonferenze (cm)»: collo, spalle, petto, vita, fianchi, braccia, cosce e polpaccio"
       },
       {
-        "icona": "📈",
+        "icona": "TrendingUp",
         "testo": "Scegli una circonferenza nel grafico e guardala cambiare nel tempo"
       },
       {
-        "icona": "📋",
+        "icona": "ClipboardList",
         "testo": "Nello storico misurazioni trovi ogni misura con la sua data"
       }
     ],
@@ -500,15 +500,15 @@
       "sottotitolo": "Not just your weight: centimetres too",
       "punti": [
         {
-          "icona": "📏",
+          "icona": "Ruler",
           "testo": "From your Profile open Body composition, tap \"New measurement\" and then \"Circumferences (cm)\": neck, shoulders, chest, waist, hips, arms, thighs and calf"
         },
         {
-          "icona": "📈",
+          "icona": "TrendingUp",
           "testo": "Pick a circumference on the chart and watch it change over time"
         },
         {
-          "icona": "📋",
+          "icona": "ClipboardList",
           "testo": "The measurement history keeps every measurement with its date"
         }
       ],
@@ -519,18 +519,18 @@
     "versione": "1.7.4",
     "titolo": "La scheda in PDF",
     "sottotitolo": "Da leggere o stampare, anche senza rete",
-    "icona": "📄",
+    "icona": "FileText",
     "punti": [
       {
-        "icona": "⬇️",
+        "icona": "Download",
         "testo": "Apri una scheda e tocca «Scarica»: scegli PDF o Word"
       },
       {
-        "icona": "🖨️",
+        "icona": "Printer",
         "testo": "Il PDF è da leggere o stampare, il Word da modificare"
       },
       {
-        "icona": "📚",
+        "icona": "BookOpen",
         "testo": "In Gestione Schede, con «Esporta», unisci più schede in un solo PDF o Word"
       }
     ],
@@ -543,15 +543,15 @@
       "sottotitolo": "To read or print, even offline",
       "punti": [
         {
-          "icona": "⬇️",
+          "icona": "Download",
           "testo": "Open a plan and tap \"Download\": choose PDF or Word"
         },
         {
-          "icona": "🖨️",
+          "icona": "Printer",
           "testo": "The PDF is to read or print, the Word file to edit"
         },
         {
-          "icona": "📚",
+          "icona": "BookOpen",
           "testo": "In Manage plans, with \"Export\", merge several plans into one PDF or Word file"
         }
       ],

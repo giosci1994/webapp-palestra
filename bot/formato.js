@@ -109,7 +109,7 @@ export const chiaveChat = (ctx) => ctx.chat?.id?.toString();
 
 export function messaggioErrore(ctx, r) {
   if (r.status === 409 && r.corpo?.codice === 'NON_COLLEGATO') return t(ctx, 'nonCollegato');
-  return `⚠️ ${r.corpo?.messaggio || t(ctx, 'erroreGenerico')}`;
+  return r.corpo?.messaggio || t(ctx, 'erroreGenerico');
 }
 
 /** The answer to a command the bot does not have: what it can do */
@@ -172,7 +172,7 @@ export const tastieraBozzaInCorso = (ctx, numero) => inColonna([
 ]);
 
 /**
- * The callback data of the "More ▶" / "◀ Back" buttons: the offset of the
+ * The callback data of the "More »" / "« Back" buttons: the offset of the
  * page first, so a group name is never read as a number. The group buttons
  * keep "ggrp:<group>" (the first page, in a new message).
  */
@@ -185,7 +185,7 @@ export const tastieraGruppi = (dati) => inColonna((dati.gruppi || []).map(g => [
 const pulsanteEsercizio = (e) => (e.cardio ? `gcx:${e.id}` : `gex:${e.id}`);
 
 /**
- * The exercises of a page, one per row, then "◀ Back" and "More ▶" when the
+ * The exercises of a page, one per row, then "« Back" and "More »" when the
  * backend says there are other pages (`precedente`, `successivo`).
  * `versoPagina(offset)` gives the callback data of another page.
  */

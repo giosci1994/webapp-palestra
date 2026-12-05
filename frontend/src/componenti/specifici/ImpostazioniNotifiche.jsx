@@ -3,16 +3,16 @@
 // ============================================
 
 import { useState } from 'react';
-import { Bell, BellOff, Send } from 'lucide-react';
+import { Bell, BellOff, Calendar, MessageCircle, Send, Timer } from 'lucide-react';
 import { usePushNotifiche } from '../../hooks/usePushNotifiche.js';
 import { useLingua } from '../../hooks/useLingua.js';
 
 // Icon and translation key of each thing the notifications bring
 const COSA_ARRIVA = [
-  ['⏱️', 'impostazioniNotifiche.cosaArriva.recupero'],
-  ['💬', 'impostazioniNotifiche.cosaArriva.chat'],
-  ['📅', 'impostazioniNotifiche.cosaArriva.promemoria'],
-  ['🔔', 'impostazioniNotifiche.cosaArriva.campanella']
+  [Timer, 'impostazioniNotifiche.cosaArriva.recupero'],
+  [MessageCircle, 'impostazioniNotifiche.cosaArriva.chat'],
+  [Calendar, 'impostazioniNotifiche.cosaArriva.promemoria'],
+  [Bell, 'impostazioniNotifiche.cosaArriva.campanella']
 ];
 
 export default function ImpostazioniNotifiche() {
@@ -65,9 +65,11 @@ export default function ImpostazioniNotifiche() {
       </div>
       <div className="p-card-inner flex flex-col gap-4">
         <ul className="flex flex-col gap-2">
-          {COSA_ARRIVA.map(([icona, chiave]) => (
+          {COSA_ARRIVA.map(([Icona, chiave]) => (
             <li key={chiave} className="flex items-center gap-3 text-sm text-[var(--testo-secondario)]">
-              <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-[var(--bg-terziario)]">{icona}</span>
+              <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-[var(--bg-terziario)] text-[var(--accent)]">
+                <Icona size={16} aria-hidden="true" />
+              </span>
               {t(chiave)}
             </li>
           ))}

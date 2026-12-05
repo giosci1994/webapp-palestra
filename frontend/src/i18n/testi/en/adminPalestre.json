@@ -1,6 +1,6 @@
 {
-  "titolo": "🏢 Gym management",
-  "nuova": "＋ New",
+  "titolo": "Gym management",
+  "nuova": "New",
   "confermaElimina": "Delete this gym?",
   "nomeCatena": "Chain name *",
   "citta": "City *",
@@ -8,5 +8,5 @@
   "nazione": "Country",
   "googlePlaceId": "Google Place ID (optional — for crowd levels)",
   "crea": "Create",
-  "affluenzaAttiva": "· 📊 Crowd tracking on"
+  "affluenzaAttiva": "· Crowd tracking on"
 }

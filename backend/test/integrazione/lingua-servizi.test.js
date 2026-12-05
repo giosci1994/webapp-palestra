@@ -153,7 +153,7 @@ describe('push of the end of the rest', () => {
       assert.equal(invii.mock.callCount(), 1); // the second one replaced the first
       assert.deepEqual(
         [JSON.parse(invii.mock.calls[0].arguments[1]).titolo, JSON.parse(invii.mock.calls[0].arguments[1]).messaggio],
-        ['⏱️ Rest over', 'Your turn: the next set']
+        ['Rest over', 'Your turn: the next set']
       );
     } finally {
       invii.mock.restore();

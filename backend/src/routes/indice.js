@@ -10,6 +10,8 @@ import { fileURLToPath } from 'url';
 import { t } from '../i18n/index.js';
 import prisma from '../config/database.js';
 import logger from '../utils/logger.js';
+import { verificaToken } from '../middleware/autenticazione.js';
+import { PREFISSO_TOKEN_PERSONALE } from '../services/tokenPersonali.service.js';
 import autenticazioneRoutes from './autenticazione.routes.js';
 import utentiRoutes from './utenti.routes.js';
 import chatRoutes from './chat.routes.js';
@@ -29,6 +31,15 @@ import pianificazioneRoutes from './pianificazione.routes.js';
 import notificheRoutes from './notifiche.routes.js';
 
 const router = Router();
+
+// Any /api/v1 request carrying a personal read-only token is verified and
+// restricted to its read-only perimeter before reaching any sub-router.
+router.use((req, res, next) => {
+  if (req.headers.authorization?.startsWith(`Bearer ${PREFISSO_TOKEN_PERSONALE}`)) {
+    return verificaToken(req, res, next);
+  }
+  next();
+});
 
 // Reads the version from version.json once at startup (with a fallback)
 const VERSIONE_APP = (() => {

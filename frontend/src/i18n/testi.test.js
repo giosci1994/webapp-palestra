@@ -7,8 +7,10 @@ import { tokenize } from 'espree';
 import { LINGUE, LINGUA_BASE, testiDi, esisteChiave } from './index.js';
 
 const SRC = join(import.meta.dirname, '..');
+const I18N_DIR = import.meta.dirname;
 const TESTI = join(import.meta.dirname, 'testi');
 const namespaces = lingua => readdirSync(join(TESTI, lingua)).filter(f => f.endsWith('.json')).sort();
+const EMOJI_RE = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}|\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}])/u;
 
 const segnaposti = testo => [...String(testo).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
 const tags = testo => [...String(testo).matchAll(/<\/?(\w+)>/g)].map(m => m[0]).sort();
@@ -60,6 +62,20 @@ describe('translation files', () => {
     const vuoti = LINGUE.flatMap(l => Object.entries(testiDi(l))
       .filter(([, v]) => typeof v !== 'string' || !v.trim()).map(([k]) => `${l}:${k}`));
     expect(vuoti).toEqual([]);
+  });
+
+  it('has no decorative emojis in any i18n file', () => {
+    const trovati = [];
+    const scansiona = cartella => {
+      for (const voce of readdirSync(cartella, { withFileTypes: true })) {
+        const percorso = join(cartella, voce.name);
+        if (voce.isDirectory()) { scansiona(percorso); continue; }
+        const testo = readFileSync(percorso, 'utf8');
+        if (EMOJI_RE.test(testo)) trovati.push(relative(I18N_DIR, percorso));
+      }
+    };
+    scansiona(I18N_DIR);
+    expect(trovati).toEqual([]);
   });
 });
 

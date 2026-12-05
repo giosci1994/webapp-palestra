@@ -19,34 +19,34 @@ router.use(verificaToken);
 // (gamificationRoutes.badge.<chiave>) and are translated when the response is built
 const BADGE = [
   // --- Sessions ---
-  { id: 'primo_allenamento', chiave: 'primaVolta', icona: '🎯', xp: 50, check: (s) => s.sessioni >= 1 },
-  { id: 'costante', chiave: 'costante', icona: '📅', xp: 100, check: (s) => s.sessioni >= 10 },
-  { id: 'veterano', chiave: 'veterano', icona: '🏅', xp: 300, check: (s) => s.sessioni >= 50 },
-  { id: 'centurione', chiave: 'centurione', icona: '💯', xp: 500, check: (s) => s.sessioni >= 100 },
-  { id: 'duecento_sessioni', chiave: 'instancabile', icona: '🦾', xp: 800, check: (s) => s.sessioni >= 200 },
+  { id: 'primo_allenamento', chiave: 'primaVolta', icona: 'Target', xp: 50, check: (s) => s.sessioni >= 1 },
+  { id: 'costante', chiave: 'costante', icona: 'Calendar', xp: 100, check: (s) => s.sessioni >= 10 },
+  { id: 'veterano', chiave: 'veterano', icona: 'Medal', xp: 300, check: (s) => s.sessioni >= 50 },
+  { id: 'centurione', chiave: 'centurione', icona: 'Award', xp: 500, check: (s) => s.sessioni >= 100 },
+  { id: 'duecento_sessioni', chiave: 'instancabile', icona: 'BicepsFlexed', xp: 800, check: (s) => s.sessioni >= 200 },
   // --- Volume ---
-  { id: 'tonnellata', chiave: 'tonnellata', icona: '🏋️', xp: 100, check: (s) => s.volume >= 1000 },
-  { id: 'mostro', chiave: 'mostro', icona: '👹', xp: 300, check: (s) => s.volume >= 10000 },
-  { id: 'titano', chiave: 'titano', icona: '⚡', xp: 1000, check: (s) => s.volume >= 100000 },
-  { id: 'atlas', chiave: 'atlas', icona: '🌍', xp: 2000, check: (s) => s.volume >= 500000 },
-  { id: 'volume_millionario', chiave: 'milionario', icona: '💰', xp: 3000, check: (s) => s.volume >= 1000000 },
+  { id: 'tonnellata', chiave: 'tonnellata', icona: 'Dumbbell', xp: 100, check: (s) => s.volume >= 1000 },
+  { id: 'mostro', chiave: 'mostro', icona: 'Swords', xp: 300, check: (s) => s.volume >= 10000 },
+  { id: 'titano', chiave: 'titano', icona: 'Zap', xp: 1000, check: (s) => s.volume >= 100000 },
+  { id: 'atlas', chiave: 'atlas', icona: 'Globe', xp: 2000, check: (s) => s.volume >= 500000 },
+  { id: 'volume_millionario', chiave: 'milionario', icona: 'Coins', xp: 3000, check: (s) => s.volume >= 1000000 },
   // --- Records ---
-  { id: 'primo_record', chiave: 'primoRecord', icona: '🎖️', xp: 50, check: (s) => s.record >= 1 },
-  { id: 'recordman', chiave: 'recordman', icona: '🏆', xp: 150, check: (s) => s.record >= 5 },
-  { id: 'recordman_elite', chiave: 'recordmanElite', icona: '👑', xp: 400, check: (s) => s.record >= 20 },
+  { id: 'primo_record', chiave: 'primoRecord', icona: 'Award', xp: 50, check: (s) => s.record >= 1 },
+  { id: 'recordman', chiave: 'recordman', icona: 'Trophy', xp: 150, check: (s) => s.record >= 5 },
+  { id: 'recordman_elite', chiave: 'recordmanElite', icona: 'Crown', xp: 400, check: (s) => s.record >= 20 },
   // --- Duration ---
-  { id: 'maratoneta', chiave: 'maratoneta', icona: '🏃', xp: 200, check: (s) => s.durata >= 600 },
-  { id: 'maratoneta_pro', chiave: 'ultraMaratoneta', icona: '🏅', xp: 500, check: (s) => s.durata >= 3000 },
+  { id: 'maratoneta', chiave: 'maratoneta', icona: 'Footprints', xp: 200, check: (s) => s.durata >= 600 },
+  { id: 'maratoneta_pro', chiave: 'ultraMaratoneta', icona: 'Medal', xp: 500, check: (s) => s.durata >= 3000 },
   // --- Plans ---
-  { id: 'creatore', chiave: 'creatore', icona: '📋', xp: 100, check: (s) => s.schede >= 3 },
-  { id: 'creatore_pro', chiave: 'architect', icona: '🏗️', xp: 300, check: (s) => s.schede >= 10 },
+  { id: 'creatore', chiave: 'creatore', icona: 'ClipboardList', xp: 100, check: (s) => s.schede >= 3 },
+  { id: 'creatore_pro', chiave: 'architect', icona: 'Layers', xp: 300, check: (s) => s.schede >= 10 },
   // --- Social ---
-  { id: 'sociale', chiave: 'sociale', icona: '💬', xp: 50, check: (s) => s.messaggi >= 10 },
-  { id: 'chatterbox', chiave: 'chatterbox', icona: '🗣️', xp: 150, check: (s) => s.messaggi >= 100 },
+  { id: 'sociale', chiave: 'sociale', icona: 'MessageCircle', xp: 50, check: (s) => s.messaggi >= 10 },
+  { id: 'chatterbox', chiave: 'chatterbox', icona: 'Megaphone', xp: 150, check: (s) => s.messaggi >= 100 },
   // --- Streak ---
-  { id: 'streak_7', chiave: 'settimanaPerfetta', icona: '🔥', xp: 200, check: (s) => s.streak >= 7 },
-  { id: 'streak_30', chiave: 'mesePerfetto', icona: '🌟', xp: 500, check: (s) => s.streak >= 30 },
-  { id: 'streak_100', chiave: 'centuria', icona: '💎', xp: 1000, check: (s) => s.streak >= 100 },
+  { id: 'streak_7', chiave: 'settimanaPerfetta', icona: 'Flame', xp: 200, check: (s) => s.streak >= 7 },
+  { id: 'streak_30', chiave: 'mesePerfetto', icona: 'Star', xp: 500, check: (s) => s.streak >= 30 },
+  { id: 'streak_100', chiave: 'centuria', icona: 'Gem', xp: 1000, check: (s) => s.streak >= 100 },
 ];
 
 // XP levels

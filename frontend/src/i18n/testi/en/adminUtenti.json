@@ -1,5 +1,5 @@
 {
-  "titolo": "👥 User management",
+  "titolo": "User management",
   "stati": {
     "IN_ATTESA": "Pending",
     "ATTIVO": "Active",
@@ -27,12 +27,12 @@
   "emailNonVerificata": "Email not verified",
   "ultimoAccesso": "Last seen {quando}",
   "maiConnesso": "Never signed in",
-  "vuoleDiventarePT": "🏋️ Wants to become a trainer",
+  "vuoleDiventarePT": "Wants to become a trainer",
   "dataRegistrazione": "Sign-up date",
-  "approva": "✓ Approve",
-  "approvaPT": "✓ Approve trainer",
+  "approva": "Approve",
+  "approvaPT": "Approve trainer",
   "tuoAccount": "You can't edit or delete your own account",
-  "tu": "👤 You",
+  "tu": "You",
   "ruoloBreve": {
     "UTENTE": "Member",
     "PERSONAL_TRAINER": "Trainer",

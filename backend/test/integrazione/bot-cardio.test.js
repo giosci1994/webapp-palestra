@@ -193,8 +193,8 @@ describe('bot: plan details with cardio entries', () => {
     await prisma.esercizioScheda.updateMany({ where: { schedaId: scheda.id, esercizioId: stepper.id }, data: { serieTarget: 1, repTarget: null, recuperoSecondi: 0 } });
 
     const testo = (await bot('scheda', { schedaId: scheda.id })).corpo.dati.testo;
-    assert.match(testo, /1\. 🏃 Treadmill — .*5/);
-    assert.match(testo, /2\. 🏃 Stepper$/m);
+    assert.match(testo, /1\. Cardio: Treadmill — .*5/);
+    assert.match(testo, /2\. Cardio: Stepper$/m);
     assert.doesNotMatch(testo, /\{\w+\}/);
     assert.doesNotMatch(testo, /1x/);
   });

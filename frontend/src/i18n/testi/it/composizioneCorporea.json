@@ -39,14 +39,14 @@
   "sezioneCirconferenze": "Circonferenze (cm)",
   "nuovaMisurazione": "Nuova misurazione",
   "infoAvanzate": "Info avanzate (bilancia)",
-  "storico": "📋 Storico misurazioni",
+  "storico": "Storico misurazioni",
   "nessunaMisurazione": "Nessuna misurazione registrata.",
   "voce": {
     "grasso": "{valore}% grasso",
     "muscolo": "{valore}kg musc.",
     "circonferenza": "{nome} {valore} cm",
     "nessunValore": "Nessun valore",
-    "dalPT": "👨‍🏫 dal PT"
+    "dalPT": "dal PT"
   },
   "eliminaConferma": "Eliminare questa misurazione?"
 }

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../config/api.js';
 import { motion } from 'framer-motion';
+import { AlertTriangle, CheckCircle2, KeyRound } from 'lucide-react';
 import { useLingua } from '../hooks/useLingua.js';
 
 const SFONDO = {
@@ -47,14 +48,18 @@ export default function ReimpostaPassword() {
                   transition={{ duration: 0.5, ease: 'easeOut' }} className="glass-card w-full max-w-md p-card-inner">
         {!token ? (
           <div className="text-center">
-            <div className="text-5xl mb-4">⚠️</div>
+            <div className="w-14 h-14 rounded-2xl bg-[var(--avviso-dim)] text-[var(--avviso)] flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle size={28} aria-hidden="true" />
+            </div>
             <h2 className="text-2xl font-bold mb-2">{t('reimpostaPassword.linkNonValido')}</h2>
             <p className="text-[var(--testo-secondario)] mb-6">{t('reimpostaPassword.tokenMancante')}</p>
             <Link to="/password-dimenticata" className="btn-primario inline-flex w-full justify-center">{t('reimpostaPassword.richiediNuovoLink')}</Link>
           </div>
         ) : fatto ? (
           <div className="text-center">
-            <div className="text-5xl mb-4">✅</div>
+            <div className="w-14 h-14 rounded-2xl bg-[var(--successo-dim)] text-[var(--successo)] flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 size={28} aria-hidden="true" />
+            </div>
             <h2 className="text-2xl font-bold mb-2">{t('reimpostaPassword.passwordAggiornata')}</h2>
             <p className="text-[var(--testo-secondario)] mb-6">{t('reimpostaPassword.passwordAggiornataDettaglio')}</p>
             <Link to="/login" className="btn-primario inline-flex w-full justify-center">{t('reimpostaPassword.vaiAlLogin')}</Link>
@@ -62,7 +67,9 @@ export default function ReimpostaPassword() {
         ) : (
           <>
             <div className="text-center mb-8">
-              <div className="text-5xl mb-3">🔑</div>
+              <div className="w-14 h-14 rounded-2xl bg-[var(--accent-dim)] text-[var(--accent)] flex items-center justify-center mx-auto mb-3">
+                <KeyRound size={28} aria-hidden="true" />
+              </div>
               <h1 className="text-3xl font-extrabold testo-gradient">{t('reimpostaPassword.titolo')}</h1>
               <p className="text-[var(--testo-secondario)] mt-1 text-sm">{t('reimpostaPassword.sottotitolo')}</p>
             </div>

@@ -75,7 +75,7 @@ setInterval(async () => {
 serverHttp.listen(PORTA, '0.0.0.0', () => {
   logger.info(`
   ╔══════════════════════════════════════════════╗
-  ║        🏋️ GymMaster API v${VERSIONE.padEnd(19)}║
+  ║        GymMaster API v${VERSIONE.padEnd(23)}║
   ║        Ambiente: ${AMBIENTE.padEnd(25)}║
   ║        Porta: ${String(PORTA).padEnd(29)}║
   ║        Socket.io: Attivo                     ║

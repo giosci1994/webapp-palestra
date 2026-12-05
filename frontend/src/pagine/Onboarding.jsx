@@ -12,7 +12,8 @@ import { BIO_MASSIMA } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User, Camera, Calendar, Ruler, Target, Shield,
-  ChevronRight, ChevronLeft, Check, AlertCircle, Sparkles, Award, Briefcase
+  ChevronRight, ChevronLeft, Check, AlertCircle, Sparkles, Award, Briefcase,
+  BicepsFlexed, Flame, Dumbbell, Footprints, Heart, Users
 } from 'lucide-react';
 import RitaglioFoto from '../componenti/comuni/RitaglioFoto.jsx';
 import { useLingua } from '../hooks/useLingua.js';
@@ -53,12 +54,12 @@ const SEQ_PT     = ['tipo', 'foto', 'dati', 'pro1', 'pro2', 'privacy'];
 
 // `label` and `desc` are translation keys, shown with t() when rendering
 const OBIETTIVI = [
-  { id: 'massa', label: 'onboarding.obiettivi.massa.titolo', emoji: '💪', desc: 'onboarding.obiettivi.massa.desc' },
-  { id: 'definizione', label: 'onboarding.obiettivi.definizione.titolo', emoji: '🔥', desc: 'onboarding.obiettivi.definizione.desc' },
-  { id: 'forza', label: 'onboarding.obiettivi.forza.titolo', emoji: '🏋️', desc: 'onboarding.obiettivi.forza.desc' },
-  { id: 'resistenza', label: 'onboarding.obiettivi.resistenza.titolo', emoji: '🏃', desc: 'onboarding.obiettivi.resistenza.desc' },
-  { id: 'salute', label: 'onboarding.obiettivi.salute.titolo', emoji: '❤️', desc: 'onboarding.obiettivi.salute.desc' },
-  { id: 'altro', label: 'onboarding.obiettivi.altro.titolo', emoji: '✨', desc: 'onboarding.obiettivi.altro.desc' },
+  { id: 'massa', label: 'onboarding.obiettivi.massa.titolo', Icona: BicepsFlexed, desc: 'onboarding.obiettivi.massa.desc' },
+  { id: 'definizione', label: 'onboarding.obiettivi.definizione.titolo', Icona: Flame, desc: 'onboarding.obiettivi.definizione.desc' },
+  { id: 'forza', label: 'onboarding.obiettivi.forza.titolo', Icona: Dumbbell, desc: 'onboarding.obiettivi.forza.desc' },
+  { id: 'resistenza', label: 'onboarding.obiettivi.resistenza.titolo', Icona: Footprints, desc: 'onboarding.obiettivi.resistenza.desc' },
+  { id: 'salute', label: 'onboarding.obiettivi.salute.titolo', Icona: Heart, desc: 'onboarding.obiettivi.salute.desc' },
+  { id: 'altro', label: 'onboarding.obiettivi.altro.titolo', Icona: Sparkles, desc: 'onboarding.obiettivi.altro.desc' },
 ];
 
 export default function Onboarding() {
@@ -166,9 +167,11 @@ export default function Onboarding() {
         return (
           <div className="flex flex-col gap-4">
             {[
-              { val: 'UTENTE', label: t('onboarding.tipo.utente.titolo'), emoji: '🏋️', desc: t('onboarding.tipo.utente.desc') },
-              { val: 'PERSONAL_TRAINER', label: t('onboarding.tipo.personalTrainer.titolo'), emoji: '👨‍🏫', desc: t('onboarding.tipo.personalTrainer.desc') },
-            ].map(tipo => (
+              { val: 'UTENTE', label: t('onboarding.tipo.utente.titolo'), Icona: Dumbbell, desc: t('onboarding.tipo.utente.desc') },
+              { val: 'PERSONAL_TRAINER', label: t('onboarding.tipo.personalTrainer.titolo'), Icona: Users, desc: t('onboarding.tipo.personalTrainer.desc') },
+            ].map(tipo => {
+              const IconaTipo = tipo.Icona;
+              return (
               <button key={tipo.val} onClick={() => aggiorna('tipoAccount', tipo.val)}
                 className={`p-5 rounded-2xl border-2 text-left transition-all ${
                   form.tipoAccount === tipo.val
@@ -176,7 +179,9 @@ export default function Onboarding() {
                     : 'border-[var(--bordo)] hover:border-[var(--testo-terziario)]'
                 }`}>
                 <div className="flex items-center gap-4">
-                  <span className="text-3xl">{tipo.emoji}</span>
+                  <div className="w-11 h-11 rounded-xl bg-[var(--bg-terziario)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                    <IconaTipo size={22} aria-hidden="true" />
+                  </div>
                   <div>
                     <p className="font-bold text-[var(--testo-primario)]">{tipo.label}</p>
                     <p className="text-xs text-[var(--testo-secondario)] mt-0.5">{tipo.desc}</p>
@@ -186,7 +191,8 @@ export default function Onboarding() {
                   )}
                 </div>
               </button>
-            ))}
+              );
+            })}
             {form.tipoAccount === 'PERSONAL_TRAINER' && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
                 className="flex items-start gap-2 p-3 rounded-xl bg-[var(--avviso-dim)] border border-[var(--avviso-dim)]">
@@ -238,9 +244,9 @@ export default function Onboarding() {
               <label className="block text-sm font-medium mb-3 text-[var(--testo-secondario)]">{t('onboarding.dati.genere')}</label>
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { val: 'M', label: t('onboarding.dati.maschio'), emoji: '♂️' },
-                  { val: 'F', label: t('onboarding.dati.femmina'), emoji: '♀️' },
-                  { val: 'Altro', label: t('onboarding.dati.altro'), emoji: '⚧️' },
+                  { val: 'M', label: t('onboarding.dati.maschio') },
+                  { val: 'F', label: t('onboarding.dati.femmina') },
+                  { val: 'Altro', label: t('onboarding.dati.altro') },
                 ].map(g => (
                   <button key={g.val} onClick={() => aggiorna('genere', g.val)}
                     className={`p-4 rounded-xl border-2 text-center transition-all ${
@@ -248,8 +254,7 @@ export default function Onboarding() {
                         ? 'border-[var(--accent)] bg-[var(--accent-dim)]'
                         : 'border-[var(--bordo)] hover:border-[var(--testo-terziario)]'
                     }`}>
-                    <span className="text-2xl block mb-1">{g.emoji}</span>
-                    <span className="text-xs font-medium">{g.label}</span>
+                    <span className="text-sm font-semibold">{g.label}</span>
                   </button>
                 ))}
               </div>
@@ -293,18 +298,23 @@ export default function Onboarding() {
       case 'obiettivo':
         return (
           <div className="grid grid-cols-2 gap-3">
-            {OBIETTIVI.map(obj => (
+            {OBIETTIVI.map(obj => {
+              const IconaObj = obj.Icona;
+              return (
               <button key={obj.id} onClick={() => aggiorna('obiettivoFitness', obj.id)}
                 className={`p-4 rounded-xl border-2 text-center transition-all ${
                   form.obiettivoFitness === obj.id
                     ? 'border-[var(--accent)] bg-[var(--accent-dim)] shadow-lg'
                     : 'border-[var(--bordo)] hover:border-[var(--testo-terziario)]'
                 }`}>
-                <span className="text-2xl block mb-1">{obj.emoji}</span>
+                <div className="flex justify-center mb-2 text-[var(--accent)]">
+                  <IconaObj size={24} aria-hidden="true" />
+                </div>
                 <p className="text-xs font-bold">{t(obj.label)}</p>
                 <p className="text-[10px] text-[var(--testo-terziario)] mt-0.5">{t(obj.desc)}</p>
               </button>
-            ))}
+              );
+            })}
           </div>
         );
 

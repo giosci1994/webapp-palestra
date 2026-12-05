@@ -780,7 +780,7 @@ router.post('/annunci', valida({ body: schemaNuovoAnnuncio }), async (req, res, 
           select: { utenteId: true }
         })).map(c => c.utenteId);
     await Promise.all(destinatari.map(id => creaNotifica(req.app.get('io'), id, {
-      titolo: `📢 ${titolo}`,
+      titolo,
       messaggio: contenuto.substring(0, 100),
       percorso: '/dashboard'
     })));
