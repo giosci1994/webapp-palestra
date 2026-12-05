@@ -169,7 +169,7 @@ export async function esportaDatiUtente(utenteId) {
     datiFitness, utente, notifiche,
     partecipazioni, conversazioniAI, suggerimenti, richiesteInviate, richiesteRicevute,
     iscrizioni, appuntamentiCliente, annunciRicevuti,
-    clienti, appuntamentiTrainer, annunciPubblicati, schedeAssegnate, dispositivi, passkey, tokenPersonali, notifichePush,
+    clienti, appuntamentiTrainer, annunciPubblicati, schedeAssegnate, commentiScritti, dispositivi, passkey, tokenPersonali, notifichePush,
     segnalazioniAffluenza
   ] = await Promise.all([
     caricaDatiFitness(utenteId),
@@ -212,6 +212,12 @@ export async function esportaDatiUtente(utenteId) {
       where: { assegnataDaPTId: utenteId },
       orderBy: { creatoIl: 'asc' },
       select: { id: true, titolo: true, creatoIl: true, creatore: SOLO_NOME }
+    }),
+    // The trainer's comments on the clients' workouts are the trainer's own
+    prisma.commentoPT.findMany({
+      where: { autoreId: utenteId },
+      orderBy: { aggiornatoIl: 'asc' },
+      include: { sessione: { select: { dataInizio: true, utente: SOLO_NOME } } }
     }),
     // The open sessions, without the tokens: only where from and when
     prisma.refreshToken.findMany({
@@ -305,7 +311,8 @@ export async function esportaDatiUtente(utenteId) {
       clienti: clienti.map(({ utente: cliente, ...i }) => ({ ...i, cliente: cliente.nome })),
       appuntamenti: appuntamentiTrainer.map(({ cliente, ...a }) => ({ ...a, cliente: cliente.nome })),
       annunci: annunciPubblicati.map(({ destinatario, ...a }) => ({ ...a, destinatario: nomeDi(destinatario) })),
-      schedeAssegnate: schedeAssegnate.map(({ creatore, ...s }) => ({ ...s, cliente: creatore.nome }))
+      schedeAssegnate: schedeAssegnate.map(({ creatore, ...s }) => ({ ...s, cliente: creatore.nome })),
+      commenti: commentiScritti.map(({ sessione, ...c }) => ({ ...c, cliente: sessione.utente.nome, allenamentoIl: sessione.dataInizio }))
     }
   };
 }

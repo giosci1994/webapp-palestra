@@ -215,7 +215,9 @@ describe('formattaPerStorico', () => {
       riapribileFinoA: new Date('2026-10-08T18:40:00Z'),
       scheda: { id: 4, titolo: 'Push', numEsercizi: 3 },
       titolo: 'Push',
-      serieCompletate: 3
+      serieCompletate: 3,
+      // No PT comment on this workout
+      commentoPT: null
     });
   });
 });

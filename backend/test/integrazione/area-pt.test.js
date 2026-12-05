@@ -186,6 +186,10 @@ describe('clients', () => {
     const esportato = (await server.richiesta('GET', '/utenti/esportazione', { token: tokenPer(cliente) })).corpo;
     assert.equal(esportato.allenamenti.find(s => s.id === seduta.id).commentoPT.testo, 'Good control on every rep.');
     assert.equal(esportato.allenamenti.find(s => s.id === seduta.id).commentoPT.autore.nome, 'Coach Anna');
+    const esportatoPt = (await server.richiesta('GET', '/utenti/esportazione', { token: tokenPer(trainer) })).corpo;
+    const scritto = esportatoPt.comePersonalTrainer.commenti.find(c => c.sessioneId === seduta.id);
+    assert.equal(scritto.testo, 'Good control on every rep.');
+    assert.equal(scritto.cliente, 'Paolo');
 
     const modifica = await comePT('PUT', percorso, { testo: 'Updated after reviewing the last set.' });
     assert.equal(modifica.stato, 200);
@@ -207,6 +211,37 @@ describe('clients', () => {
     const aperta = await creaSessione(cliente, scheda, { conclusa: false });
     assert.equal((await comePT('PUT', `/pt/clienti/${cliente.id}/sessioni/${aperta.id}/commento`, { testo: 'Still open' })).stato, 404);
     assert.equal((await server.richiesta('GET', `/sessioni/${seduta.id}`, { token: tokenPer(altroCliente) })).stato, 403);
+  });
+
+  it('two comments sent at the same instant: one comment, one notification', async () => {
+    const scheda = await creaScheda(cliente);
+    const seduta = await creaSessione(cliente, scheda, { inizio: giorniFa(1) });
+    const percorso = `/pt/clienti/${cliente.id}/sessioni/${seduta.id}/commento`;
+    const [prima, seconda] = await Promise.all([
+      comePT('PUT', percorso, { testo: 'First version' }),
+      comePT('PUT', percorso, { testo: 'Second version' })
+    ]);
+    assert.equal(prima.stato, 200);
+    assert.equal(seconda.stato, 200);
+    // Only the creation notifies: the second PUT found the row already there
+    assert.equal((await notificheDi(cliente)).length, 1);
+    const salvato = await prisma.commentoPT.findUnique({ where: { sessioneId: seduta.id } });
+    assert.ok(['First version', 'Second version'].includes(salvato.testo));
+  });
+
+  it('the comment is in the history list, updated after an edit', async () => {
+    const scheda = await creaScheda(cliente);
+    const seduta = await creaSessione(cliente, scheda, { inizio: giorniFa(1) });
+    const percorso = `/pt/clienti/${cliente.id}/sessioni/${seduta.id}/commento`;
+    await comePT('PUT', percorso, { testo: 'From the list' });
+    const storico = token => server.richiesta('GET', '/sessioni/storico', { token, fuso: 'UTC' });
+    let voce = (await storico(tokenPer(cliente))).corpo.dati.find(s => s.id === seduta.id);
+    assert.equal(voce.commentoPT.testo, 'From the list');
+    assert.equal(voce.commentoPT.autore.nome, 'Coach Anna');
+
+    await comePT('PUT', percorso, { testo: 'Edited text' });
+    voce = (await storico(tokenPer(cliente))).corpo.dati.find(s => s.id === seduta.id);
+    assert.equal(voce.commentoPT.testo, 'Edited text');
   });
 
   it('a plan assigned by the trainer is removed; not the client\'s own', async () => {

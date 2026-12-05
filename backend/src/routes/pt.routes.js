@@ -269,15 +269,25 @@ router.put('/clienti/:id/sessioni/:sessioneId/commento', valida({ body: schemaCo
     });
     if (!sessione) throw new ErroreNonTrovato(t('ptRoutes.sessioneNonTrovata'));
 
-    const esistente = await prisma.commentoPT.findUnique({ where: { sessioneId }, select: { id: true } });
-    const commento = await prisma.commentoPT.upsert({
-      where: { sessioneId },
-      create: { sessioneId, autoreId: req.utente.id, testo: req.body.testo.trim() },
-      update: { testo: req.body.testo.trim() },
-      include: { autore: { select: { id: true, nome: true } } }
-    });
+    const testo = req.body.testo.trim();
+    const includiAutore = { autore: { select: { id: true, nome: true } } };
+    // The create wins on the unique key: two PUTs at the same instant both
+    // pass the checks, but only one row is created (the other updates it),
+    // and only the creation notifies the client
+    let commento;
+    let creato = false;
+    try {
+      commento = await prisma.commentoPT.create({
+        data: { sessioneId, autoreId: req.utente.id, testo },
+        include: includiAutore
+      });
+      creato = true;
+    } catch (errore) {
+      if (errore.code !== 'P2002') throw errore;
+      commento = await prisma.commentoPT.update({ where: { sessioneId }, data: { testo }, include: includiAutore });
+    }
 
-    if (!esistente) {
+    if (creato) {
       await creaNotifica(req.app.get('io'), clienteId, {
         tipo: 'RICHIESTA_PT',
         titolo: 'ptRoutes.commentoNuovoTitolo',

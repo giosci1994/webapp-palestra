@@ -14,6 +14,7 @@ import { formattaCarico } from '../utils/carico.js';
 import { diLavoro } from '../utils/tipiSerie.js';
 import { usaRir, scalaDi, formattaSforzo } from '../utils/sforzo.js';
 import { blocchiStorico } from '../utils/superset.js';
+import { apriSessioneDiretta } from '../utils/aperturaDiretta.js';
 import { GRUPPI_MUSCOLARI, DURATA_SOSPETTA_MINUTI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -40,7 +41,6 @@ export default function StoricoAllenamenti() {
   const rirAttivo = usaRir(utente);
   const scalaSforzo = scalaDi(utente);
   const [parametri] = useSearchParams();
-  const sessioneDaAprire = Number(parametri.get('sessione')) || null;
   const [sessioni, setSessioni] = useState([]);
   const [pagina, setPagina] = useState(1);
   const [paginazione, setPaginazione] = useState(null);
@@ -111,14 +111,9 @@ export default function StoricoAllenamenti() {
 
   useEffect(() => { caricaStorico(); }, [caricaStorico]);
 
-  useEffect(() => {
-    if (!sessioneDaAprire) return;
-    let annullato = false;
-    api.get(`/sessioni/${sessioneDaAprire}`)
-      .then(r => { if (!annullato) setSessioneAperta(r.dati); })
-      .catch(() => {});
-    return () => { annullato = true; };
-  }, [sessioneDaAprire]);
+  // Opened from a notification (/storico?sessione=<id>): the workout arrives
+  // from the server, so its PT comment is the current one
+  useEffect(() => apriSessioneDiretta(parametri, setSessioneAperta), [parametri]);
 
   const eliminaSessione = async (id) => {
     if (!confirm(t('storicoAllenamenti.eliminaConferma'))) return;
