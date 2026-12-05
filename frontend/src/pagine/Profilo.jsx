@@ -26,6 +26,7 @@ import SceltaLingua from '../componenti/specifici/SceltaLingua.jsx';
 import SceltaTema from '../componenti/specifici/SceltaTema.jsx';
 import SceltaScalaSforzo from '../componenti/specifici/SceltaScalaSforzo.jsx';
 import TokenApiPersonali from '../componenti/specifici/TokenApiPersonali.jsx';
+import ImportaAllenamenti from '../componenti/specifici/ImportaAllenamenti.jsx';
 
 // `v` is the value saved on the account, `chiave` the translation key of its label
 const OBIETTIVI = [
@@ -145,18 +146,20 @@ export default function Profilo() {
   // Gyms
   const [listaPalestre, setListaPalestre] = useState([]);
 
-  /** Download the JSON file with all the account's data */
-  const scaricaDati = async () => {
+  /** Download a file with the account's data */
+  const scaricaEsportazione = async (percorso, nome) => {
     setErroreDati('');
     setScaricandoDati(true);
     try {
-      await scaricaFile('/utenti/esportazione', 'gymmaster-dati.json');
+      await scaricaFile(percorso, nome);
     } catch (err) {
       setErroreDati(err?.message || t('profilo.esportazione.errore'));
     } finally {
       setScaricandoDati(false);
     }
   };
+  const scaricaDati = () => scaricaEsportazione('/utenti/esportazione', 'gymmaster-dati.json');
+  const scaricaCsv = tipo => scaricaEsportazione(`/utenti/esportazione.csv?tipo=${tipo}`, `gymmaster-dati-${tipo}.csv`);
 
   // The form starts again from the user's data every time they change:
   // it realigns during render, without an effect and an extra render
@@ -653,9 +656,14 @@ export default function Profilo() {
                   <button onClick={scaricaDati} disabled={scaricandoDati} className="btn-primario w-full disabled:opacity-50">
                     {scaricandoDati ? t('profilo.esportazione.preparazione') : t('profilo.esportazione.scarica')}
                   </button>
+                  <div className="grid grid-cols-2 gap-2 mt-2">
+                    <button onClick={() => scaricaCsv('allenamenti')} disabled={scaricandoDati} className="btn-secondario !px-3 !text-sm disabled:opacity-50">{t('profilo.esportazione.csvAllenamenti')}</button>
+                    <button onClick={() => scaricaCsv('misurazioni')} disabled={scaricandoDati} className="btn-secondario !px-3 !text-sm disabled:opacity-50">{t('profilo.esportazione.csvMisurazioni')}</button>
+                  </div>
                   {erroreDati && <p className="text-xs text-[var(--pericolo)] mt-2">{erroreDati}</p>}
                 </div>
               </div>
+              <ImportaAllenamenti />
               {/* Personal read-only API tokens */}
               <TokenApiPersonali />
             </motion.div>

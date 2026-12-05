@@ -55,5 +55,13 @@
   "allenamentoInCorso": "Hai già un allenamento in corso",
   "riaperturaScadutaGiorno": "Un allenamento chiuso in automatico si può riprendere solo entro la giornata",
   "allenamentoLibero": "Allenamento libero",
-  "esercizioPrevistoNonValido": "L'esercizio previsto non è valido"
+  "esercizioPrevistoNonValido": "L'esercizio previsto non è valido",
+  "importazione": {
+    "seduteFuoriLimiti": "La richiesta deve contenere da 1 a {max} sedute",
+    "sedutaNonValida": "Seduta non valida",
+    "chiaveObbligatoria": "La chiave della seduta è obbligatoria",
+    "primaDel1970": "Non puoi importare allenamenti precedenti al 1970",
+    "serieFuoriLimiti": "Ogni seduta deve contenere da 1 a {max} serie",
+    "erroreInterno": "Importazione della seduta non riuscita"
+  }
 }

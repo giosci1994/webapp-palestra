@@ -25,6 +25,8 @@ router.post('/', valida({ body: schemaAvviaSessione }), controller.avviaSessione
 // POST /api/v1/sessioni/passata — Log a workout already done
 // Declared before the routes with a parameter, so "passata" is not read as an id
 router.post('/passata', controller.registraSessionePassata);
+router.post('/importa', controller.importaSessioniPassate);
+router.get('/inizi', controller.elencaIniziSessioni);
 
 // Specific routes BEFORE /:id (otherwise Express reads them as the parameter)
 router.get('/storico', valida({ query: schemaStoricoSessioni }), controller.storicoSessioniCompleto);

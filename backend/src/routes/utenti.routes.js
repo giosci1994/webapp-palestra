@@ -4,7 +4,7 @@
 // ============================================
 
 import { Router } from 'express';
-import { listaUtenti, profilo, approva, banna, cambiaRuolo, elimina, aggiornaProfilo, cambiaPassword, infoApp, esportaDati, datiAllenamento, listaTokenPersonali, creaTokenPersonale, revocaTokenPersonale } from '../controllers/utenti.controller.js';
+import { listaUtenti, profilo, approva, banna, cambiaRuolo, elimina, aggiornaProfilo, cambiaPassword, infoApp, esportaDati, esportaDatiCsv, datiAllenamento, listaTokenPersonali, creaTokenPersonale, revocaTokenPersonale } from '../controllers/utenti.controller.js';
 import { verificaToken } from '../middleware/autenticazione.js';
 import { autorizza } from '../middleware/autorizzazione.js';
 import { idNumerico, valida } from '../middleware/validazione.js';
@@ -49,6 +49,7 @@ router.get('/dati-allenamento', datiAllenamento);
 
 // GET /api/v1/utenti/esportazione — All your own data in a JSON file
 router.get('/esportazione', soloSessioneUtente, esportaDati);
+router.get('/esportazione.csv', soloSessioneUtente, esportaDatiCsv);
 
 // Personal read-only API tokens (normal JWT session only)
 router.get('/token-personali', soloSessioneUtente, listaTokenPersonali);
