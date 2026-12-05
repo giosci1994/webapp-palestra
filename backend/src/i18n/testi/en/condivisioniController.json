@@ -1,0 +1,5 @@
+{
+  "nonPuoiCondividere": "You can only create or revoke links for your own plans",
+  "linkNonValido": "This link is invalid, expired or has been revoked",
+  "soloDallApp": "Share links can only be created or revoked from the app"
+}

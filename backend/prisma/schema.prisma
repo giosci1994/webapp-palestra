@@ -484,8 +484,23 @@ model SchedaAllenamento {
   sessioni      SessioneAllenamento[]
   pianificazioni AllenamentoPianificato[]
   preferitaDa    SchedaPreferita[]
+  condivisioni   SchedaCondivisione[]
 
   @@map("schede_allenamento")
+}
+
+// Opaque sharing tokens: only their SHA-256 hash is stored, never the link token.
+model SchedaCondivisione {
+  id          Int       @id @default(autoincrement())
+  schedaId    Int       @map("scheda_id")
+  tokenHash   String    @unique @map("token_hash")
+  creatoIl    DateTime  @default(now()) @map("creato_il")
+  scadeIl     DateTime  @map("scade_il")
+  revocatoIl  DateTime? @map("revocato_il")
+
+  scheda SchedaAllenamento @relation(fields: [schedaId], references: [id], onDelete: Cascade)
+
+  @@map("condivisioni_schede")
 }
 
 model EsercizioScheda {

@@ -1,0 +1,9 @@
+{
+  "intestazione": "Scheda condivisa con un link",
+  "scadenza": "Link valido fino al {data}",
+  "serieRipetizioni": "{serie} serie × {ripetizioni} ripetizioni",
+  "importa": "Importa una copia nella mia app",
+  "importando": "Importazione...",
+  "accediPerImportare": "Accedi per importare la scheda",
+  "creaAccount": "Crea un account"
+}

@@ -3,7 +3,7 @@
 // ============================================
 
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { api } from '../config/api.js';
 import { motion } from 'framer-motion';
@@ -11,6 +11,7 @@ import { Mail, CheckCircle2, Dumbbell } from 'lucide-react';
 import FooterLegale from '../componenti/comuni/FooterLegale.jsx';
 import { useLingua } from '../hooks/useLingua.js';
 import Testo from '../i18n/Testo.jsx';
+import { destinazioneDopoAccesso } from '../utils/condivisioneScheda.js';
 
 export default function Registrazione() {
   const { t } = useLingua();
@@ -24,6 +25,7 @@ export default function Registrazione() {
   const [reinviato, setReinviato] = useState(false);
   const { registrazione, login } = useAuth();
   const naviga = useNavigate();
+  const location = useLocation();
 
   // Load the gym list for the select
   useEffect(() => {
@@ -53,7 +55,8 @@ export default function Registrazione() {
       // Otherwise the account is already active: immediate auto-login to avoid friction
       try {
         const u = await login(form.email, form.password);
-        naviga(u?.profiloCompletato === false ? '/onboarding' : '/dashboard', { replace: true });
+        const destinazione = destinazioneDopoAccesso(location) || '/dashboard';
+        naviga(u?.profiloCompletato === false ? '/onboarding' : destinazione, { replace: true });
         return;
       } catch {
         // If the auto-login fails, show a confirmation and invite the user to sign in

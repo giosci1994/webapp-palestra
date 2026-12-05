@@ -36,6 +36,7 @@ const TerminiServizio = caricaPagina(() => import('./pagine/legale/TerminiServiz
 
 // Download the app (public)
 const Scarica = caricaPagina(() => import('./pagine/Scarica.jsx'));
+const SchedaCondivisa = caricaPagina(() => import('./pagine/SchedaCondivisa.jsx'));
 
 // Protected pages
 const Profilo = caricaPagina(() => import('./pagine/Profilo.jsx'));
@@ -126,6 +127,7 @@ export default function App() {
 
             {/* Download the app (public) */}
             <Route path="/scarica" element={<Scarica />} />
+            <Route path="/condivisione/:token" element={<SchedaCondivisa />} />
 
             {/* Protected pages */}
             <Route element={<LayoutAutenticato />}>

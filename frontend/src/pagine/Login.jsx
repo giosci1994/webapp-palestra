@@ -3,7 +3,7 @@
 // ============================================
 
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { api } from '../config/api.js';
 import { motion } from 'framer-motion';
@@ -12,6 +12,7 @@ import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import FooterLegale from '../componenti/comuni/FooterLegale.jsx';
 import { useLingua } from '../hooks/useLingua.js';
 import Testo from '../i18n/Testo.jsx';
+import { destinazioneDopoAccesso } from '../utils/condivisioneScheda.js';
 
 export default function Login() {
   const { t } = useLingua();
@@ -28,6 +29,7 @@ export default function Login() {
   const { login, loginConPasskey } = useAuth();
   const [passkeySupportate] = useState(() => browserSupportsWebAuthn());
   const naviga = useNavigate();
+  const location = useLocation();
 
   const gestisciRicorda = (e) => {
     const valore = e.target.checked;
@@ -37,7 +39,8 @@ export default function Login() {
 
   /** After signing in: onboarding if the profile still has to be completed, otherwise the dashboard */
   const vaiDopoAccesso = (utenteLoggato) => {
-    naviga(utenteLoggato?.profiloCompletato === false ? '/onboarding' : '/dashboard', { replace: true });
+    const destinazione = destinazioneDopoAccesso(location);
+    naviga(utenteLoggato?.profiloCompletato === false ? '/onboarding' : destinazione || '/dashboard', { replace: true });
   };
 
   const entraConPasskey = async () => {
