@@ -1,0 +1,9 @@
+{
+  "intestazione": "Workout plan shared with a link",
+  "scadenza": "Link valid until {data}",
+  "serieRipetizioni": "{serie} sets × {ripetizioni} reps",
+  "importa": "Import a copy into my app",
+  "importando": "Importing…",
+  "accediPerImportare": "Sign in to import this plan",
+  "creaAccount": "Create an account"
+}

@@ -29,6 +29,7 @@ import novitaRoutes from './novita.routes.js';
 import misurazioniRoutes from './misurazioni.routes.js';
 import pianificazioneRoutes from './pianificazione.routes.js';
 import notificheRoutes from './notifiche.routes.js';
+import condivisioniRoutes from './condivisioni.routes.js';
 
 const router = Router();
 
@@ -119,6 +120,7 @@ router.use('/novita', novitaRoutes);      // In-app "what's new" (stories)
 router.use('/misurazioni', misurazioniRoutes); // Body composition (time series)
 router.use('/pianificazione', pianificazioneRoutes); // Calendar of scheduled workouts
 router.use('/notifiche', notificheRoutes);           // In-app notifications
+router.use('/condivisioni', condivisioniRoutes);     // Public plan links; import requires authentication
 
 // --- 404 for API routes not found ---
 router.use('*', (req, res) => {

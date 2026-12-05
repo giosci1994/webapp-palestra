@@ -6,6 +6,7 @@
 import { useState, useEffect } from 'react';
 import { nomeEsercizio, nomeEsercizioOriginale, nomeGruppo, nomeAttrezzatura } from '../utils/formattatori.js';
 import { useLingua } from '../hooks/useLingua.js';
+import { localeCorrente } from '../i18n/index.js';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api, scaricaFile } from '../config/api.js';
 import { LIVELLI } from '../utils/costanti.js';
@@ -19,6 +20,7 @@ import MenuScarica from '../componenti/specifici/MenuScarica.jsx';
 import { usePreferiti } from '../hooks/usePreferiti.js';
 import { gruppiDi, eCardioOriscaldamento } from '../utils/superset.js';
 import { scalaDi, formattaObiettivoSforzo } from '../utils/sforzo.js';
+import { puoCondividereScheda } from '../utils/condivisioneScheda.js';
 
 export default function DettaglioScheda() {
   const { t } = useLingua();
@@ -33,6 +35,9 @@ export default function DettaglioScheda() {
   // The format being prepared ('pdf' or 'docx'), null when no download is running
   const [scaricando, setScaricando] = useState(null);
   const [erroreDownload, setErroreDownload] = useState('');
+  const [condivisione, setCondivisione] = useState(null);
+  const [erroreCondivisione, setErroreCondivisione] = useState('');
+  const [copiaFatta, setCopiaFatta] = useState(false);
   const { preferiti: preferite, alternaPreferito: alternaPreferita } = usePreferiti('schede');
 
   // Download the plan as PDF or Word to read it at the gym, even offline
@@ -48,6 +53,36 @@ export default function DettaglioScheda() {
     }
   };
   const [descrizioneEspansa, setDescrizioneEspansa] = useState(false);
+  const apriCondivisione = async () => {
+    setErroreCondivisione('');
+    setCopiaFatta(false);
+    try {
+      const r = await api.post(`/schede/${scheda.id}/condivisione`);
+      setCondivisione(r.dati);
+    } catch (err) {
+      setErroreCondivisione(err.message);
+    }
+  };
+
+  const copiaLink = async () => {
+    try {
+      await navigator.clipboard.writeText(condivisione.link);
+      setCopiaFatta(true);
+    } catch {
+      setErroreCondivisione(t('dettaglioScheda.condivisione.copiaFallita'));
+    }
+  };
+
+  const revocaLink = async () => {
+    if (!confirm(t('dettaglioScheda.condivisione.confermaRevoca'))) return;
+    try {
+      await api.delete(`/schede/${scheda.id}/condivisione`);
+      setCondivisione(null);
+    } catch (err) {
+      setErroreCondivisione(err.message);
+    }
+  };
+
   const [clonando, setClonando] = useState(false);
 
   useEffect(() => {
@@ -128,12 +163,20 @@ export default function DettaglioScheda() {
                 </button>
               )}
 
+              {puoCondividereScheda(scheda, utente) && (
+                <button type="button" onClick={apriCondivisione} className="text-xs bg-[var(--accent-dim)] text-[var(--accent)] font-semibold px-2 py-1 rounded-[var(--raggio-sm)] hover:bg-[var(--accent-pieno)] hover:text-white transition-colors">
+                  {t('dettaglioScheda.condivisione.apri')}
+                </button>
+              )}
               <MenuScarica onScegli={scarica} scaricando={scaricando} />
             </div>
           </div>
 
           {erroreDownload && (
             <p className="text-xs text-[var(--pericolo)] mb-2">{erroreDownload}</p>
+          )}
+          {erroreCondivisione && !condivisione && (
+            <p className="text-xs text-[var(--pericolo)] mb-2" role="alert">{erroreCondivisione}</p>
           )}
 
           {scheda.descrizione && (
@@ -277,6 +320,29 @@ export default function DettaglioScheda() {
           <span>{t('dettaglioScheda.iniziaAllenamento')}</span>
         </button>
       </motion.div>
+
+      <AnimatePresence>
+        {condivisione && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onClick={e => e.target === e.currentTarget && setCondivisione(null)}>
+            <motion.div initial={{ scale: 0.96 }} animate={{ scale: 1 }} exit={{ scale: 0.96 }}
+              className="glass-card w-full max-w-md p-5" role="dialog" aria-modal="true" aria-labelledby="titolo-condivisione">
+              <h3 id="titolo-condivisione" className="font-bold text-lg">{t('dettaglioScheda.condivisione.titolo')}</h3>
+              <p className="text-xs text-[var(--testo-terziario)] mt-1 mb-3">
+                {t('dettaglioScheda.condivisione.scadenza', { data: new Date(condivisione.scadeIl).toLocaleDateString(localeCorrente()) })}
+              </p>
+              <input value={condivisione.link} readOnly onClick={e => e.target.select()} aria-label={t('dettaglioScheda.condivisione.linkAria')} className="campo-input w-full text-xs" />
+              {erroreCondivisione && <p className="text-xs text-[var(--pericolo)] mt-2" role="alert">{erroreCondivisione}</p>}
+              <div className="flex gap-2 mt-4">
+                <button onClick={copiaLink} className="flex-1 btn-primario">{t(copiaFatta ? 'dettaglioScheda.condivisione.copiato' : 'dettaglioScheda.condivisione.copia')}</button>
+                <button onClick={revocaLink} className="flex-1 btn-secondario text-[var(--pericolo)]">{t('dettaglioScheda.condivisione.revoca')}</button>
+              </div>
+              <button onClick={() => setCondivisione(null)} className="w-full mt-2 text-xs text-[var(--testo-terziario)] py-2">{t('comune.chiudi')}</button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Edit modal */}
       <AnimatePresence>

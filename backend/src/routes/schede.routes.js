@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import { verificaToken } from '../middleware/autenticazione.js';
 import * as controller from '../controllers/schede.controller.js';
+import { creaCondivisione, revocaCondivisione } from '../controllers/condivisioni.controller.js';
 import { idNumerico, valida } from '../middleware/validazione.js';
 import {
   schemaCreaScheda, schemaAggiornaScheda, schemaAggiungiEsercizio, schemaAggiornaEsercizioScheda
@@ -31,6 +32,8 @@ router.get('/:id/pdf', controller.esportaSchedaPdf);
 router.get('/:id', controller.dettaglioScheda);
 router.post('/', valida({ body: schemaCreaScheda }), controller.creaScheda);
 router.post('/:id/clona', controller.clonaScheda);
+router.post('/:id/condivisione', creaCondivisione);
+router.delete('/:id/condivisione', revocaCondivisione);
 router.put('/:id', valida({ body: schemaAggiornaScheda }), controller.aggiornaScheda);
 router.delete('/:id', controller.eliminaScheda);
 

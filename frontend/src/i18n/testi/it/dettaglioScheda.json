@@ -27,5 +27,16 @@
   "pausa": "{secondi}s pausa",
   "subitoIlProssimo": "poi subito il prossimo",
   "riserva": "Riserva: {nomi}",
+  "condivisione": {
+    "apri": "Condividi link",
+    "titolo": "Condividi questa scheda",
+    "scadenza": "Il link è valido 30 giorni, fino al {data}. Puoi revocarlo in qualunque momento.",
+    "linkAria": "Link pubblico alla scheda",
+    "copia": "Copia link",
+    "copiato": "Link copiato",
+    "revoca": "Revoca link",
+    "confermaRevoca": "Revocare il link? Chi lo ha non potrà più aprire la scheda.",
+    "copiaFallita": "Copia automatica non riuscita: seleziona e copia il link a mano."
+  },
   "obiettivoSforzo": "Obiettivo: {valore}"
 }

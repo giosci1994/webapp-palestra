@@ -1,6 +1,7 @@
 // Every API route with an id in the path, tried with an id that is not a
 // number and with one that does not exist: the response must be a client
-// error (400, 404…), never a 500.
+// error (400, 404…), never a 500. Public :token parameters are opaque strings,
+// not numeric ids, and invalid ones deliberately return 404 without a lookup leak.
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { avviaServer } from '../supporto/server.js';
@@ -51,7 +52,7 @@ describe('id nell\'indirizzo', () => {
         const corpo = ['POST', 'PUT', 'PATCH'].includes(metodo) ? {} : undefined;
         const risposta = await server.richiesta(metodo, indirizzo, { token: tokenPer(admin), corpo });
         if (risposta.stato >= 500) errori.push(`${metodo} ${percorso} → ${risposta.stato} ${risposta.corpo?.messaggio ?? ''}`);
-        else if (valore === 'abc' && !percorso.includes(':famiglia') && risposta.stato !== 400) {
+        else if (valore === 'abc' && !percorso.includes(':famiglia') && !percorso.includes(':token') && risposta.stato !== 400) {
           errori.push(`${metodo} ${percorso} → ${risposta.stato} invece di 400`);
         }
       }
