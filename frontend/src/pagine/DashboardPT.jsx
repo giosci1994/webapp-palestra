@@ -58,6 +58,10 @@ export default function DashboardPT() {
   const [annunci, setAnnunci] = useState([]);
   const [caricamento, setCaricamento] = useState(true);
   const [clienteDettaglio, setClienteDettaglio] = useState(null);
+  const [commentoAperto, setCommentoAperto] = useState(null);
+  const [testoCommento, setTestoCommento] = useState('');
+  const [salvandoCommento, setSalvandoCommento] = useState(false);
+  const [erroreCommento, setErroreCommento] = useState('');
   const [mostraNuovoApp, setMostraNuovoApp] = useState(false);
   const [formApp, setFormApp] = useState({ clienteId: '', titolo: '', descrizione: '', dataOra: '', durataMinuti: 60 });
 
@@ -136,6 +140,30 @@ export default function DashboardPT() {
   const apriDettaglioCliente = async (clienteId) => {
     try { const r = await api.get(`/pt/clienti/${clienteId}`); setClienteDettaglio(r.dati); }
     catch (err) { alert(err.message); }
+  };
+
+  const apriCommento = (sessione) => {
+    setCommentoAperto(sessione);
+    setTestoCommento(sessione.commentoPT?.testo || '');
+    setErroreCommento('');
+  };
+
+  const salvaCommento = async () => {
+    if (!commentoAperto || !clienteDettaglio?.cliente?.id || !testoCommento.trim()) return;
+    setSalvandoCommento(true);
+    setErroreCommento('');
+    try {
+      const r = await api.put(`/pt/clienti/${clienteDettaglio.cliente.id}/sessioni/${commentoAperto.id}/commento`, { testo: testoCommento.trim() });
+      setClienteDettaglio(prec => ({
+        ...prec,
+        ultime5Sessioni: prec.ultime5Sessioni.map(s => s.id === commentoAperto.id ? { ...s, commentoPT: r.dati } : s)
+      }));
+      setCommentoAperto(null);
+    } catch (err) {
+      setErroreCommento(err.message);
+    } finally {
+      setSalvandoCommento(false);
+    }
   };
 
   const eliminaSchedaAssegnata = async (clienteId, schedaId) => {
@@ -983,6 +1011,15 @@ export default function DashboardPT() {
                             )}
                           </div>
                         )}
+                        {s.dataFine && <div className="mt-1.5">
+                          <button
+                            type="button"
+                            onClick={() => apriCommento(s)}
+                            className="px-2 py-1 rounded-full text-[11px] font-semibold bg-[var(--accent-dim)] text-[var(--accent)] hover:bg-[var(--accent-pieno)] hover:text-white transition-colors"
+                          >
+                            {t(s.commentoPT ? 'dashboardPT.commento.modifica' : 'dashboardPT.commento.aggiungi')}
+                          </button>
+                        </div>}
                       </div>
                     ))}
                   </div>
@@ -993,6 +1030,30 @@ export default function DashboardPT() {
                 className="w-full mt-2 py-2 rounded-[var(--raggio-md)] text-sm text-[var(--pericolo)] border border-[var(--pericolo-dim)] hover:bg-[var(--pericolo-dim)] transition-all">
                 {t('dashboardPT.terminaRapporto')}
               </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {commentoAperto && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[110] flex items-center justify-center p-4"
+            onClick={e => e.target === e.currentTarget && !salvandoCommento && setCommentoAperto(null)}>
+            <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95 }}
+              className="glass-card w-full max-w-md p-6" role="dialog" aria-modal="true" aria-labelledby="titolo-commento-pt">
+              <h3 id="titolo-commento-pt" className="text-lg font-bold">{t(commentoAperto.commentoPT ? 'dashboardPT.commento.modifica' : 'dashboardPT.commento.aggiungi')}</h3>
+              <p className="text-xs text-[var(--testo-terziario)] mt-1 mb-4">{titoloAllenamento(commentoAperto)}</p>
+              <label className="text-sm font-semibold block mb-2" htmlFor="testo-commento-pt">{t('dashboardPT.commento.etichetta')}</label>
+              <textarea id="testo-commento-pt" value={testoCommento} onChange={e => setTestoCommento(e.target.value)}
+                maxLength={TESTO_LIBERO_MASSIMO} rows={5} className="campo-input w-full resize-none" autoFocus />
+              {erroreCommento && <p className="text-xs text-[var(--pericolo)] mt-2" role="alert">{erroreCommento}</p>}
+              <div className="flex gap-2 mt-4">
+                <button onClick={() => setCommentoAperto(null)} disabled={salvandoCommento} className="flex-1 btn-secondario">{t('comune.annulla')}</button>
+                <button onClick={salvaCommento} disabled={salvandoCommento || !testoCommento.trim()} className="flex-1 btn-primario disabled:opacity-50">
+                  {t(salvandoCommento ? 'dashboardPT.commento.salvando' : 'dashboardPT.commento.salva')}
+                </button>
+              </div>
             </motion.div>
           </motion.div>
         )}

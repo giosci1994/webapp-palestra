@@ -21,6 +21,8 @@
   "durataInsolita": "Durata insolita",
   "durataInsolitaSpiegazione": "Forse è rimasto aperto dopo la fine: così falsa le tue statistiche.",
   "correggi": "Correggi",
+  "commentoPt": "Commento di {nome}",
+  "commentoPtData": "Aggiornato il {data}",
   "note": "Note",
   "dettaglioEsercizi": "Dettaglio Esercizi",
   "superset": "Superset {lettera} · a turno",

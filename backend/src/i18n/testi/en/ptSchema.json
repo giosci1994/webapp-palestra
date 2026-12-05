@@ -29,5 +29,7 @@
   "descrizioneTroppoLunga": "The description is too long: at most 2000 characters",
   "contenutoTroppoLungo": "The content is too long: at most 2000 characters",
   "noteTroppoLunghe": "The notes are too long: at most 2000 characters",
-  "notePTTroppoLunghe": "The trainer notes are too long: at most 2000 characters"
+  "notePTTroppoLunghe": "The trainer notes are too long: at most 2000 characters",
+  "commentoObbligatorio": "The comment cannot be empty",
+  "commentoTroppoLungo": "The comment is too long: at most 2000 characters"
 }

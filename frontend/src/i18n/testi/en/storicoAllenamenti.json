@@ -21,6 +21,8 @@
   "durataInsolita": "Unusual duration",
   "durataInsolitaSpiegazione": "It may have been left open after you finished, which skews your stats.",
   "correggi": "Fix",
+  "commentoPt": "Comment from {nome}",
+  "commentoPtData": "Updated {data}",
   "note": "Notes",
   "dettaglioEsercizi": "Exercise details",
   "superset": "Superset {lettera} · in turn",

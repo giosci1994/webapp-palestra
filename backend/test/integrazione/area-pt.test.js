@@ -8,6 +8,7 @@ import { prisma, svuotaDatabase } from '../supporto/database.js';
 import { creaUtente, creaEsercizio, creaScheda, creaSessione, creaRecord, tokenPer, giorniFa, GIORNO } from '../supporto/dati.js';
 import { DATA_PRE_TAGLIO, dataSforzoRecente } from '../supporto/date-sforzo.js';
 import { localeDi } from '../../src/i18n/index.js';
+import { TESTO_LIBERO_MASSIMO } from '../../src/middleware/validazione.js';
 
 let server;
 let trainer;
@@ -159,6 +160,88 @@ describe('clients', () => {
     assert.equal(dati.ultime5Sessioni[0].scheda.esercizi, undefined);
     assert.equal(dati.statistiche.rpeMedio30g, 8.5);
     assert.equal(dati.statistiche.serieDure30g, 7);
+  });
+
+  it('creates and edits one PT comment, notifies once and exposes it only to the client and trainer', async () => {
+    const scheda = await creaScheda(cliente);
+    const seduta = await creaSessione(cliente, scheda, { inizio: giorniFa(1) });
+    const percorso = `/pt/clienti/${cliente.id}/sessioni/${seduta.id}/commento`;
+    const creazione = await comePT('PUT', percorso, { testo: '  Good control on every rep.  ' });
+    assert.equal(creazione.stato, 200);
+    assert.equal(creazione.corpo.dati.testo, 'Good control on every rep.');
+    assert.equal(creazione.corpo.dati.autore.nome, 'Coach Anna');
+
+    let salvato = await prisma.commentoPT.findUnique({ where: { sessioneId: seduta.id }, include: { autore: true } });
+    assert.equal(salvato.autoreId, trainer.id);
+    let notifiche = await notificheDi(cliente);
+    assert.equal(notifiche.length, 1);
+    assert.equal(notifiche[0].percorso, `/storico?sessione=${seduta.id}`);
+    assert.doesNotMatch(notifiche[0].messaggio, /Good control/);
+
+    const dettaglioPt = (await comePT('GET', `/pt/clienti/${cliente.id}`)).corpo.dati;
+    assert.equal(dettaglioPt.ultime5Sessioni.find(s => s.id === seduta.id).commentoPT.testo, 'Good control on every rep.');
+    const dettaglioCliente = await server.richiesta('GET', `/sessioni/${seduta.id}`, { token: tokenPer(cliente), fuso: 'UTC' });
+    assert.equal(dettaglioCliente.corpo.dati.commentoPT.autore.nome, 'Coach Anna');
+    assert.equal(dettaglioCliente.corpo.dati.commentoPT.testo, 'Good control on every rep.');
+    const esportato = (await server.richiesta('GET', '/utenti/esportazione', { token: tokenPer(cliente) })).corpo;
+    assert.equal(esportato.allenamenti.find(s => s.id === seduta.id).commentoPT.testo, 'Good control on every rep.');
+    assert.equal(esportato.allenamenti.find(s => s.id === seduta.id).commentoPT.autore.nome, 'Coach Anna');
+    const esportatoPt = (await server.richiesta('GET', '/utenti/esportazione', { token: tokenPer(trainer) })).corpo;
+    const scritto = esportatoPt.comePersonalTrainer.commenti.find(c => c.sessioneId === seduta.id);
+    assert.equal(scritto.testo, 'Good control on every rep.');
+    assert.equal(scritto.cliente, 'Paolo');
+
+    const modifica = await comePT('PUT', percorso, { testo: 'Updated after reviewing the last set.' });
+    assert.equal(modifica.stato, 200);
+    assert.equal(modifica.corpo.dati.testo, 'Updated after reviewing the last set.');
+    notifiche = await notificheDi(cliente);
+    assert.equal(notifiche.length, 1);
+    salvato = await prisma.commentoPT.findUnique({ where: { sessioneId: seduta.id } });
+    assert.equal(salvato.testo, 'Updated after reviewing the last set.');
+
+    const altroPt = await creaUtente({ ruolo: 'PERSONAL_TRAINER' });
+    assert.equal((await comePT('PUT', percorso, { testo: 'Not your client' }, altroPt)).stato, 403);
+    assert.equal((await comePT('PUT', percorso, { testo: 'Not allowed' }, cliente)).stato, 403);
+    assert.equal((await comePT('PUT', percorso, { testo: '   ' })).stato, 400);
+    assert.equal((await comePT('PUT', percorso, { testo: 'x'.repeat(TESTO_LIBERO_MASSIMO + 1) })).stato, 400);
+
+    const altroCliente = await creaUtente();
+    const altraSeduta = await creaSessione(altroCliente, await creaScheda(altroCliente));
+    assert.equal((await comePT('PUT', `/pt/clienti/${cliente.id}/sessioni/${altraSeduta.id}/commento`, { testo: 'Wrong workout' })).stato, 404);
+    const aperta = await creaSessione(cliente, scheda, { conclusa: false });
+    assert.equal((await comePT('PUT', `/pt/clienti/${cliente.id}/sessioni/${aperta.id}/commento`, { testo: 'Still open' })).stato, 404);
+    assert.equal((await server.richiesta('GET', `/sessioni/${seduta.id}`, { token: tokenPer(altroCliente) })).stato, 403);
+  });
+
+  it('two comments sent at the same instant: one comment, one notification', async () => {
+    const scheda = await creaScheda(cliente);
+    const seduta = await creaSessione(cliente, scheda, { inizio: giorniFa(1) });
+    const percorso = `/pt/clienti/${cliente.id}/sessioni/${seduta.id}/commento`;
+    const [prima, seconda] = await Promise.all([
+      comePT('PUT', percorso, { testo: 'First version' }),
+      comePT('PUT', percorso, { testo: 'Second version' })
+    ]);
+    assert.equal(prima.stato, 200);
+    assert.equal(seconda.stato, 200);
+    // Only the creation notifies: the second PUT found the row already there
+    assert.equal((await notificheDi(cliente)).length, 1);
+    const salvato = await prisma.commentoPT.findUnique({ where: { sessioneId: seduta.id } });
+    assert.ok(['First version', 'Second version'].includes(salvato.testo));
+  });
+
+  it('the comment is in the history list, updated after an edit', async () => {
+    const scheda = await creaScheda(cliente);
+    const seduta = await creaSessione(cliente, scheda, { inizio: giorniFa(1) });
+    const percorso = `/pt/clienti/${cliente.id}/sessioni/${seduta.id}/commento`;
+    await comePT('PUT', percorso, { testo: 'From the list' });
+    const storico = token => server.richiesta('GET', '/sessioni/storico', { token, fuso: 'UTC' });
+    let voce = (await storico(tokenPer(cliente))).corpo.dati.find(s => s.id === seduta.id);
+    assert.equal(voce.commentoPT.testo, 'From the list');
+    assert.equal(voce.commentoPT.autore.nome, 'Coach Anna');
+
+    await comePT('PUT', percorso, { testo: 'Edited text' });
+    voce = (await storico(tokenPer(cliente))).corpo.dati.find(s => s.id === seduta.id);
+    assert.equal(voce.commentoPT.testo, 'Edited text');
   });
 
   it('a plan assigned by the trainer is removed; not the client\'s own', async () => {

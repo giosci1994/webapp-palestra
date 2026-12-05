@@ -4,7 +4,7 @@
 // ============================================
 
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../config/api.js';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useLingua } from '../hooks/useLingua.js';
@@ -14,6 +14,7 @@ import { formattaCarico } from '../utils/carico.js';
 import { diLavoro } from '../utils/tipiSerie.js';
 import { usaRir, scalaDi, formattaSforzo } from '../utils/sforzo.js';
 import { blocchiStorico } from '../utils/superset.js';
+import { apriSessioneDiretta } from '../utils/aperturaDiretta.js';
 import { GRUPPI_MUSCOLARI, DURATA_SOSPETTA_MINUTI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -39,6 +40,7 @@ export default function StoricoAllenamenti() {
   const { utente } = useAuth();
   const rirAttivo = usaRir(utente);
   const scalaSforzo = scalaDi(utente);
+  const [parametri] = useSearchParams();
   const [sessioni, setSessioni] = useState([]);
   const [pagina, setPagina] = useState(1);
   const [paginazione, setPaginazione] = useState(null);
@@ -108,6 +110,10 @@ export default function StoricoAllenamenti() {
     .finally(() => setCaricatoPer(query)), [query]);
 
   useEffect(() => { caricaStorico(); }, [caricaStorico]);
+
+  // Opened from a notification (/storico?sessione=<id>): the workout arrives
+  // from the server, so its PT comment is the current one
+  useEffect(() => apriSessioneDiretta(parametri, setSessioneAperta), [parametri]);
 
   const eliminaSessione = async (id) => {
     if (!confirm(t('storicoAllenamenti.eliminaConferma'))) return;
@@ -397,6 +403,18 @@ export default function StoricoAllenamenti() {
                   <div className="p-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] border-l-3 border-[var(--accent)]">
                     <p className="text-xs text-[var(--testo-terziario)] mb-1">{t('storicoAllenamenti.note')}</p>
                     <p className="text-sm">{sessioneAperta.noteFinali}</p>
+                  </div>
+                )}
+
+                {sessioneAperta.commentoPT && (
+                  <div className="p-3 rounded-[var(--raggio-md)] bg-[var(--accent-dim)] border-l-3 border-[var(--accent)]">
+                    <p className="text-xs font-semibold text-[var(--accent)] mb-1">
+                      {t('storicoAllenamenti.commentoPt', { nome: sessioneAperta.commentoPT.autore?.nome || '' })}
+                    </p>
+                    <p className="text-sm whitespace-pre-wrap">{sessioneAperta.commentoPT.testo}</p>
+                    <p className="text-[10px] text-[var(--testo-terziario)] mt-1">
+                      {t('storicoAllenamenti.commentoPtData', { data: formattaData(sessioneAperta.commentoPT.aggiornatoIl, true) })}
+                    </p>
                   </div>
                 )}
 

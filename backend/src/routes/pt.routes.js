@@ -12,7 +12,7 @@ import { idNumerico, valida } from '../middleware/validazione.js';
 import { ErroreNonTrovato } from '../utils/errori.js';
 import {
   schemaListaAppuntamenti, schemaNuovoAppuntamento, schemaModificaAppuntamento,
-  schemaNuovaScheda, schemaAssegnaScheda, schemaAccettaRichiesta, schemaNuovoAnnuncio
+  schemaNuovaScheda, schemaAssegnaScheda, schemaAccettaRichiesta, schemaNuovoAnnuncio, schemaCommentoPT
 } from '../validators/pt.schema.js';
 import { SOLO_LAVORO } from '../utils/tipiSerie.js';
 import { isSerieDura, isSforzoAffidabile } from '../utils/massimali.js';
@@ -43,6 +43,7 @@ function statoScartoTarget(scarto) {
 router.param('id', idNumerico);
 router.param('clienteId', idNumerico);
 router.param('schedaId', idNumerico);
+router.param('sessioneId', idNumerico);
 router.use(verificaToken);
 router.use(autorizza('PERSONAL_TRAINER', 'SUPERADMIN'));
 
@@ -157,6 +158,7 @@ router.get('/clienti/:id', async (req, res, next) => {
         where: { utenteId: clienteId }, orderBy: { dataInizio: 'desc' }, take: 5,
         include: {
           scheda: { select: { titolo: true, esercizi: { select: { esercizioId: true, rpeTarget: true } } } },
+          commentoPT: { include: { autore: { select: { id: true, nome: true } } } },
           _count: { select: { logSerie: { where: { completato: true, ...SOLO_LAVORO } } } }
         }
       }),
@@ -247,6 +249,54 @@ router.get('/clienti/:id', async (req, res, next) => {
         }
       }
     });
+  } catch (errore) { next(errore); }
+});
+
+// PUT /api/v1/pt/clienti/:id/sessioni/:sessioneId/commento — One editable comment per workout
+router.put('/clienti/:id/sessioni/:sessioneId/commento', valida({ body: schemaCommentoPT }), async (req, res, next) => {
+  try {
+    const clienteId = parseInt(req.params.id);
+    const sessioneId = parseInt(req.params.sessioneId);
+    const iscrizione = await prisma.iscrizionePT.findFirst({
+      where: { utenteId: clienteId, trainerId: req.utente.id, stato: 'ATTIVA' },
+      select: { id: true }
+    });
+    if (!iscrizione) return res.status(403).json({ successo: false, messaggio: t('ptRoutes.nonUnTuoCliente') });
+
+    const sessione = await prisma.sessioneAllenamento.findFirst({
+      where: { id: sessioneId, utenteId: clienteId, dataFine: { not: null } },
+      select: { id: true }
+    });
+    if (!sessione) throw new ErroreNonTrovato(t('ptRoutes.sessioneNonTrovata'));
+
+    const testo = req.body.testo.trim();
+    const includiAutore = { autore: { select: { id: true, nome: true } } };
+    // The create wins on the unique key: two PUTs at the same instant both
+    // pass the checks, but only one row is created (the other updates it),
+    // and only the creation notifies the client
+    let commento;
+    let creato = false;
+    try {
+      commento = await prisma.commentoPT.create({
+        data: { sessioneId, autoreId: req.utente.id, testo },
+        include: includiAutore
+      });
+      creato = true;
+    } catch (errore) {
+      if (errore.code !== 'P2002') throw errore;
+      commento = await prisma.commentoPT.update({ where: { sessioneId }, data: { testo }, include: includiAutore });
+    }
+
+    if (creato) {
+      await creaNotifica(req.app.get('io'), clienteId, {
+        tipo: 'RICHIESTA_PT',
+        titolo: 'ptRoutes.commentoNuovoTitolo',
+        messaggio: 'ptRoutes.commentoNuovoMessaggio',
+        variabili: { nome: req.utente.nome },
+        percorso: `/storico?sessione=${sessioneId}`
+      });
+    }
+    res.json({ successo: true, dati: commento });
   } catch (errore) { next(errore); }
 });
 

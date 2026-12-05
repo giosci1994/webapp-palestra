@@ -99,6 +99,13 @@
     "duro": "Too hard",
     "leggero": "Too easy"
   },
+  "commento": {
+    "aggiungi": "Comment",
+    "modifica": "Edit comment",
+    "etichetta": "Comment for the client",
+    "salva": "Save comment",
+    "salvando": "Saving…"
+  },
   "composizioneCorporea": "Body composition",
   "volumeNelTempo": "Volume over time (kg)",
   "gruppiMuscolari": "Muscle groups",

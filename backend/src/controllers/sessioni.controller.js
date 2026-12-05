@@ -129,7 +129,9 @@ export const INCLUDI_STORICO = {
     orderBy: [{ esercizioId: 'asc' }, { serieNumero: 'asc' }]
   },
   // The sets done: warm-up sets, drop sets and skipped sets do not count
-  _count: { select: { logSerie: { where: { completato: true, ...SOLO_LAVORO } } } }
+  _count: { select: { logSerie: { where: { completato: true, ...SOLO_LAVORO } } } },
+  // The trainer's comment on the workout, so the list shows the current one
+  commentoPT: { include: { autore: { select: { id: true, nome: true } } } }
 };
 
 /** A workout read with INCLUDI_STORICO, with the logs grouped by exercise */
@@ -182,6 +184,7 @@ export function formattaPerStorico(s) {
     },
     titolo: titoloAllenamento(s),
     serieCompletate: s._count.logSerie,
+    commentoPT: s.commentoPT ?? null,
     esercizi: Object.values(eserciziRaggruppati)
   };
 }
@@ -479,7 +482,9 @@ export async function dettaglioSessione(req, res, next) {
           orderBy: [{ esercizioId: 'asc' }, { serieNumero: 'asc' }]
         },
         // Only whether the gym's crowd level was reported, never the report
-        segnalazioneAffluenza: { select: { id: true } }
+        segnalazioneAffluenza: { select: { id: true } },
+        commentoPT: { include: { autore: { select: { id: true, nome: true } } } },
+        _count: { select: { logSerie: { where: { completato: true, ...SOLO_LAVORO } } } }
       }
     });
 
@@ -491,7 +496,11 @@ export async function dettaglioSessione(req, res, next) {
     // the app offers to resume it only while it still can be
     const fino = sessione.dataFine ? riapribileFinoA(sessione, await fusoDelProprietario(sessione, req)) : null;
     const { segnalazioneAffluenza, ...dati } = sessione;
-    res.json({ successo: true, dati: { ...dati, riapribileFinoA: fino, affluenzaSegnalata: segnalazioneAffluenza !== null } });
+    const { esercizi, serieCompletate, titolo } = formattaPerStorico(dati);
+    // Internal values already returned in another form, or never read:
+    // the workout screen and the history use every other field
+    const { _count, utenteId, riapertaIl, ...usati } = dati;
+    res.json({ successo: true, dati: { ...usati, esercizi, serieCompletate, titolo, riapribileFinoA: fino, affluenzaSegnalata: segnalazioneAffluenza !== null } });
   } catch (errore) { next(errore); }
 }
 

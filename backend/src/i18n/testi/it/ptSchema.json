@@ -29,5 +29,7 @@
   "descrizioneTroppoLunga": "La descrizione è troppo lunga: al massimo 2000 caratteri",
   "contenutoTroppoLungo": "Il contenuto è troppo lungo: al massimo 2000 caratteri",
   "noteTroppoLunghe": "Le note sono troppo lunghe: al massimo 2000 caratteri",
-  "notePTTroppoLunghe": "Le note del trainer sono troppo lunghe: al massimo 2000 caratteri"
+  "notePTTroppoLunghe": "Le note del trainer sono troppo lunghe: al massimo 2000 caratteri",
+  "commentoObbligatorio": "Il commento non può essere vuoto",
+  "commentoTroppoLungo": "Il commento è troppo lungo: al massimo 2000 caratteri"
 }
