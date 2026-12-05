@@ -235,7 +235,7 @@ export async function chiudiSessioniDimenticate(io, adesso = new Date()) {
  * where the top weight beats the previous one. Working sets count: warm-up
  * sets and drop sets do not.
  */
-export async function controllaRecord(utenteId, serie, dataRecord = null) {
+export async function controllaRecord(utenteId, serie, dataRecord = null, client = prisma) {
   const recordAggiornati = [];
 
   // Group sets by exercise and find the top signed weight
@@ -248,7 +248,7 @@ export async function controllaRecord(utenteId, serie, dataRecord = null) {
   }
   if (pesoPerEsercizio.size === 0) return recordAggiornati;
 
-  const esercizi = await prisma.esercizio.findMany({
+  const esercizi = await client.esercizio.findMany({
     where: { id: { in: [...pesoPerEsercizio.keys()] } },
     select: { id: true, tipoCarico: true }
   });
@@ -257,13 +257,13 @@ export async function controllaRecord(utenteId, serie, dataRecord = null) {
   for (const [esercizioId, pesoMax] of pesoPerEsercizio) {
     if (!supportaCaricoConSegno(tipi.get(esercizioId)) && pesoMax <= 0) continue;
 
-    const recordEsistente = await prisma.recordPersonale.findFirst({
+    const recordEsistente = await client.recordPersonale.findFirst({
       where: { utenteId, esercizioId },
       orderBy: { pesoMaxRaggiunto: 'desc' }
     });
 
     if (!recordEsistente || pesoMax > recordEsistente.pesoMaxRaggiunto) {
-      const record = await prisma.recordPersonale.create({
+      const record = await client.recordPersonale.create({
         data: {
           utenteId,
           esercizioId,

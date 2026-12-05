@@ -9,16 +9,24 @@ import { fusoCorrente, giornoLocale } from '../utils/date.js';
 import { fusoDiUtenteId } from '../i18n/destinatario.js';
 import { t, localeDi } from '../i18n/index.js';
 import {
-  concludiSessione, chiudiAperta, controllaRecord, riapribileFinoA, STATI_DA_CHIUDERE, RIAPERTURA_MAX_MINUTI
+  concludiSessione, chiudiAperta, riapribileFinoA, STATI_DA_CHIUDERE, RIAPERTURA_MAX_MINUTI
 } from '../services/conclusioneSessione.service.js';
 import { titoloAllenamento } from '../utils/titoloAllenamento.js';
 import { avvisaSeDiUnAltro } from '../services/allenamentiDaControllare.service.js';
 import { SOLO_LAVORO, diLavoro, volumeDi, leggiTipo, ordineSerie } from '../utils/tipiSerie.js';
 import { pesoCorporeoDi, pesoPerVolume, supportaCaricoConSegno } from '../utils/carico.js';
 import { annullaFineRecupero } from '../services/push.service.js';
-import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
-import { gruppiPerEsercizio, normalizzaGruppi } from '../utils/superset.js';
+import { ID_MASSIMO } from '../middleware/validazione.js';
+import { normalizzaGruppi } from '../utils/superset.js';
 import { INCLUDI_ALTERNATIVE, mappaAlternative } from '../services/schede.service.js';
+import {
+  DURATA_MAX, TOLLERANZA_FUTURO_MS, leggiInizio, leggiDurata, leggiNumero, leggiTesto,
+  controllaLunghezza, erroreCampo, prefissoSerie, leggiEsercizioPrevistoId,
+  verificaEserciziPrevistiEsistenti, gruppiDellaScheda, salvaSessionePassata,
+  importaSessioni, iniziSessioni
+} from '../services/sessionePassata.service.js';
+
+export { leggiInizio, leggiDurata } from '../services/sessionePassata.service.js';
 
 const SELEZIONE_ESERCIZIO_PREVISTO = { id: true, nome: true, nomeIt: true };
 
@@ -35,50 +43,6 @@ const INCLUDI_SCHEDA_SESSIONE = {
     }
   }
 };
-
-function parseIdFacoltativo(valore) {
-  if (valore === undefined || valore === null) return null;
-  if (typeof valore === 'string' && !/^\d+$/.test(valore)) return NaN;
-  if (typeof valore !== 'number' && typeof valore !== 'string') return NaN;
-  const id = Number(valore);
-  return Number.isInteger(id) && id >= 1 && id <= ID_MASSIMO ? id : NaN;
-}
-
-/** Validates optional `esercizioPrevistoId` shape and guarantees it differs from `esercizioId`. */
-function leggiEsercizioPrevistoId(valore, esercizioId) {
-  const id = parseIdFacoltativo(valore);
-  if (Number.isNaN(id) || (id !== null && id === esercizioId)) {
-    throw new ErroreValidazione(t('sessioniController.esercizioPrevistoNonValido'));
-  }
-  return id;
-}
-
-/** Verifies every non-null `esercizioPrevistoId` exists in `Esercizio`. */
-async function verificaEserciziPrevistiEsistenti(ids) {
-  const richiesti = [...new Set(ids.filter(id => id != null))];
-  if (richiesti.length === 0) return;
-  const esistenti = new Set((await prisma.esercizio.findMany({
-    where: { id: { in: richiesti } },
-    select: { id: true }
-  })).map(e => e.id));
-  if (richiesti.some(id => !esistenti.has(id))) {
-    throw new ErroreValidazione(t('sessioniController.esercizioPrevistoNonValido'));
-  }
-}
-
-/**
- * The superset group of each exercise of a workout's plan, as it is now:
- * what a set logged now is saved with (LogSerie.gruppo). Taken from the plan
- * on the server, not from the phone. Empty map for a free workout.
- */
-async function gruppiDellaScheda(schedaId) {
-  if (schedaId == null) return new Map();
-  const esercizi = await prisma.esercizioScheda.findMany({
-    where: { schedaId },
-    orderBy: { ordineEsecuzione: 'asc' }
-  });
-  return gruppiPerEsercizio(esercizi);
-}
 
 /** The group of an exercise in a workout, from its sets: the first one that has it */
 const gruppoDaSerie = serie => serie.find(l => l.gruppo != null)?.gruppo ?? null;
@@ -726,47 +690,6 @@ export async function riapriSessione(req, res, next) {
   } catch (errore) { next(errore); }
 }
 
-/**
- * A number from the body of a set or a workout, read with parseInt/parseFloat:
- * null if it is not a number (empty, text). A value the database cannot hold,
- * which used to end in a 500, is a 400: infinite, or a whole number beyond 32
- * bits. `n` is the set's position when a list of sets is being read.
- */
-function leggiNumero(grezzo, campo, { intero = false, n } = {}) {
-  const v = intero ? parseInt(grezzo) : parseFloat(grezzo);
-  if (Number.isNaN(v)) return null;
-  if (!Number.isFinite(v) || (intero && Math.abs(v) > ID_MASSIMO)) throw erroreCampo(campo, n);
-  return v;
-}
-
-/**
- * The text of a set or a workout (notes, why it was skipped): empty means
- * none; something else than text, or a text longer than TESTO_LIBERO_MASSIMO,
- * is a 400
- */
-function leggiTesto(grezzo, campo, n) {
-  if (!grezzo) return null;
-  if (typeof grezzo !== 'string') throw erroreCampo(campo, n);
-  controllaLunghezza(grezzo, campo, n);
-  return grezzo;
-}
-
-/** 400 for a text longer than TESTO_LIBERO_MASSIMO; with `n`, the message says which set */
-function controllaLunghezza(testo, campo, n) {
-  if (testo.length <= TESTO_LIBERO_MASSIMO) return;
-  const variabili = { campo, n, max: TESTO_LIBERO_MASSIMO };
-  throw new ErroreValidazione(n === undefined
-    ? t('sessioniController.testoTroppoLungo', variabili)
-    : t('sessioniController.serie.testoTroppoLungo', variabili));
-}
-
-/** 400 for a field that is not valid; with `n`, the message says which set */
-function erroreCampo(campo, n) {
-  return new ErroreValidazione(n === undefined
-    ? t('sessioniController.campoNonValido', { campo })
-    : t('sessioniController.serie.campoNonValido', { campo, n }));
-}
-
 /** The key the phone gives to a set (a UUID, or something similar) */
 const ID_CLIENT = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -1025,41 +948,6 @@ export async function eliminaSessione(req, res, next) {
   } catch (errore) { next(errore); }
 }
 
-// Common-sense limits for a workout entered or corrected afterwards
-const DURATA_MIN = 1;
-const DURATA_MAX = 600;          // 10 hours
-const ANNI_INDIETRO_MAX = 2;
-const TOLLERANZA_FUTURO_MS = 5 * 60 * 1000;  // clock drift between client and server
-
-/**
- * Start of a workout stated by the client. It arrives as a full instant with
- * its time zone: this way the saved time is when the user actually trained,
- * not the server's time.
- */
-export function leggiInizio(valore) {
-  const inizio = new Date(valore);
-  if (Number.isNaN(inizio.getTime())) throw new ErroreValidazione(t('sessioniController.dataNonValida'));
-
-  if (inizio.getTime() > Date.now() + TOLLERANZA_FUTURO_MS) {
-    throw new ErroreValidazione(t('sessioniController.inizioNelFuturo'));
-  }
-  const limite = new Date();
-  limite.setFullYear(limite.getFullYear() - ANNI_INDIETRO_MAX);
-  if (inizio < limite) {
-    throw new ErroreValidazione(t('sessioniController.troppoVecchio', { count: ANNI_INDIETRO_MAX }));
-  }
-  return inizio;
-}
-
-/** Duration in minutes of a workout stated by the client */
-export function leggiDurata(valore) {
-  const durata = parseInt(valore);
-  if (Number.isNaN(durata) || durata < DURATA_MIN || durata > DURATA_MAX) {
-    throw new ErroreValidazione(t('sessioniController.durataFuoriLimiti', { min: DURATA_MIN, max: DURATA_MAX }));
-  }
-  return durata;
-}
-
 /**
  * POST /api/v1/sessioni/passata — Records a workout already done
  *
@@ -1074,143 +962,23 @@ export function leggiDurata(valore) {
  */
 export async function registraSessionePassata(req, res, next) {
   try {
-    const { schedaId, dataInizio, durataMinuti, minutiRiscaldamento, noteFinali, serie } = req.body;
+    const { sessione, recordPersonali } = await salvaSessionePassata(req.utente.id, req.body);
+    res.status(201).json({ successo: true, dati: sessione, recordPersonali });
+  } catch (errore) { next(errore); }
+}
 
-    // Without a plan it is a free workout (a free workout done without a
-    // network, recreated by the phone's queue)
-    const idScheda = schedaId == null ? null : parseInt(schedaId);
-    if (idScheda !== null && !(idScheda >= 1 && idScheda <= ID_MASSIMO)) {
-      throw new ErroreValidazione(t('sessioniController.schedaIdNonValido'));
-    }
+/** POST /api/v1/sessioni/importa — Imports independent workouts from another app. */
+export async function importaSessioniPassate(req, res, next) {
+  try {
+    const risultati = await importaSessioni(req.utente.id, req.body);
+    res.json({ successo: true, dati: { risultati } });
+  } catch (errore) { next(errore); }
+}
 
-    const inizio = leggiInizio(dataInizio);
-    const durata = leggiDurata(durataMinuti);
-    const riscaldamento = minutiRiscaldamento != null ? leggiNumero(minutiRiscaldamento, 'minutiRiscaldamento', { intero: true }) : null;
-    const note = leggiTesto(noteFinali, 'noteFinali');
-
-    if (idScheda != null) {
-      const scheda = await prisma.schedaAllenamento.findUnique({
-        where: { id: idScheda },
-        select: { id: true, creatoreId: true, visibilita: true }
-      });
-      if (!scheda) throw new ErroreNonTrovato(t('sessioniController.schedaNonTrovata'));
-      if (scheda.creatoreId !== req.utente.id && scheda.visibilita !== 'GLOBALE') {
-        throw new ErroreNonAutorizzato(t('sessioniController.schedaNonAccessibile'));
-      }
-    }
-
-    // The sets are optional: whoever has only the watch summary records date
-    // and duration, whoever wrote down the loads adds them.
-    const righe = Array.isArray(serie) ? serie : [];
-    const preparate = righe.map((r, i) => {
-      const n = i + 1;
-      if (!r || typeof r !== 'object') throw new ErroreValidazione(t('sessioniController.serie.nonValida', { n }));
-      const esercizioId = parseInt(r.esercizioId);
-      const serieNumero = parseInt(r.serieNumero);
-      if (Number.isNaN(esercizioId) || Number.isNaN(serieNumero)) {
-        throw new ErroreValidazione(t('sessioniController.serie.obbligatori', { n }));
-      }
-      if (!(esercizioId >= 1 && esercizioId <= ID_MASSIMO)) throw erroreCampo('esercizioId', n);
-      if (!(serieNumero >= 0 && serieNumero <= ID_MASSIMO)) throw erroreCampo('serieNumero', n);
-      // Weight and reps cannot be empty in the database: missing means 0
-      const peso = r.pesoEffettivo != null ? parseFloat(r.pesoEffettivo) : 0;
-      const rep = r.repEffettive != null ? parseInt(r.repEffettive) : 0;
-      if (!Number.isFinite(peso)) throw new ErroreValidazione(t('sessioniController.serie.pesoNonValido', { n }));
-      if (Number.isNaN(rep) || Math.abs(rep) > ID_MASSIMO) throw new ErroreValidazione(t('sessioniController.serie.ripetizioniNonValide', { n }));
-      if (rep < 0) throw new ErroreValidazione(t('sessioniController.serie.negativi', { n }));
-      if (peso < -500 || peso > 1000) throw new ErroreValidazione(t('sessioniController.serie.pesoNonValido', { n }));
-      const esercizioPrevistoId = leggiEsercizioPrevistoId(r.esercizioPrevistoId, esercizioId);
-      // The optional numbers: empty or not a number means none
-      const opzionale = (campo, intero) => (r[campo] != null ? leggiNumero(r[campo], campo, { intero, n }) : null);
-      return {
-        esercizioId,
-        esercizioPrevistoId,
-        serieNumero,
-        tipo: leggiTipo(r.tipo, prefissoSerie(n)),
-        pesoEffettivo: peso,
-        repEffettive: rep,
-        rpe: opzionale('rpe', true),
-        completato: r.completato !== false,
-        noteSerie: leggiTesto(r.noteSerie, 'noteSerie', n),
-        distanzaKm: opzionale('distanzaKm', false),
-        durataMinuti: opzionale('durataMinuti', true),
-        livelloResistenza: opzionale('livelloResistenza', true),
-        velocitaKmh: opzionale('velocitaKmh', false),
-        inclinazione: opzionale('inclinazione', false)
-      };
-    });
-
-    // An exercise that does not exist would make the database refuse the sets: a 400, saying which
-    let tipoPerEsercizio = new Map();
-    if (preparate.length > 0) {
-      const trovati = await prisma.esercizio.findMany({
-        where: { id: { in: [...new Set(preparate.map(r => r.esercizioId))] } },
-        select: { id: true, tipoCarico: true }
-      });
-      tipoPerEsercizio = new Map(trovati.map(e => [e.id, e.tipoCarico]));
-      const mancante = preparate.findIndex(r => !tipoPerEsercizio.has(r.esercizioId));
-      if (mancante !== -1) throw new ErroreValidazione(t('sessioniController.serie.esercizioNonTrovato', { n: mancante + 1 }));
-      const pesoNegativo = preparate.findIndex(
-        r => !supportaCaricoConSegno(tipoPerEsercizio.get(r.esercizioId)) && r.pesoEffettivo < 0
-      );
-      if (pesoNegativo !== -1) throw new ErroreValidazione(t('sessioniController.serie.pesoNonValido', { n: pesoNegativo + 1 }));
-      await verificaEserciziPrevistiEsistenti(preparate.map(r => r.esercizioPrevistoId));
-    }
-
-    // The superset of each set, from the plan (the phone's queue recreates
-    // here a workout done without a network)
-    const gruppi = await gruppiDellaScheda(idScheda);
-    for (const r of preparate) r.gruppo = gruppi.get(r.esercizioPrevistoId ?? r.esercizioId) ?? null;
-
-    const pesoCorporeo = await pesoCorporeoDi(prisma, req.utente.id);
-    const volume = volumeDi(
-      preparate.map(r => ({ ...r, tipoCarico: tipoPerEsercizio.get(r.esercizioId) })),
-      pesoCorporeo
-    );
-
-    const fine = new Date(inizio.getTime() + durata * 60000);
-
-    // Workout and sets together: a half-written workout would be worse than none
-    const sessione = await prisma.$transaction(async (tx) => {
-      const creata = await tx.sessioneAllenamento.create({
-        data: {
-          utenteId: req.utente.id,
-          schedaId: idScheda,
-          dataInizio: inizio,
-          dataFine: fine,
-          durataMinuti: durata,
-          minutiRiscaldamento: riscaldamento,
-          volumeTotaleKg: Math.round(volume * 10) / 10,
-          noteFinali: note
-        }
-      });
-
-      if (preparate.length > 0) {
-        await tx.logSerie.createMany({
-          data: preparate.map(r => ({ ...r, sessioneId: creata.id }))
-        });
-      }
-
-      // If that day was in the calendar, the workout shows as done: this way
-      // it does not stay marked as "to do" after being recorded.
-      if (idScheda != null) {
-        await tx.allenamentoPianificato.updateMany({
-          where: { utenteId: req.utente.id, schedaId: idScheda, data: giornoLocale(inizio), stato: { in: STATI_DA_CHIUDERE }, sessioneId: null },
-          data: { stato: 'COMPLETATO', sessioneId: creata.id }
-        });
-      }
-
-      return creata;
-    });
-
-    // The records are dated to the day of the workout, not to today
-    const recordAggiornati = await controllaRecord(
-      req.utente.id,
-      preparate.filter(r => r.completato),
-      inizio
-    );
-
-    res.status(201).json({ successo: true, dati: sessione, recordPersonali: recordAggiornati });
+/** GET /api/v1/sessioni/inizi — Start instants used by clients to detect duplicates. */
+export async function elencaIniziSessioni(req, res, next) {
+  try {
+    res.json({ successo: true, dati: await iniziSessioni(req.utente.id) });
   } catch (errore) { next(errore); }
 }
 
@@ -1225,9 +993,6 @@ const CAMPI_SERIE = {
   livelloResistenza: { errore: 'sessioniController.serie.livelloNonValido', max: 1000, intero: true }
 };
 const SERIE_MAX = 300;
-
-/** The start of a set's error message ("Set 3: "), for helpers that complete it themselves */
-const prefissoSerie = n => `${t('sessioniController.prefissoSerie', { n })} `;
 
 /** Values of a received set: a missing field stays as it was, an empty one is cleared. */
 export function leggiValoriSerie(riga, n, { tipoCarico = 'NORMALE' } = {}) {

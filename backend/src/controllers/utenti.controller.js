@@ -6,6 +6,7 @@
 import * as utentiService from '../services/utenti.service.js';
 import * as tokenPersonaliService from '../services/tokenPersonali.service.js';
 import { esportaDatiAllenamento, esportaDatiUtente, nomeFileEsportazione } from '../services/esportazioneDati.service.js';
+import { generaEsportazioneCsv, nomeFileEsportazioneCsv } from '../services/esportazioneCsv.service.js';
 import logger from '../utils/logger.js';
 import { t } from '../i18n/index.js';
 import { readFileSync } from 'fs';
@@ -54,6 +55,23 @@ export async function esportaDati(req, res, next) {
       'Cache-Control': 'no-store'
     });
     res.send(JSON.stringify(dati, null, 2));
+  } catch (errore) {
+    next(errore);
+  }
+}
+
+/** GET /api/v1/utenti/esportazione.csv — Downloads workouts or body measurements as CSV. */
+export async function esportaDatiCsv(req, res, next) {
+  try {
+    const { tipo } = req.query;
+    const csv = await generaEsportazioneCsv(req.utente.id, tipo);
+    logger.info({ utenteId: req.utente.id, tipo }, 'Dati CSV esportati');
+    res.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${nomeFileEsportazioneCsv(tipo)}"`,
+      'Cache-Control': 'no-store'
+    });
+    res.send(csv);
   } catch (errore) {
     next(errore);
   }

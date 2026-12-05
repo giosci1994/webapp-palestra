@@ -55,5 +55,13 @@
   "allenamentoInCorso": "You already have a workout in progress",
   "riaperturaScadutaGiorno": "A workout closed automatically can only be resumed on the same day",
   "allenamentoLibero": "Free workout",
-  "esercizioPrevistoNonValido": "The planned exercise is not valid"
+  "esercizioPrevistoNonValido": "The planned exercise is not valid",
+  "importazione": {
+    "seduteFuoriLimiti": "The request must contain between 1 and {max} workouts",
+    "sedutaNonValida": "Invalid workout",
+    "chiaveObbligatoria": "The workout key is required",
+    "primaDel1970": "You can't import workouts before 1970",
+    "serieFuoriLimiti": "Each workout must contain between 1 and {max} sets",
+    "erroreInterno": "Could not import the workout"
+  }
 }

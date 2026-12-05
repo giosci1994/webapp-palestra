@@ -89,6 +89,8 @@
     "titolo": "Your data",
     "descrizione": "A copy of everything GymMaster keeps about you: profile, plans, workouts, records, measurements and messages. It's a JSON file you can open with any program or take to another app.",
     "scarica": "Download my data",
+    "csvAllenamenti": "Workouts as CSV",
+    "csvMisurazioni": "Measurements as CSV",
     "scaricaPrima": "Download a copy of your data first",
     "preparazione": "Preparing the file…",
     "errore": "Download failed"

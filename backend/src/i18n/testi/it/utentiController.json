@@ -6,5 +6,6 @@
   "profiloAggiornato": "Profilo aggiornato",
   "passwordAggiornata": "Password aggiornata: gli altri dispositivi sono stati scollegati",
   "tokenPersonaleCreato": "Token API personale creato",
-  "tokenPersonaleRevocato": "Token API personale revocato"
+  "tokenPersonaleRevocato": "Token API personale revocato",
+  "tipoEsportazioneCsvNonValido": "Il tipo di esportazione deve essere allenamenti o misurazioni"
 }

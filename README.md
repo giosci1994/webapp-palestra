@@ -183,6 +183,7 @@ The app version is in [`version.json`](version.json), with the changes written f
 
 - [`docs/features/`](docs/features/): [authentication](docs/features/authentication.md), [chat](docs/features/chat.md), [AI assistant](docs/features/ai-assistant.md), [profile](docs/features/profile.md), [workout history](docs/features/workout-history.md), [last time and load suggestion](docs/features/last-time-and-load-suggestion.md)
 - [`docs/offline-and-sessions.md`](docs/offline-and-sessions.md): staying signed in on the phone and training offline
+- [`docs/workout-import-export.md`](docs/workout-import-export.md): importing workouts and downloading workout or measurement CSV files
 - [`docs/exercise-catalogue.md`](docs/exercise-catalogue.md): where the exercise catalogue comes from and how to update it
 - [`docs/translations.md`](docs/translations.md): how the app picks its language, and how to add one
 - [`docs/ui-spacing.md`](docs/ui-spacing.md): spacing and safe-area rules of the interface
