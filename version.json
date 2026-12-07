@@ -1,7 +1,27 @@
 {
-  "versione": "1.7.7",
-  "build": "2026-12-02",
+  "versione": "1.7.8",
+  "build": "2026-12-08",
   "changelog": [
+    {
+      "versione": "1.7.8",
+      "data": "2026-12-08",
+      "modifiche": [
+        "Composizione corporea in Statistiche: anello con acqua, proteine, grasso e ossa dell'ultima misurazione, elenco di tutti i valori della bilancia con la variazione e il grafico nel tempo di ognuno",
+        "Sei nuovi valori della bilancia nelle misurazioni: massa grassa, massa muscolo-scheletrica, massa d'acqua e massa proteica in kg, percentuale muscolare e ossea",
+        "Condividi una scheda con un link valido 30 giorni, revocabile: chi lo apre la vede senza account e, se accede, ne importa una copia tutta sua",
+        "Importa gli allenamenti da Strong, Hevy e FitNotes (Profilo → Privacy) ed esporta allenamenti e misurazioni in CSV",
+        "Il personal trainer può commentare un allenamento: il commento compare nello storico, con una sola notifica",
+        "Sicurezza: aggiornate due librerie del server con falle note"
+      ],
+      "modificheEn": [
+        "Body composition in Statistics: a ring with water, protein, fat and bone from the latest measurement, plus every scale value with its change and its chart over time",
+        "Six new scale values in measurements: fat mass, skeletal muscle mass, water mass and protein mass in kg, muscle and bone percentage",
+        "Share a plan with a link that lasts 30 days and can be revoked: anyone can view it without an account and, after signing in, import their own copy",
+        "Import workouts from Strong, Hevy and FitNotes (Profile → Privacy) and export workouts and measurements as CSV",
+        "Personal trainers can comment on a workout: the comment shows up in the history, with a single notification",
+        "Security: two server libraries with known vulnerabilities updated"
+      ]
+    },
     {
       "versione": "1.7.7",
       "data": "2026-12-02",
