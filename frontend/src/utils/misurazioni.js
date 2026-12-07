@@ -6,15 +6,22 @@
 
 export const CAMPI_BILANCIA = [
   { k: 'peso', label: 'composizioneCorporea.campi.peso', unita: 'kg', step: '0.1' },
+  // In the form the fields after weight sit two per row: each % on the left, its kg on the right
   { k: 'grassoCorporeoPct', label: 'composizioneCorporea.campi.grassoCorporeoPct', unita: '%', step: '0.1' },
+  { k: 'massaGrassaKg', label: 'composizioneCorporea.campi.massaGrassaKg', unita: 'kg', step: '0.1' },
+  { k: 'massaMuscolarePct', label: 'composizioneCorporea.campi.massaMuscolarePct', unita: '%', step: '0.1' },
   { k: 'massaMuscolareKg', label: 'composizioneCorporea.campi.massaMuscolareKg', unita: 'kg', step: '0.1' },
   { k: 'muscoloScheletricoPct', label: 'composizioneCorporea.campi.muscoloScheletricoPct', unita: '%', step: '0.1' },
+  { k: 'muscoloScheletricoKg', label: 'composizioneCorporea.campi.muscoloScheletricoKg', unita: 'kg', step: '0.1' },
   { k: 'acquaPct', label: 'composizioneCorporea.campi.acquaPct', unita: '%', step: '0.1' },
+  { k: 'massaAcquaKg', label: 'composizioneCorporea.campi.massaAcquaKg', unita: 'kg', step: '0.1' },
+  { k: 'proteinePct', label: 'composizioneCorporea.campi.proteinePct', unita: '%', step: '0.1' },
+  { k: 'massaProteicaKg', label: 'composizioneCorporea.campi.massaProteicaKg', unita: 'kg', step: '0.1' },
+  { k: 'massaOsseaPct', label: 'composizioneCorporea.campi.massaOsseaPct', unita: '%', step: '0.1' },
+  { k: 'massaOsseaKg', label: 'composizioneCorporea.campi.massaOsseaKg', unita: 'kg', step: '0.1' },
   { k: 'massaMagraKg', label: 'composizioneCorporea.campi.massaMagraKg', unita: 'kg', step: '0.1' },
   { k: 'grassoSottocutaneoPct', label: 'composizioneCorporea.campi.grassoSottocutaneoPct', unita: '%', step: '0.1' },
   { k: 'grassoViscerale', label: 'composizioneCorporea.campi.grassoViscerale', unitaChiave: 'composizioneCorporea.unita.livello', step: '1' },
-  { k: 'massaOsseaKg', label: 'composizioneCorporea.campi.massaOsseaKg', unita: 'kg', step: '0.1' },
-  { k: 'proteinePct', label: 'composizioneCorporea.campi.proteinePct', unita: '%', step: '0.1' },
   { k: 'bmr', label: 'composizioneCorporea.campi.bmr', unita: 'kcal', step: '1' },
   { k: 'etaMetabolica', label: 'composizioneCorporea.campi.etaMetabolica', unitaChiave: 'composizioneCorporea.unita.anni', step: '1' },
 ];
@@ -50,7 +57,7 @@ export const METRICHE_GRAFICO = [
   }))
 ];
 
-function numeroValido(valore) {
+export function numeroValido(valore) {
   if (valore === null || valore === undefined || valore === '') return null;
   const n = Number(valore);
   return Number.isFinite(n) ? n : null;

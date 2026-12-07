@@ -1,6 +1,7 @@
 {
   "campi": {
     "peso": "Peso",
+    "bmi": "BMI",
     "grassoCorporeoPct": "Grasso corporeo",
     "massaMuscolareKg": "Massa muscolare",
     "muscoloScheletricoPct": "Muscolo scheletrico",
@@ -10,6 +11,12 @@
     "grassoViscerale": "Grasso viscerale",
     "massaOsseaKg": "Massa ossea",
     "proteinePct": "Proteine",
+    "massaGrassaKg": "Massa grassa",
+    "muscoloScheletricoKg": "Massa muscolo-scheletrica",
+    "massaAcquaKg": "Massa d'acqua",
+    "massaProteicaKg": "Massa proteica",
+    "massaMuscolarePct": "Percentuale muscolare",
+    "massaOsseaPct": "Percentuale ossea",
     "bmr": "Metabolismo basale (BMR)",
     "etaMetabolica": "Età metabolica",
     "colloCm": "Collo",

@@ -869,6 +869,12 @@ model MisurazioneCorporea {
   massaMuscolareKg      Float?   @map("massa_muscolare_kg")
   massaOsseaKg          Float?   @map("massa_ossea_kg")
   proteinePct           Float?   @map("proteine_pct")
+  massaGrassaKg         Float?   @map("massa_grassa_kg")
+  muscoloScheletricoKg  Float?   @map("muscolo_scheletrico_kg")
+  massaAcquaKg          Float?   @map("massa_acqua_kg")
+  massaProteicaKg       Float?   @map("massa_proteica_kg")
+  massaMuscolarePct     Float?   @map("massa_muscolare_pct")
+  massaOsseaPct         Float?   @map("massa_ossea_pct")
   bmr                   Int?
   etaMetabolica         Int?     @map("eta_metabolica")
   colloCm               Float?   @map("collo_cm")

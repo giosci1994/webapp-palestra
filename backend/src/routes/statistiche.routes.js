@@ -493,4 +493,43 @@ router.get('/attivita-annuale', async (req, res, next) => {
   } catch (errore) { next(errore); }
 });
 
+// The body-composition values a smart scale gives, as /misurazioni stores them
+const CAMPI_COMPOSIZIONE = [
+  'peso', 'bmi', 'grassoCorporeoPct', 'massaGrassaKg', 'grassoSottocutaneoPct', 'grassoViscerale',
+  'muscoloScheletricoPct', 'muscoloScheletricoKg', 'massaMuscolareKg', 'massaMuscolarePct', 'massaMagraKg',
+  'acquaPct', 'massaAcquaKg', 'proteinePct', 'massaProteicaKg', 'massaOsseaKg', 'massaOsseaPct',
+  'bmr', 'etaMetabolica'
+];
+
+// GET /api/v1/statistiche/composizione — Body composition over time
+//
+// The user's measurements since the statistics reset, one per local day
+// (`giorno`), oldest first. When a day has more than one measurement, each
+// value is the last one given that day, so a weight-only weigh-in in the
+// evening does not hide the full scale reading of the morning. Measurements
+// with no scale value (only circumferences or notes) are left out: they have
+// their own page.
+router.get('/composizione', async (req, res, next) => {
+  try {
+    const utenteDb = await prisma.utente.findUnique({ where: { id: req.utente.id }, select: { dataResetStatistiche: true } });
+    const resetDate = utenteDb?.dataResetStatistiche || new Date(0);
+    const misurazioni = await prisma.misurazioneCorporea.findMany({
+      where: { utenteId: req.utente.id, data: { gte: resetDate } },
+      select: { data: true, ...Object.fromEntries(CAMPI_COMPOSIZIONE.map(c => [c, true])) },
+      orderBy: [{ data: 'asc' }, { id: 'asc' }]
+    });
+
+    const perGiorno = new Map();
+    for (const m of misurazioni) {
+      const campi = CAMPI_COMPOSIZIONE.filter(c => m[c] != null);
+      if (!campi.length) continue;
+      const giorno = chiaveGiorno(m.data);
+      const voce = perGiorno.get(giorno) || { giorno, ...Object.fromEntries(CAMPI_COMPOSIZIONE.map(c => [c, null])) };
+      for (const c of campi) voce[c] = m[c];
+      perGiorno.set(giorno, voce);
+    }
+    res.json({ successo: true, dati: [...perGiorno.values()] });
+  } catch (errore) { next(errore); }
+});
+
 export default router;

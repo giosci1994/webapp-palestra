@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { api } from '../config/api.js';
 import { useLingua } from '../hooks/useLingua.js';
 import SezioneCorpo from '../componenti/specifici/SezioneCorpo.jsx';
+import SezioneComposizione from '../componenti/specifici/SezioneComposizione.jsx';
 import SeriePerMuscolo from '../componenti/specifici/SeriePerMuscolo.jsx';
 import FrequenzaSettimanale from '../componenti/specifici/FrequenzaSettimanale.jsx';
 import AttivitaAnnuale from '../componenti/specifici/AttivitaAnnuale.jsx';
@@ -29,6 +30,8 @@ export default function Statistiche() {
   const [muscoli, setMuscoli] = useState(null);
   const [frequenza, setFrequenza] = useState([]);
   const [attivita, setAttivita] = useState([]);
+  // Scale readings since the statistics reset, one per local day: undefined while loading, null if they failed
+  const [composizione, setComposizione] = useState(undefined);
   // Moment of loading: the single reference for splitting the two periods
   const [caricatoIl, setCaricatoIl] = useState(0);
   const [periodo, setPeriodo] = useState(30);
@@ -58,6 +61,19 @@ export default function Statistiche() {
       .finally(() => { if (!annullato) setCaricatoPer(periodo); });
     return () => { annullato = true; };
   }, [periodo]);
+
+  // They do not depend on the period: loaded once, on their own, so a slow or failed
+  // request neither holds up nor breaks the rest of the page
+  useEffect(() => {
+    let annullato = false;
+    api.get('/statistiche/composizione')
+      .then(r => { if (!annullato) setComposizione(r.dati || []); })
+      .catch(err => {
+        console.error('Error loading body composition:', err);
+        if (!annullato) setComposizione(null);
+      });
+    return () => { annullato = true; };
+  }, []);
 
   if (caricamento) {
     return (
@@ -93,6 +109,11 @@ export default function Statistiche() {
       {/* Body: muscle groups, exercises, loads and maxes */}
       <div className="mb-7">
         <SezioneCorpo dati={muscoli} periodo={periodo} adesso={caricatoIl} />
+      </div>
+
+      {/* Body composition: the latest scale reading and every value's trend */}
+      <div className="mb-7">
+        <SezioneComposizione serie={composizione} />
       </div>
 
       {/* Charts */}

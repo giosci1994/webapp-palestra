@@ -43,7 +43,14 @@ export const CAMPI_MISURAZIONI = [
   ['cosciaDxCm', 'right_thigh_cm'],
   ['polpaccioCm', 'calf_cm'],
   ['note', 'notes'],
-  ['creatoIl', 'created_at']
+  ['creatoIl', 'created_at'],
+  // Added later: at the end, so the columns before keep their place
+  ['massaGrassaKg', 'fat_mass_kg'],
+  ['muscoloScheletricoKg', 'skeletal_muscle_kg'],
+  ['massaAcquaKg', 'water_mass_kg'],
+  ['massaProteicaKg', 'protein_mass_kg'],
+  ['massaMuscolarePct', 'muscle_pct'],
+  ['massaOsseaPct', 'bone_pct']
 ];
 
 /** RFC 4180 escaping, plus spreadsheet-formula protection for text only. */

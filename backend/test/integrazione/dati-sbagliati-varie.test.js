@@ -159,7 +159,8 @@ describe('body measurements, with wrong data', () => {
   it('a number that is not a number, or out of its limits, is a 400 that names the field', async () => {
     const campi = [
       'peso', 'bmi', 'grassoCorporeoPct', 'muscoloScheletricoPct', 'massaMagraKg', 'grassoSottocutaneoPct',
-      'grassoViscerale', 'acquaPct', 'massaMuscolareKg', 'massaOsseaKg', 'proteinePct', 'bmr', 'etaMetabolica'
+      'grassoViscerale', 'acquaPct', 'massaMuscolareKg', 'massaOsseaKg', 'proteinePct', 'bmr', 'etaMetabolica',
+      'massaGrassaKg', 'muscoloScheletricoKg', 'massaAcquaKg', 'massaProteicaKg', 'massaMuscolarePct', 'massaOsseaPct'
     ];
     for (const campo of campi) {
       for (const valore of [{ x: 1 }, ['a'], true]) {

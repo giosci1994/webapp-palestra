@@ -24,6 +24,13 @@
   --bg-terziario: #111122;
   --bg-quaternario: #1A1A33;
 
+  /* Categorical chart series, in fixed order: adjacent pairs checked for
+     color-vision deficiency and contrast on this surface (body composition ring) */
+  --serie-1: #338ced;
+  --serie-2: #e76624;
+  --serie-3: #00a888;
+  --serie-4: #d28e05;
+
   /* Accent */
   --accent: #9A6EF8;       /* Violet: 5.8:1 as text on the background, >= 4.5:1 on tinted surfaces (fills under white text use --accent-pieno) */
   --accent-hover: #A78BFA;
@@ -126,6 +133,11 @@
   --bg-secondario: #FFFFFF;
   --bg-terziario: #EEECF6;
   --bg-quaternario: #E4E1F0;
+
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --serie-3: #00b894;
+  --serie-4: #f2a600;
 
   --accent: #6D28D9;       /* 7.1:1 on white, 6.6:1 on the background */
   --accent-hover: #5B21B6;
