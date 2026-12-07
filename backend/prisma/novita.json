@@ -557,5 +557,185 @@
       ],
       "ctaTesto": "Open your plans"
     }
+  },
+  {
+    "versione": "1.7.8",
+    "titolo": "Il corpo in Statistiche",
+    "sottotitolo": "La bilancia, valore per valore",
+    "icona": "Scale",
+    "punti": [
+      {
+        "icona": "CircleDot",
+        "testo": "Un anello con acqua, proteine, grasso e ossa dell'ultima misurazione"
+      },
+      {
+        "icona": "TrendingUp",
+        "testo": "Tocca uno spicchio o un valore: vedi com'è cambiato nel tempo"
+      },
+      {
+        "icona": "Plus",
+        "testo": "Sei valori nuovi della bilancia, in kg e in percentuale"
+      }
+    ],
+    "ctaTesto": "Apri le statistiche",
+    "ctaRotta": "/statistiche",
+    "coloreInizio": "#0ea5e9",
+    "coloreFine": "#22c55e",
+    "en": {
+      "titolo": "Your body in Statistics",
+      "sottotitolo": "Your scale, value by value",
+      "punti": [
+        {
+          "icona": "CircleDot",
+          "testo": "A ring with water, protein, fat and bone from your latest measurement"
+        },
+        {
+          "icona": "TrendingUp",
+          "testo": "Tap a slice or a value to see how it changed over time"
+        },
+        {
+          "icona": "Plus",
+          "testo": "Six new scale values, in kg and in percent"
+        }
+      ],
+      "ctaTesto": "Open statistics"
+    }
+  },
+  {
+    "versione": "1.7.8",
+    "titolo": "Condividi una scheda",
+    "sottotitolo": "Un link, e la scheda è di chi la riceve",
+    "icona": "Link2",
+    "punti": [
+      {
+        "icona": "Link2",
+        "testo": "Dal dettaglio della scheda crea un link valido 30 giorni"
+      },
+      {
+        "icona": "Users",
+        "testo": "Chi lo apre vede la scheda, anche senza account"
+      },
+      {
+        "icona": "Download",
+        "testo": "Con un account ne importa una copia tutta sua"
+      },
+      {
+        "icona": "Trash2",
+        "testo": "Puoi revocare il link quando vuoi"
+      }
+    ],
+    "ctaTesto": "Apri le schede",
+    "ctaRotta": "/schede",
+    "coloreInizio": "#6366f1",
+    "coloreFine": "#ec4899",
+    "en": {
+      "titolo": "Share a plan",
+      "sottotitolo": "One link, and the plan is theirs",
+      "punti": [
+        {
+          "icona": "Link2",
+          "testo": "Create a link from the plan page, valid for 30 days"
+        },
+        {
+          "icona": "Users",
+          "testo": "Anyone who opens it sees the plan, even without an account"
+        },
+        {
+          "icona": "Download",
+          "testo": "With an account they import their own copy"
+        },
+        {
+          "icona": "Trash2",
+          "testo": "You can revoke the link at any time"
+        }
+      ],
+      "ctaTesto": "Open your plans"
+    }
+  },
+  {
+    "versione": "1.7.8",
+    "titolo": "Porta con te i tuoi allenamenti",
+    "sottotitolo": "Da Strong, Hevy e FitNotes, e in CSV",
+    "icona": "RefreshCw",
+    "punti": [
+      {
+        "icona": "Download",
+        "testo": "In Profilo → Privacy importa il CSV di Strong, Hevy o FitNotes"
+      },
+      {
+        "icona": "CheckCircle2",
+        "testo": "Scegli tu quali allenamenti: quelli già presenti non si doppiano"
+      },
+      {
+        "icona": "FileText",
+        "testo": "Esporta allenamenti e misurazioni in CSV"
+      }
+    ],
+    "ctaTesto": "Apri il profilo",
+    "ctaRotta": "/profilo",
+    "coloreInizio": "#f59e0b",
+    "coloreFine": "#ef4444",
+    "en": {
+      "titolo": "Bring your workouts along",
+      "sottotitolo": "From Strong, Hevy and FitNotes, and as CSV",
+      "punti": [
+        {
+          "icona": "Download",
+          "testo": "In Profile → Privacy import the CSV from Strong, Hevy or FitNotes"
+        },
+        {
+          "icona": "CheckCircle2",
+          "testo": "You pick the workouts: the ones already here are not duplicated"
+        },
+        {
+          "icona": "FileText",
+          "testo": "Export your workouts and measurements as CSV"
+        }
+      ],
+      "ctaTesto": "Open your profile"
+    }
+  },
+  {
+    "versione": "1.7.8",
+    "titolo": "Il commento del tuo PT",
+    "sottotitolo": "Un parere sul tuo allenamento",
+    "icona": "MessageCircle",
+    "punti": [
+      {
+        "icona": "MessageCircle",
+        "testo": "Il personal trainer può commentare un tuo allenamento"
+      },
+      {
+        "icona": "Clock",
+        "testo": "Lo trovi nello storico, accanto all'allenamento"
+      },
+      {
+        "icona": "Bell",
+        "testo": "Ti arriva una sola notifica, anche se lo modifica"
+      }
+    ],
+    "ctaTesto": "Apri lo storico",
+    "ctaRotta": "/storico",
+    "coloreInizio": "#14b8a6",
+    "coloreFine": "#3b82f6",
+    "en": {
+      "titolo": "Your trainer's comment",
+      "sottotitolo": "Feedback on your workout",
+      "punti": [
+        {
+          "icona": "MessageCircle",
+          "testo": "Your personal trainer can comment on a workout"
+        },
+        {
+          "icona": "Clock",
+          "testo": "You find it in your history, next to the workout"
+        },
+        {
+          "icona": "Bell",
+          "testo": "You get one notification, even if they edit it"
+        }
+      ],
+      "ctaTesto": "Open history"
+    }
   }
 ]
