@@ -1,0 +1,27 @@
+{
+  "titolo": "Composizione corporea",
+  "erroreDati": "Impossibile caricare le misurazioni della bilancia.",
+  "vuoto": "Ancora nessuna misurazione della bilancia.",
+  "inserisci": "Inserisci una misurazione",
+  "peso": "Peso",
+  "spicchi": {
+    "acqua": "Acqua",
+    "proteine": "Proteine",
+    "grasso": "Grasso",
+    "ossa": "Ossa"
+  },
+  "ariaAnello": "Composizione corporea della misurazione del {data}",
+  "tocca": "Tocca uno spicchio o un valore per vederne l'andamento",
+  "valori": "Valori della bilancia",
+  "primaMisurazione": "Prima misurazione",
+  "dallaPrecedente": "dalla misurazione precedente",
+  "invariato": "invariato",
+  "verso": {
+    "su": "in aumento",
+    "giu": "in calo",
+    "uguale": "invariato"
+  },
+  "unSoloPunto": "Una sola misurazione: il grafico compare dalla prossima.",
+  "chiudi": "Chiudi",
+  "notaStima": "≈ ricavato dalla percentuale e dal peso, quando la bilancia non dà i kg."
+}

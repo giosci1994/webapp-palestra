@@ -1,0 +1,27 @@
+{
+  "titolo": "Body composition",
+  "erroreDati": "Could not load the scale measurements.",
+  "vuoto": "No scale measurements yet.",
+  "inserisci": "Add a measurement",
+  "peso": "Weight",
+  "spicchi": {
+    "acqua": "Water",
+    "proteine": "Protein",
+    "grasso": "Fat",
+    "ossa": "Bone"
+  },
+  "ariaAnello": "Body composition of the measurement on {data}",
+  "tocca": "Tap a part or a value to see its trend",
+  "valori": "Scale values",
+  "primaMisurazione": "First measurement",
+  "dallaPrecedente": "since the previous measurement",
+  "invariato": "unchanged",
+  "verso": {
+    "su": "up",
+    "giu": "down",
+    "uguale": "unchanged"
+  },
+  "unSoloPunto": "Only one measurement: the chart appears from the next one.",
+  "chiudi": "Close",
+  "notaStima": "≈ worked out from the percentage and the weight, when the scale gives no kg."
+}

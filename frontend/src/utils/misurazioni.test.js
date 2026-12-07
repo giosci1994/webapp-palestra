@@ -24,8 +24,8 @@ describe('misurazioni helpers', () => {
   afterEach(async () => {
     await scegli(linguaPrecedente);
   });
-  it('defines 12 scale fields, 10 circumferences and ordered chart metrics', () => {
-    expect(CAMPI_BILANCIA).toHaveLength(12);
+  it('defines 18 scale fields, 10 circumferences and ordered chart metrics', () => {
+    expect(CAMPI_BILANCIA).toHaveLength(18);
     expect(CAMPI_CIRCONFERENZE).toHaveLength(10);
     expect(METRICHE_GRAFICO.slice(0, 3).map(m => m.k)).toEqual([
       'peso', 'grassoCorporeoPct', 'massaMuscolareKg'
