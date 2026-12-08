@@ -26,7 +26,7 @@ import { useWakeLock } from '../hooks/useWakeLock.js';
 import { useTimer, formattaTempo } from '../hooks/useTimer.js';
 import { leggiRecupero, salvaRecupero, togliRecupero } from '../utils/recupero.js';
 import { mostraNotificaFine, avvisoPerRecupero } from '../utils/segnaleFine.js';
-import { passoDopoSerie, giroDi, gruppiDi, eCardioOriscaldamento } from '../utils/superset.js';
+import { passoDopoSerie, giroDi, gruppiDi, eCardioOriscaldamento, haRecupero } from '../utils/superset.js';
 import { ATTESA_ANNULLA_MS, rinumera, copiaDi, serieOggiDopoCopia, suggerimentoDaMostrare, segnaSuggerimentoVisto } from '../utils/scorriSerie.js';
 import { RIAPERTURA_MAX_MINUTI } from '../utils/costanti.js';
 import { usaRir, scalaDi, formattaSforzo, chiaveEtichettaSforzo, statoRispettoTarget, formattaObiettivoSforzo } from '../utils/sforzo.js';
@@ -1598,7 +1598,9 @@ export default function WorkoutLive() {
               // set: what comes next (and the rest after the round) is in the heading
               : giro
                 ? ` · ${t('workoutLive.esercizio.riepilogoSerieGruppo', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget })}`
-                : ` · ${t('workoutLive.esercizio.riepilogoSerie', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget, secondi: esercizioAttuale.recuperoSecondi })}`}
+                : haRecupero(esercizioAttuale.recuperoSecondi)
+                  ? ` · ${t('workoutLive.esercizio.riepilogoSerie', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget, secondi: esercizioAttuale.recuperoSecondi })}`
+                  : ` · ${t('workoutLive.esercizio.riepilogoSerieSenzaRecupero', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget })}`}
           </p>
           {!isCardio && esercizioAttuale.rpeTarget != null && (() => {
             const obiettivo = formattaObiettivoSforzo(esercizioAttuale.rpeTarget, scalaSforzo);

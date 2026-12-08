@@ -20,6 +20,7 @@
   "riscaldamento": "riscaldamento",
   "cardio": "Cardio",
   "recupero": "{secondi}s rec.",
+  "senzaRecupero": "senza recupero",
   "iniziaAllenamento": "Inizia Allenamento",
   "superset": "Superset {lettera} · a turno",
   "circuito": "Circuito {lettera} · a turno",
