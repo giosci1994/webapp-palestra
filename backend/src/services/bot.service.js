@@ -990,8 +990,12 @@ export async function dettaglioSchedaTesto(utenteId, schedaId) {
     // without values still reads as cardio, not as "1x— (rest 0s)"
     const eCardio = eCardioOriscaldamento(e) || eEsercizioCardio(e.esercizio);
     const nome = escapeHtml(nomeMostrato(e.esercizio));
-    // Reps are free text in the app
-    const ripetizioni = e.repTarget == null ? e.repTarget : escapeHtml(e.repTarget);
+    // Reps are free text in the app; a timed exercise asks for seconds
+    // ("30-60 s"), and the reps per side say so
+    const richiesta = e.misura === 'TEMPO'
+      ? (e.secondiTarget ? t('botService.voce.secondi', { valore: escapeHtml(e.secondiTarget) }) : null)
+      : (e.repTarget == null ? e.repTarget : escapeHtml(e.repTarget));
+    const ripetizioni = e.perLato && richiesta ? `${richiesta} ${t('botService.voce.perLato')}` : richiesta;
     if (eCardio) {
       const dettagli = dettagliCardio(e);
       return t(dettagli ? 'botService.voce.cardioSchedaDettagli' : 'botService.voce.cardioScheda', {

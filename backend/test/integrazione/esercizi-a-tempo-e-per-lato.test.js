@@ -5,6 +5,8 @@ import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { avviaServer } from '../supporto/server.js';
 import { prisma, svuotaDatabase } from '../supporto/database.js';
+import { conLingua } from '../../src/i18n/index.js';
+import { dettaglioSchedaTesto } from '../../src/services/bot.service.js';
 import { creaUtente, tokenPer, creaEsercizio, creaScheda, creaSessione, giorniFa, MINUTO } from '../supporto/dati.js';
 
 let server;
@@ -143,6 +145,42 @@ describe('plans with timed and per-side exercises', () => {
     assert.equal(cambiato.corpo.dati.perLato, true);
     const tornato = await chiedi('PUT', `/schede/${scheda.id}/esercizi/${aggiunto.corpo.dati.id}`, { misura: 'RIPETIZIONI', repTarget: '10' });
     assert.equal(tornato.corpo.dati.secondiTarget, null);
+  });
+
+  it('switching the measure clears the target of the other one', async () => {
+    const scheda = await creaScheda(utente, [panca]);
+    const voce = await prisma.esercizioScheda.findFirst({ where: { schedaId: scheda.id } });
+    assert.equal(voce.repTarget, '8-12');
+
+    const aTempo = await chiedi('PUT', `/schede/${scheda.id}/esercizi/${voce.id}`, { misura: 'TEMPO', secondiTarget: '30-60' });
+    assert.equal(aTempo.stato, 200);
+    assert.deepEqual([aTempo.corpo.dati.misura, aTempo.corpo.dati.repTarget, aTempo.corpo.dati.secondiTarget], ['TEMPO', null, '30-60']);
+    // Even a rep target sent in the same request does not stay on a timed exercise
+    const ancora = await chiedi('PUT', `/schede/${scheda.id}/esercizi/${voce.id}`, { misura: 'TEMPO', repTarget: '10' });
+    assert.equal(ancora.corpo.dati.repTarget, null);
+
+    const aRipetizioni = await chiedi('PUT', `/schede/${scheda.id}/esercizi/${voce.id}`, { misura: 'RIPETIZIONI' });
+    assert.deepEqual([aRipetizioni.corpo.dati.misura, aRipetizioni.corpo.dati.secondiTarget, aRipetizioni.corpo.dati.repTarget], ['RIPETIZIONI', null, '8-12']);
+    const scelto = await chiedi('PUT', `/schede/${scheda.id}/esercizi/${voce.id}`, { misura: 'TEMPO' });
+    const conReps = await chiedi('PUT', `/schede/${scheda.id}/esercizi/${scelto.corpo.dati.id}`, { misura: 'RIPETIZIONI', repTarget: '6-8' });
+    assert.equal(conReps.corpo.dati.repTarget, '6-8');
+  });
+
+  it('the Telegram bot shows "30-60 s" for a timed exercise and the per-side mark, in both languages', async () => {
+    const scheda = await creaScheda(utente, [plank, affondi, panca]);
+    const voci = await prisma.esercizioScheda.findMany({ where: { schedaId: scheda.id }, orderBy: { ordineEsecuzione: 'asc' } });
+    await prisma.esercizioScheda.update({ where: { id: voci[0].id }, data: { misura: 'TEMPO', secondiTarget: '30-60', repTarget: null } });
+    await prisma.esercizioScheda.update({ where: { id: voci[1].id }, data: { perLato: true, repTarget: '10' } });
+
+    const inglese = await conLingua('en', () => dettaglioSchedaTesto(utente.id, scheda.id));
+    assert.match(inglese.testo, /Plank[^\n]*3x30-60 s/);
+    assert.doesNotMatch(inglese.testo, /Plank[^\n]*—\s*3x—/);
+    assert.match(inglese.testo, /Lunge[^\n]*3x10 per side/);
+    assert.match(inglese.testo, /Bench Press[^\n]*3x8-12(?! per side)/);
+
+    const italiano = await conLingua('it', () => dettaglioSchedaTesto(utente.id, scheda.id));
+    assert.match(italiano.testo, /Plank[^\n]*3x30-60 s/);
+    assert.match(italiano.testo, /Affondi[^\n]*3x10 × lato/);
   });
 
   it('cloning a plan brings along the new fields', async () => {
@@ -378,6 +416,43 @@ describe('records of timed exercises', () => {
     assert.deepEqual(r.corpo.recordPersonali.map(x => x.secondiMax), [50]);
     const log = await prisma.logSerie.findFirst({ where: { esercizioId: plank.id } });
     assert.equal(log.repEffettive, 0);
+  });
+
+  it('a past workout takes "per side" from the plan: 10 per side at 12 kg is 240 kg, as live', async () => {
+    const scheda = await creaScheda(utente, [affondi, panca]);
+    await prisma.esercizioScheda.updateMany({ where: { schedaId: scheda.id, esercizioId: affondi.id }, data: { perLato: true } });
+    const r = await chiedi('POST', '/sessioni/passata', {
+      schedaId: scheda.id, dataInizio: giorniFa(2).toISOString(), durataMinuti: 40,
+      serie: [
+        { esercizioId: affondi.id, serieNumero: 1, pesoEffettivo: 12, repEffettive: 10 },
+        { esercizioId: panca.id, serieNumero: 1, pesoEffettivo: 12, repEffettive: 10 }
+      ]
+    });
+    assert.equal(r.stato, 201);
+    // 12 * 10 * 2 + 12 * 10
+    assert.equal(r.corpo.dati.volumeTotaleKg, 360);
+    const log = await prisma.logSerie.findMany({ where: { sessioneId: r.corpo.dati.id }, orderBy: { id: 'asc' } });
+    assert.deepEqual(log.map(l => l.perLato), [true, false]);
+
+    // What the phone says wins over the plan
+    const esplicita = await chiedi('POST', '/sessioni/passata', {
+      schedaId: scheda.id, dataInizio: giorniFa(3).toISOString(), durataMinuti: 40,
+      serie: [{ esercizioId: affondi.id, serieNumero: 1, pesoEffettivo: 12, repEffettive: 10, perLato: false }]
+    });
+    assert.equal(esplicita.corpo.dati.volumeTotaleKg, 120);
+  });
+
+  it('a past workout with a timed set: seconds and ballast, no reps, no volume', async () => {
+    const scheda = await creaScheda(utente, [plank]);
+    const r = await chiedi('POST', '/sessioni/passata', {
+      schedaId: scheda.id, dataInizio: giorniFa(2).toISOString(), durataMinuti: 30,
+      serie: [{ esercizioId: plank.id, serieNumero: 1, secondiEffettivi: 45, pesoEffettivo: 10 }]
+    });
+    assert.equal(r.stato, 201);
+    assert.equal(r.corpo.dati.volumeTotaleKg, 0);
+    const log = await prisma.logSerie.findFirst({ where: { sessioneId: r.corpo.dati.id } });
+    assert.deepEqual([log.secondiEffettivi, log.repEffettive, log.pesoEffettivo], [45, 0, 10]);
+    assert.deepEqual(r.corpo.recordPersonali.map(x => [x.secondiMax, x.pesoMaxRaggiunto]), [[45, 10]]);
   });
 
   it('the weight records of an exercise by reps are as before', async () => {

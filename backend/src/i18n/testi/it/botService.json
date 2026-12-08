@@ -39,6 +39,8 @@
     "riepilogo": "Voci ({numero}):\n{righe}"
   },
   "voce": {
+    "secondi": "{valore} s",
+    "perLato": "× lato",
     "forza": "{n}. {nome} — {serie}x{ripetizioni} (rec {recupero}s)",
     "forzaSenzaRecupero": "{n}. {nome} — {serie}x{ripetizioni}",
     "forzaPausa": "{n}. {nome} — {serie}x{ripetizioni} (pausa {recupero}s)",

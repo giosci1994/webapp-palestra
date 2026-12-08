@@ -156,8 +156,12 @@ export function leggiDurata(valore) {
   return durata;
 }
 
-/** Validates and normalizes sets without writing anything. */
-export function preparaSeriePassate(righe, { importazione = false } = {}) {
+/**
+ * Validates and normalizes sets without writing anything. `perLatoScheda`
+ * (esercizioId → per side, from perLatoDellaScheda) is what the plan says
+ * for a set that does not state it, as when a set is logged live.
+ */
+export function preparaSeriePassate(righe, { importazione = false, perLatoScheda = new Map() } = {}) {
   return righe.map((r, i) => {
     const n = i + 1;
     if (!r || typeof r !== 'object') throw new ErroreValidazione(t('sessioniController.serie.nonValida', { n }));
@@ -189,7 +193,7 @@ export function preparaSeriePassate(righe, { importazione = false } = {}) {
       repEffettive: secondiEffettivi === null ? rep : 0,
       rpe: opzionale('rpe', true),
       secondiEffettivi,
-      perLato: leggiPerLato(r.perLato) ?? false,
+      perLato: leggiPerLato(r.perLato) ?? perLatoScheda.get(esercizioPrevistoId ?? esercizioId) ?? false,
       completato: importazione ? true : r.completato !== false,
       noteSerie: leggiTesto(r.noteSerie, 'noteSerie', n),
       distanzaKm: opzionale('distanzaKm', false),
@@ -263,7 +267,7 @@ export async function salvaSessionePassata(utenteId, corpo) {
     }
   }
 
-  const preparate = preparaSeriePassate(Array.isArray(serie) ? serie : []);
+  const preparate = preparaSeriePassate(Array.isArray(serie) ? serie : [], { perLatoScheda: await perLatoDellaScheda(idScheda) });
   const tipoPerEsercizio = await verificaEserciziSerie(preparate);
   const gruppi = await gruppiDellaScheda(idScheda);
   for (const r of preparate) r.gruppo = gruppi.get(r.esercizioPrevistoId ?? r.esercizioId) ?? null;

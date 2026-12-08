@@ -23,5 +23,8 @@
     "dataOraNonValide": "Data od ora non valide",
     "nelFuturo": "Quella data è nel futuro",
     "salvataggio": "Salvataggio non riuscito"
-  }
+  },
+  "secondiBreve": "sec",
+  "secondiAria": "Secondi, serie {numero}",
+  "zavorraBreve": "kg (zavorra)"
 }

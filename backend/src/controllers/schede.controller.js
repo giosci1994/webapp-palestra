@@ -407,8 +407,12 @@ export async function aggiornaEsercizioScheda(req, res, next) {
       return tx.esercizioScheda.update({
         where: { id: esId },
         data: {
-          serieTarget, repTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, misura, perLato,
-          // Back to reps: the target time goes
+          serieTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, misura, perLato,
+          // To time: the target reps go. Back to reps: the target time goes, and
+          // the reps get the usual default if none are given
+          repTarget: misura === 'TEMPO'
+            ? null
+            : (misura === 'RIPETIZIONI' && es.misura === 'TEMPO' && repTarget === undefined ? '8-12' : repTarget),
           secondiTarget: misura === 'RIPETIZIONI' ? null : secondiTarget
         },
         include: { alternative: INCLUDI_ALTERNATIVE }
