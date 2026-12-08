@@ -15,6 +15,7 @@ import { useCodaSerie, useVoceInCoda } from '../hooks/useCodaSerie.js';
 import { entro, chiudiNotificheRecupero } from '../utils/push.js';
 import { indicizzaEsercizi, cerca, preferitiPrima } from '../utils/ricerca.js';
 import { usePreferiti } from '../hooks/usePreferiti.js';
+import { useBilancieri } from '../hooks/useBilancieri.js';
 import { useAPezzi } from '../hooks/useAPezzi.js';
 import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA, formDaProgressiSalvati } from '../utils/ripresa.js';
 import { propostaCarico, propostaAggiustamentoSessione, incrementoPer, aggiornaAggiustamentiPerEsercizio } from '../utils/progressione.js';
@@ -40,6 +41,7 @@ import FineAllenamento from '../componenti/specifici/FineAllenamento.jsx';
 import RigaSerieScorrevole from '../componenti/specifici/RigaSerieScorrevole.jsx';
 import BannerAffluenza from '../componenti/specifici/BannerAffluenza.jsx';
 import FoglioRiserva from '../componenti/specifici/FoglioRiserva.jsx';
+import SceltaBilanciere from '../componenti/specifici/SceltaBilanciere.jsx';
 import {
   eCardioEsercizio,
   scambiaConRiserva,
@@ -543,8 +545,11 @@ export default function WorkoutLive() {
     ? serieEsercizio.filter(s => s.esercizioId === esercizioAttuale.esercizioId)
     : [];
 
-  // With a barbell, the plates to load per side for the weight entered
-  const bilanciere = bilanciereDi(esercizioAttuale?.esercizio);
+  // The bars the user picked, by exercise
+  const { scelte: sceltaBilancieri, scegliBilanciere, bilancierePredefinito } = useBilancieri();
+  // With a barbell, the plates to load per side for the weight entered: on
+  // the bar the user picked for this exercise, or the equipment's one
+  const bilanciere = bilanciereDi(esercizioAttuale?.esercizio, sceltaBilancieri.get(esercizioAttuale?.esercizioId));
   const isCardio = eCardioEsercizio(esercizioAttuale?.esercizio);
   const esercizioCorrenteObj = esercizioAttuale?.esercizio;
   const tipoCaricoCorrente = esercizioCorrenteObj?.tipoCarico ?? 'NORMALE';
@@ -2075,13 +2080,18 @@ export default function WorkoutLive() {
               )}
             </div>
 
-            {!isCardio && dischi && (
-              <p className="text-xs text-center text-[var(--testo-secondario)] -mt-1">
-                <Testo t="workoutLive.dischi.perLato" valori={{ dischi: descriviDischi(dischi.perLato) }}
-                       componenti={{ b: <strong className="text-[var(--testo-primario)]" /> }} />
-                <span className="text-[var(--testo-terziario)]"> · {t(bilanciere.nome)} {bilanciere.peso} kg</span>
-                {dischi.mancano > 0 && <span className="text-[var(--avviso)]"> · {t('workoutLive.dischi.mancano', { kg: formattaNumero(dischi.mancano) })}</span>}
-              </p>
+            {!isCardio && bilanciere && (
+              <SceltaBilanciere
+                key={esercizioAttuale.esercizioId}
+                bilanciere={bilanciere}
+                prima={dischi && (
+                  <Testo t="workoutLive.dischi.perLato" valori={{ dischi: descriviDischi(dischi.perLato) }}
+                         componenti={{ b: <strong className="text-[var(--testo-primario)]" /> }} />
+                )}
+                dopo={dischi?.mancano > 0 && <span className="text-[var(--avviso)]"> · {t('workoutLive.dischi.mancano', { kg: formattaNumero(dischi.mancano) })}</span>}
+                onScegli={(tipo, peso) => scegliBilanciere(esercizioAttuale.esercizioId, tipo, peso)}
+                onPredefinito={() => bilancierePredefinito(esercizioAttuale.esercizioId)}
+              />
             )}
 
             {/* Drop sets: right after the set, with a lower weight, they are recorded together with it */}

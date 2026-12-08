@@ -62,12 +62,12 @@ function leggiJson(testo) {
 const nomeDi = utente => utente?.nome ?? null;
 
 // Shared fitness data queries (plans, workouts, records, measurements,
-// schedule, favourites) used by both the full GDPR export and the
+// schedule, favourites, barbells) used by both the full GDPR export and the
 // read-only fitness endpoint.
 async function caricaDatiFitness(utenteId) {
   const doveUtente = { where: { utenteId } };
   const [
-    schede, sessioni, recordPersonali, misurazioni, pianificazione, preferiti, schedePreferite
+    schede, sessioni, recordPersonali, misurazioni, pianificazione, preferiti, schedePreferite, bilancieri
   ] = await Promise.all([
     // The user's own plans (PT-assigned ones included, they belong to the
     // client) and the global plans they actually use: trained, scheduled or
@@ -122,6 +122,11 @@ async function caricaDatiFitness(utenteId) {
       where: { utenteId },
       orderBy: { creatoIl: 'asc' },
       select: { creatoIl: true, scheda: { select: { id: true, titolo: true } } }
+    }),
+    prisma.bilanciereEsercizio.findMany({
+      where: { utenteId },
+      orderBy: { esercizioId: 'asc' },
+      select: { tipo: true, peso: true, aggiornatoIl: true, esercizio: ESERCIZIO }
     })
   ]);
 
@@ -138,7 +143,8 @@ async function caricaDatiFitness(utenteId) {
       ...voce, scheda: scheda.titolo, programmatoDa: nomeDi(creatoDa)
     })),
     eserciziPreferiti: preferiti.map(({ esercizio, creatoIl }) => ({ ...esercizio, aggiuntoIl: creatoIl })),
-    schedePreferite: schedePreferite.map(({ scheda, creatoIl }) => ({ ...scheda, aggiuntaIl: creatoIl }))
+    schedePreferite: schedePreferite.map(({ scheda, creatoIl }) => ({ ...scheda, aggiuntaIl: creatoIl })),
+    bilancieri
   };
 }
 
@@ -306,6 +312,7 @@ export async function esportaDatiUtente(utenteId) {
     suggerimentiEsercizi: suggerimenti,
     eserciziPreferiti: datiFitness.eserciziPreferiti,
     schedePreferite: datiFitness.schedePreferite,
+    bilancieri: datiFitness.bilancieri,
     dispositivi: dispositivi.map(({ creato, ...d }) => ({ ...d, ultimoUso: creato })),
     passkey,
     tokenPersonali,

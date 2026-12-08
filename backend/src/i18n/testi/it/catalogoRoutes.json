@@ -1,6 +1,7 @@
 {
   "esercizioNonValido": "Esercizio non valido",
   "esercizioNonTrovato": "Esercizio non trovato",
+  "bilanciereNonValido": "Bilanciere non valido: scegli un tipo, o per «altro» un peso da 1 a 50 kg",
   "palestraIdNonValido": "ID palestra non valido",
   "fasciaOrariaRovesciata": "Fascia oraria rovesciata",
   "livello": {

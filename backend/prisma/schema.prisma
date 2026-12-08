@@ -205,6 +205,7 @@ model Utente {
   notifiche AllenamentoNotifica[]
   passkey   Passkey[]
   eserciziPreferiti EsercizioPreferito[]
+  bilancieriEsercizi BilanciereEsercizio[]
   schedePreferite   SchedaPreferita[]
   iscrizioniPush    IscrizionePush[]
   segnalazioniAffluenza SegnalazioneAffluenza[]
@@ -226,6 +227,25 @@ model EsercizioPreferito {
 
   @@id([utenteId, esercizioId])
   @@map("esercizi_preferiti")
+}
+
+// The barbell each user loads for an exercise, when it is not the one the
+// equipment suggests (the Olympic bar, most of the time): plates per side,
+// warm-up and empty bar follow it. `tipo` is one of utils/bilancieri.js,
+// `peso` the empty bar in kg (fixed for the known types, chosen for "altro")
+model BilanciereEsercizio {
+  utenteId     Int      @map("utente_id")
+  esercizioId  Int      @map("esercizio_id")
+  tipo         String
+  peso         Float
+  aggiornatoIl DateTime @updatedAt @map("aggiornato_il")
+
+  utente    Utente    @relation(fields: [utenteId], references: [id], onDelete: Cascade)
+  esercizio Esercizio @relation(fields: [esercizioId], references: [id], onDelete: Cascade)
+
+  @@id([utenteId, esercizioId])
+  @@index([esercizioId])
+  @@map("bilancieri_esercizi")
 }
 
 // Plans marked with the star: each user has their own, and they come first in
@@ -461,6 +481,7 @@ model Esercizio {
   serieSostituite   LogSerie[]                   @relation("SerieAlPostoDi")
   suggerimenti      SuggerimentoEsercizio[]
   preferitoDa       EsercizioPreferito[]
+  bilancieriScelti  BilanciereEsercizio[]
 
   // Created by the 20260922_nome_italiano_esercizi migration: search uses
   // the Italian name too
