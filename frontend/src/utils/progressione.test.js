@@ -81,8 +81,21 @@ describe('propostaCarico', () => {
     const difficile = seduta([62.5, 7], [62.5, 6], [62.5, 6]);
     expect(proposta([difficile, difficile, difficile])).toMatchObject({
       peso: 55, esito: 'scarico',
-      motivo: '3 volte di fila sotto le 8 ripetizioni a 62,5 kg: si scarica del 10% e si risale'
+      motivo: 'Oggi usa 55 kg e fai 8-12 ripetizioni. Quando ne fai 12 in tutte le serie sali di 2,5 kg, fino a tornare a 62,5 kg. '
+        + 'Perché: 3 volte di fila sotto le 8 ripetizioni a 62,5 kg.'
     });
+  });
+
+  it('the deload leads with today\'s weight and says when the old one comes back', () => {
+    const difficile = seduta([14, 9], [14, 8], [14, 8]);
+    expect(proposta([difficile, difficile, difficile], { repTarget: '10-12', incremento: 2 })).toMatchObject({
+      peso: 12, esito: 'scarico',
+      motivo: 'Oggi usa 12 kg e fai 10-12 ripetizioni. Torni a 14 kg quando ne fai 12 in tutte le serie. '
+        + 'Perché: 3 volte di fila sotto le 10 ripetizioni a 14 kg.'
+    });
+    const fisse = seduta([14, 4], [14, 4], [14, 4]);
+    expect(proposta([fisse, fisse, fisse], { repTarget: '5', incremento: 2 }).motivo)
+      .toMatch(/^Oggi usa 12 kg e fai 5 ripetizioni\. Torni a 14 kg quando ne fai 5 in tutte le serie\./);
   });
 
   it('due volte non bastano, e una seduta buona in mezzo azzera il conto', () => {
@@ -115,7 +128,8 @@ describe('propostaCarico', () => {
     expect(proposta([sedutaSforzo(9), sedutaSforzo(8), sedutaSforzo(7)], { scalaSforzo: 'rir' })).toMatchObject({
       peso: 55,
       esito: 'scarico',
-      motivo: '3 sedute di fila a 62,5 kg senza progredire, con sforzo in aumento (RIR 3 → RIR 2 → RIR 1): si scarica del 10% e si risale'
+      motivo: 'Oggi usa 55 kg e fai 8-12 ripetizioni. Quando ne fai 12 in tutte le serie sali di 2,5 kg, fino a tornare a 62,5 kg. '
+        + 'Perché: 3 sedute di fila a 62,5 kg senza progredire, con sforzo in aumento (RIR 3 → RIR 2 → RIR 1).'
     });
   });
 
@@ -123,7 +137,8 @@ describe('propostaCarico', () => {
     expect(proposta([sedutaSforzo(9), sedutaSforzo(9), sedutaSforzo(9)])).toMatchObject({
       peso: 55,
       esito: 'scarico',
-      motivo: '3 sedute di fila a 62,5 kg senza progredire, con sforzo al limite (RPE 9 → RPE 9 → RPE 9): si scarica del 10% e si risale'
+      motivo: 'Oggi usa 55 kg e fai 8-12 ripetizioni. Quando ne fai 12 in tutte le serie sali di 2,5 kg, fino a tornare a 62,5 kg. '
+        + 'Perché: 3 sedute di fila a 62,5 kg senza progredire, con sforzo al limite (RPE 9 → RPE 9 → RPE 9).'
     });
   });
 
@@ -159,7 +174,8 @@ describe('propostaCarico', () => {
   it('translates the effort-drift reason and uses the RPE scale', () => {
     scegli('en');
     expect(proposta([sedutaSforzo(9), sedutaSforzo(8), sedutaSforzo(7)]).motivo)
-      .toBe('3 sessions in a row at 62.5 kg with no progress and rising effort (RPE 7 → RPE 8 → RPE 9): deload by 10% and build back up');
+      .toBe('Today use 55 kg for 8-12 reps. Once you get 12 reps on every set, go up 2.5 kg at a time until you are back at 62.5 kg. '
+        + 'Why: 3 sessions in a row at 62.5 kg with no progress and rising effort (RPE 7 → RPE 8 → RPE 9).');
   });
 
   it('in inglese il motivo e il numero seguono la lingua', () => {
@@ -172,7 +188,11 @@ describe('propostaCarico', () => {
     expect(proposta([seduta([60, 9], [60, 7], [60, 6])]).motivo)
       .toBe('Same weight (last time 9-7-6 reps at 60 kg): aim for at least 8 reps on every set');
     expect(proposta([difficile, difficile, difficile]).motivo)
-      .toBe('3 times in a row under 8 reps at 62.5 kg: deload by 10% and build back up');
+      .toBe('Today use 55 kg for 8-12 reps. Once you get 12 reps on every set, go up 2.5 kg at a time until you are back at 62.5 kg. '
+        + 'Why: 3 times in a row under 8 reps at 62.5 kg.');
+    expect(proposta([seduta([14, 9], [14, 8], [14, 8]), seduta([14, 9], [14, 8], [14, 8]), seduta([14, 9], [14, 8], [14, 8])],
+      { repTarget: '10-12', incremento: 2 }).motivo)
+      .toBe('Today use 12 kg for 10-12 reps. Go back to 14 kg once you get 12 reps on every set. Why: 3 times in a row under 10 reps at 14 kg.');
   });
 
   it('niente proposta la prima volta, a corpo libero o senza forbice', () => {
