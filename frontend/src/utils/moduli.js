@@ -112,7 +112,8 @@ function estraiElenco(valore) {
 
 /**
  * Returns the canonical list of disabled module keys for `utente`, keeping
- * "classifiche" aligned with `gamificationAttiva`.
+ * "classifiche" aligned with `gamificationAttiva`, which wins over `moduliSpenti`
+ * (same rule as the backend's `moduliSpentiAllineati`).
  */
 export function moduliSpentiDi(utente) {
   if (!utente) return [];
@@ -120,7 +121,7 @@ export function moduliSpentiDi(utente) {
     estraiElenco(utente.moduliSpenti).filter(v => typeof v === 'string' && SET_MODULI.has(v))
   );
   if (utente.gamificationAttiva === false) insieme.add(MODULO_GAMIFICATION);
-  else if (utente.gamificationAttiva === true && utente.moduliSpenti == null) insieme.delete(MODULO_GAMIFICATION);
+  else if (utente.gamificationAttiva === true) insieme.delete(MODULO_GAMIFICATION);
   return CHIAVI_MODULI.filter(chiave => insieme.has(chiave));
 }
 

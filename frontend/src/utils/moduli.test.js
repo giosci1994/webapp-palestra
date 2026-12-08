@@ -63,6 +63,13 @@ describe('toggleable app modules (utils/moduli.js)', () => {
     expect(moduliSpentiDi({ gamificationAttiva: false, moduliSpenti: null })).toEqual(['classifiche']);
     expect(moduloAttivo('classifiche', { gamificationAttiva: false })).toBe(false);
 
+    // gamificationAttiva wins over moduliSpenti, like the backend (moduliSpentiAllineati)
+    expect(moduliSpentiDi({ gamificationAttiva: true, moduliSpenti: '["classifiche","chat"]' })).toEqual(['chat']);
+    expect(moduloAttivo('classifiche', { gamificationAttiva: true, moduliSpenti: '["classifiche"]' })).toBe(true);
+    expect(moduliSpentiDi({ gamificationAttiva: false, moduliSpenti: '["chat"]' })).toEqual(['classifiche', 'chat']);
+    // Without gamificationAttiva, moduliSpenti is used as it is
+    expect(moduliSpentiDi({ moduliSpenti: '["classifiche"]' })).toEqual(['classifiche']);
+
     // JSON string and array forms both parse and ignore unknown keys
     expect(moduliSpentiDi({ moduliSpenti: '["chat","ignota","affluenza"]' })).toEqual(['affluenza', 'chat']);
     expect(moduliSpentiDi({ moduliSpenti: ['composizione', 'pt'] })).toEqual(['pt', 'composizione']);
