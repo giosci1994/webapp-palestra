@@ -76,6 +76,29 @@ function derivaSforzo(sedute) {
 const pesoDiScarico = (peso, incremento) =>
   Math.max(incremento, Math.floor((peso * SCARICO) / incremento) * incremento);
 
+/**
+ * The deload proposal, worded as what to do: today's weight and reps first,
+ * then when the old weight comes back, and the reason last. Leading with the
+ * old weight made it read like "keep going at that weight".
+ */
+function propostaScarico({ peso, forbice, incremento, perche, parametri }) {
+  const scaricato = pesoDiScarico(peso, incremento);
+  const { min, max } = forbice;
+  const ritorno = scaricato + incremento >= peso
+    ? traduci('progressione.scarico.torna', { peso: kg(peso), max })
+    : traduci('progressione.scarico.risali', { peso: kg(peso), max, incremento: kg(incremento) });
+  return {
+    peso: scaricato,
+    ripetizioni: forbice,
+    esito: 'scarico',
+    motivo: [
+      traduci('progressione.scarico.oggi', { peso: kg(scaricato), ripetizioni: min === max ? min : `${min}-${max}` }),
+      ritorno,
+      traduci(`progressione.scarico.${perche}`, { peso: kg(peso), ...parametri })
+    ].join(' ')
+  };
+}
+
 function mediaSforzoPerMotivo(rpe, scalaSforzo) {
   const valore = scalaSforzo === 'rir' ? Math.max(0, 10 - rpe) : rpe;
   return `${scalaSforzo === 'rir' ? 'RIR' : 'RPE'} ${kg(Math.round(valore * 10) / 10)}`;
@@ -110,14 +133,11 @@ export function propostaCarico({ storico = [], serieTarget = 3, repTarget, incre
   const deriva = derivaSforzo(sedute);
   if (deriva) {
     const sforzi = deriva.medie.map(rpe => mediaSforzoPerMotivo(rpe, scalaSforzo)).join(' → ');
-    return {
-      peso: pesoDiScarico(ultima.peso, incremento),
-      ripetizioni: forbice,
-      esito: 'scarico',
-      motivo: traduci(deriva.inSalita ? 'progressione.motivo.scaricoDerivaSforzo' : 'progressione.motivo.scaricoSforzoLimite', {
-        volte: 3, peso: kg(ultima.peso), sforzi
-      })
-    };
+    return propostaScarico({
+      peso: ultima.peso, forbice, incremento,
+      perche: deriva.inSalita ? 'percheDerivaSforzo' : 'percheSforzoLimite',
+      parametri: { volte: 3, sforzi }
+    });
   }
 
   if (fatte.length >= serieTarget && fatte.every(r => r >= forbice.max)) {
@@ -137,13 +157,10 @@ export function propostaCarico({ storico = [], serieTarget = 3, repTarget, incre
       difficili++;
     }
     if (difficili >= FALLIMENTI_PRIMA_DELLO_SCARICO) {
-      const scaricato = pesoDiScarico(ultima.peso, incremento);
-      return {
-        peso: scaricato,
-        ripetizioni: forbice,
-        esito: 'scarico',
-        motivo: traduci('progressione.motivo.scarico', { volte: difficili, min: forbice.min, peso: kg(ultima.peso) })
-      };
+      return propostaScarico({
+        peso: ultima.peso, forbice, incremento,
+        perche: 'perche', parametri: { volte: difficili, min: forbice.min }
+      });
     }
     return {
       peso: ultima.peso,
