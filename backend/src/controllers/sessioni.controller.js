@@ -582,6 +582,9 @@ export function eserciziDaSessione(logSerie, eserciziScheda = []) {
       misura: aTempo ? 'TEMPO' : 'RIPETIZIONI',
       secondiTarget: aTempo ? (minimo === massimo ? String(minimo) : `${minimo}-${massimo}`) : null,
       perLato: serie.some(s => s.perLato) || (origine?.perLato ?? false),
+      // Kept from the plan entry; the copy drops a rule the new sets or measure cannot follow
+      regolaProgressione: origine?.regolaProgressione ?? null,
+      serieMax: origine?.serieMax ?? null,
       recuperoSecondi: origine?.recuperoSecondi ?? 90,
       rpeTarget: senzaRep ? null : (origine?.rpeTarget ?? null),
       ordineEsecuzione: i + 1,

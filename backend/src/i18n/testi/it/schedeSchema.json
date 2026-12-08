@@ -31,5 +31,9 @@
   "alternativaUguale": "Un esercizio non può essere alternativa di sé stesso",
   "secondiTargetNonValidi": "Il tempo previsto deve essere in secondi o una forbice di secondi (ad esempio 45 o 30-60, al massimo 3600)",
   "misuraNonValida": "La misura deve essere ripetizioni o tempo",
-  "perLatoNonValido": "Il campo «per lato» deve essere vero o falso"
+  "perLatoNonValido": "Il campo «per lato» deve essere vero o falso",
+  "regolaProgressioneNonValida": "La regola di progressione deve essere doppia, lineare, tripla o a tempo",
+  "serieMaxNonValide": "Per la progressione tripla servono le serie massime, maggiori delle serie previste (al massimo 20)",
+  "regolaTempoSoloATempo": "La progressione a tempo è solo per gli esercizi a tempo",
+  "regolaSoloARipetizioni": "Un esercizio a tempo può usare solo la progressione a tempo o quella doppia"
 }

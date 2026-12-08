@@ -31,5 +31,9 @@
   "alternativaUguale": "An exercise cannot be a backup for itself",
   "secondiTargetNonValidi": "The target time must be seconds or a range of seconds (for example 45 or 30-60, at most 3600)",
   "misuraNonValida": "The measure must be reps or time",
-  "perLatoNonValido": "The per-side flag must be true or false"
+  "perLatoNonValido": "The per-side flag must be true or false",
+  "regolaProgressioneNonValida": "The progression rule must be double, linear, triple or timed",
+  "serieMaxNonValide": "The triple progression needs a maximum number of sets, above the planned sets (at most 20)",
+  "regolaTempoSoloATempo": "The timed progression is only for timed exercises",
+  "regolaSoloARipetizioni": "A timed exercise can only use the timed or the double progression"
 }

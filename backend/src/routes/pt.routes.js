@@ -25,6 +25,7 @@ import {
   eliminaScheda, copiaEserciziScheda, INCLUDI_ALTERNATIVE, verificaAlternativeScheda, mappaAlternative, campiMisura, conPerLatoDiBase
 } from '../services/schede.service.js';
 import { normalizzaGruppi } from '../utils/superset.js';
+import { campiRegolaProgressione } from '../utils/regolaProgressione.js';
 import { tagliaTitolo } from '../validators/schede.schema.js';
 
 const router = Router();
@@ -640,6 +641,7 @@ router.post('/schede', valida({ body: schemaNuovaScheda }), async (req, res, nex
               serieTarget: parseInt(e.serieTarget) || 3,
               repTarget: e.misura === 'TEMPO' ? null : (e.repTarget || '8-12'),
               ...campiMisura(e),
+              ...campiRegolaProgressione(e),
               // 0 is a valid pause between the members of a superset
               recuperoSecondi: e.recuperoSecondi != null ? parseInt(e.recuperoSecondi) : 90,
               rpeTarget: e.rpeTarget != null && e.rpeTarget !== '' ? parseInt(e.rpeTarget, 10) : null,

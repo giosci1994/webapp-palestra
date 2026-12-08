@@ -40,6 +40,8 @@ function schedaPubblica(scheda) {
       misura: e.misura,
       secondiTarget: e.secondiTarget,
       perLato: e.perLato,
+      regolaProgressione: e.regolaProgressione,
+      serieMax: e.serieMax,
       recuperoSecondi: e.recuperoSecondi,
       rpeTarget: e.rpeTarget,
       ordineEsecuzione: e.ordineEsecuzione,
