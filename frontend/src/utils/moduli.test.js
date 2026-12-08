@@ -168,7 +168,8 @@ describe('toggleable app modules (utils/moduli.js)', () => {
     );
     expect(htmlSpento).not.toContain('Pagina Assistente');
     expect(htmlSpento).toContain('data-rotta="/dashboard"');
-    expect(htmlSpento).toContain(traduci('moduli.avvisoRottaSpenta', { modulo: traduci('moduli.assistente.titolo') }));
+    // renderToString escapes quotes (the EN text has them), so compare the decoded text
+    expect(htmlSpento.replaceAll('&quot;', '"')).toContain(traduci('moduli.avvisoRottaSpenta', { modulo: traduci('moduli.assistente.titolo') }));
   });
 
   it('hides the workout crowd-level prompt when affluenza is disabled', () => {
