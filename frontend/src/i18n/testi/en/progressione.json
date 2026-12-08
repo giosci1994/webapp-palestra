@@ -12,7 +12,8 @@
     "tempoSali": "Time reached (last time {fatte}{carico}): today aim for {secondi}, {passo} s more",
     "tempoZavorra": "Longest time of {max} s reached (last time {fatte}{carico}): add {incremento} kg and start again from {min} s",
     "conZavorra": "with {peso} kg",
-    "tempoScarico": "Today use {peso} kg of ballast and aim for {min} s. Why: {volte} times in a row under {min} s with {zavorra} kg."
+    "tempoScarico": "Today use {peso} kg of ballast and aim for {min} s. Why: {volte} times in a row under {min} s with {zavorra} kg.",
+    "tempoScaricoSenzaZavorra": "Today no ballast, aim for {min} s. Why: {volte} times in a row under {min} s with {zavorra} kg."
   },
   "scarico": {
     "oggi": "Today use {peso} kg for {ripetizioni} reps.",

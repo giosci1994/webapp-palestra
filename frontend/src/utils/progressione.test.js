@@ -492,6 +492,20 @@ describe('progressione a tempo', () => {
     expect(tempo([sotto, sotto, sotto]).motivo).toBe('Today use 17.5 kg of ballast and aim for 30 s. Why: 3 times in a row under 30 s with 20 kg.');
   });
 
+  it('con un solo gradino di zavorra lo scarico scende a zero, solo per la regola a tempo', () => {
+    const sotto = tenuta(2.5, 25, 28, 22);
+    const p = tempo([sotto, sotto, sotto], { incremento: 2.5 });
+    expect(p).toMatchObject({ peso: 0, secondi: 30, esito: 'scarico', ripetizioni: null });
+    expect(p.motivo).toBe('Oggi senza zavorra e punta a 30 s. Perché: 3 volte di fila sotto i 30 s con 2,5 kg.');
+    expect(tempo([tenuta(5, 25, 25, 25), tenuta(5, 25, 25, 25), tenuta(5, 25, 25, 25)])).toMatchObject({ peso: 2.5, esito: 'scarico' });
+    scegli('en');
+    expect(tempo([sotto, sotto, sotto]).motivo).toBe('Today no ballast, aim for 30 s. Why: 3 times in a row under 30 s with 2.5 kg.');
+    // The reps' deload keeps its floor of one step
+    scegli('it');
+    const sottoReps = seduta([2.5, 4], [2.5, 4], [2.5, 4]);
+    expect(proposta([sottoReps, sottoReps, sottoReps])).toMatchObject({ peso: 2.5, esito: 'scarico' });
+  });
+
   it('meno di tre volte, o con un altro carico in mezzo: ancora nessuno scarico', () => {
     const sotto = tenuta(20, 25, 28, 22);
     expect(tempo([sotto, sotto])).toMatchObject({ esito: 'resta', peso: 20, secondi: 30 });

@@ -247,10 +247,11 @@ function propostaTempo({ storico, serieTarget, secondiTarget, incremento }) {
       difficili++;
     }
     if (difficili >= FALLIMENTI_PRIMA_DELLO_SCARICO && ultima.peso > 0) {
-      const scaricato = pesoDiScarico(ultima.peso, incremento);
+      // Unlike the reps' deload, the ballast can go down to none: one step of ballast goes to 0 kg
+      const scaricato = Math.floor((ultima.peso * SCARICO) / incremento) * incremento;
       return {
         ...base, peso: scaricato, secondi: forbice.min, esito: 'scarico',
-        motivo: traduci('progressione.motivo.tempoScarico', { peso: kg(scaricato), min: forbice.min, volte: difficili, zavorra: kg(ultima.peso) })
+        motivo: traduci(scaricato > 0 ? 'progressione.motivo.tempoScarico' : 'progressione.motivo.tempoScaricoSenzaZavorra', { peso: kg(scaricato), min: forbice.min, volte: difficili, zavorra: kg(ultima.peso) })
       };
     }
     return {
