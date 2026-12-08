@@ -25,8 +25,10 @@ Each workout is saved in its own transaction, including its sets and personal-re
 `GET /api/v1/utenti/esportazione.csv?tipo=allenamenti` downloads one row per set. Workouts are ordered by start instant and sets by registration order. A workout without sets still has a row, with empty set columns. Its title falls back to the plan title when the session has no title. The columns are:
 
 ```text
-workout_start,workout_end,workout_title,exercise_name,exercise_name_it,set_number,set_type,completed,weight,weight_unit,reps,rpe,distance_km,duration_minutes,set_notes,workout_notes,superset_group
+workout_start,workout_end,workout_title,exercise_name,exercise_name_it,set_number,set_type,completed,weight,weight_unit,reps,rpe,distance_km,duration_minutes,set_notes,workout_notes,superset_group,duration_seconds,per_side
 ```
+
+`duration_seconds` is the time held by a timed set (a plank) and is empty for sets by reps; `duration_minutes` stays for cardio. `per_side` is `true` when the reps of the set were counted for each side (the volume counts them twice) and `false` otherwise.
 
 `GET /api/v1/utenti/esportazione.csv?tipo=misurazioni` downloads body measurements, with English snake_case headers and units in names such as `weight_kg`, `body_fat_pct`, `waist_cm` and `left_arm_cm`. Internal ids are omitted.
 

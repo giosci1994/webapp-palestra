@@ -57,10 +57,17 @@ function serieEReps(voce, scalaSforzo) {
   if (voce.distanzaKm) cardio.push(`${voce.distanzaKm} km`);
   if (cardio.length > 0) return cardio.join(' · ');
 
+  // What each set asks for: a time for a timed exercise ("30-60 s"), reps
+  // for the others, "per side" when the reps are counted for each side
+  const richiesta = voce.misura === 'TEMPO'
+    ? (voce.secondiTarget ? t('schedaDocxService.secondi', { valore: voce.secondiTarget }) : null)
+    : voce.repTarget;
+  const perLato = voce.perLato && richiesta ? ` ${t('schedaDocxService.perLato')}` : '';
+
   let base;
-  if (voce.serieTarget && voce.repTarget) base = `${voce.serieTarget} x ${voce.repTarget}`;
+  if (voce.serieTarget && richiesta) base = `${voce.serieTarget} x ${richiesta}${perLato}`;
   else if (voce.serieTarget) base = t('schedaDocxService.numeroSerie', { count: voce.serieTarget });
-  else base = voce.repTarget || '—';
+  else base = richiesta ? `${richiesta}${perLato}` : '—';
 
   const obiettivo = formattaObiettivo(voce.rpeTarget, scalaSforzo);
   return obiettivo && base !== '—' ? `${base} @ ${obiettivo}` : base;

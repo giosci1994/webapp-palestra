@@ -136,14 +136,14 @@ describe('muscles and exercises', () => {
     const { esercizi } = (await leggi('/statistiche/muscoli?giorni=30')).corpo.dati;
     assert.deepEqual(esercizi[panca.id], {
       id: panca.id, nome: 'Panca', nomeIt: null, tipoCarico: 'NORMALE', serie: 5, seriePeriodo: 5, sessioni: 2,
-      ultimo: { data: b.dataInizio.toISOString(), peso: 82, rep: 8, minuti: null },
+      ultimo: { data: b.dataInizio.toISOString(), peso: 82, rep: 8, secondi: null, minuti: null },
       massimale: { peso: 100, data: a.dataInizio.toISOString() },
       // Epley on 82 × 8, to the half kilo
       stimato: { peso: 104, data: b.dataInizio.toISOString(), daPeso: 82, daRip: 8 }
     });
     assert.deepEqual(esercizi[curl.id].stimato, { peso: 33.5, data: b.dataInizio.toISOString(), daPeso: 25, daRip: 10 });
     assert.equal(esercizi[curl.id].serie, 1);
-    assert.deepEqual(esercizi[corsa.id].ultimo, { data: b.dataInizio.toISOString(), peso: 0, rep: 0, minuti: 20 });
+    assert.deepEqual(esercizi[corsa.id].ultimo, { data: b.dataInizio.toISOString(), peso: 0, rep: 0, secondi: null, minuti: 20 });
     assert.equal(esercizi[corsa.id].stimato, null);
   });
 
@@ -185,8 +185,8 @@ describe('muscles and exercises', () => {
 
     const { dati } = (await leggi(`/statistiche/progressione/${esercizio.id}`)).corpo;
     assert.deepEqual(dati, [
-      { data: giorno(vecchia), peso: 80, rip: 8, minuti: null, stimato: 101.5, rpeMedio: null, massimale: null, comeRiserva: false, esercizioPrevisto: null },
-      { data: giorno(nuova), peso: 82, rip: 8, minuti: null, stimato: 109.5, rpeMedio: 8.5, daRpe: 8, massimale: null, comeRiserva: false, esercizioPrevisto: null }
+      { data: giorno(vecchia), peso: 80, rip: 8, secondi: null, minuti: null, stimato: 101.5, rpeMedio: null, massimale: null, comeRiserva: false, esercizioPrevisto: null },
+      { data: giorno(nuova), peso: 82, rip: 8, secondi: null, minuti: null, stimato: 109.5, rpeMedio: 8.5, daRpe: 8, massimale: null, comeRiserva: false, esercizioPrevisto: null }
     ]);
   });
 
@@ -206,8 +206,8 @@ describe('muscles and exercises', () => {
     assert.equal(risposta.stato, 200);
     assert.deepEqual(risposta.corpo.dati, [
       // The heaviest set of the day; the best estimate comes from 80 × 8
-      { data: giorno(a.dataInizio), peso: 100, rip: 1, minuti: null, stimato: 101.5, rpeMedio: null, massimale: 100, comeRiserva: false, esercizioPrevisto: null },
-      { data: giorno(b.dataInizio), peso: 82, rip: 8, minuti: null, stimato: 104, rpeMedio: null, massimale: null, comeRiserva: false, esercizioPrevisto: null }
+      { data: giorno(a.dataInizio), peso: 100, rip: 1, secondi: null, minuti: null, stimato: 101.5, rpeMedio: null, massimale: 100, comeRiserva: false, esercizioPrevisto: null },
+      { data: giorno(b.dataInizio), peso: 82, rip: 8, secondi: null, minuti: null, stimato: 104, rpeMedio: null, massimale: null, comeRiserva: false, esercizioPrevisto: null }
     ]);
 
     // Since the statistics reset only

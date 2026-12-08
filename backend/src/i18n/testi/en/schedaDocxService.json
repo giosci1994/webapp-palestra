@@ -38,5 +38,7 @@
   "riserva": "Backup: {nomi}",
   "pagina": "Page {numero} of {totale}",
   "obiettivoRpe": "RPE {valore}",
-  "obiettivoRir": "RIR {valore}"
+  "obiettivoRir": "RIR {valore}",
+  "secondi": "{valore} s",
+  "perLato": "per side"
 }

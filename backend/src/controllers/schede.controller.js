@@ -10,7 +10,7 @@ import { nomeFileDocumento } from '../services/schedaDocumento.js';
 import { t } from '../i18n/index.js';
 import { ID_MASSIMO } from '../middleware/validazione.js';
 import {
-  eliminaScheda as eliminaSchedaTenendoAllenamenti, mappaEsercizioScheda, copiaEserciziScheda,
+  eliminaScheda as eliminaSchedaTenendoAllenamenti, mappaEsercizioScheda, copiaEserciziScheda, conPerLatoDiBase,
   INCLUDI_ALTERNATIVE, verificaAlternativeScheda, mappaAlternative
 } from '../services/schede.service.js';
 import { normalizzaGruppi } from '../utils/superset.js';
@@ -106,6 +106,7 @@ export async function creaScheda(req, res, next) {
     }
     await verificaEserciziEsistenti((esercizi || []).map(e => e.esercizioId));
     await verificaAlternativeScheda(esercizi || []);
+    const conLato = await conPerLatoDiBase(esercizi || []);
 
     const scheda = await prisma.schedaAllenamento.create({
       data: {
@@ -115,7 +116,7 @@ export async function creaScheda(req, res, next) {
         visibilita: vis,
         creatoreId: req.utente.id,
         esercizi: esercizi?.length ? {
-          create: normalizzaGruppi(esercizi).map((e, i) => mappaEsercizioScheda(e, i + 1))
+          create: normalizzaGruppi(conLato).map((e, i) => mappaEsercizioScheda(e, i + 1))
         } : undefined
       },
       include: {
@@ -198,6 +199,7 @@ export async function aggiornaScheda(req, res, next) {
     }
     await verificaEserciziEsistenti((esercizi || []).map(e => e.esercizioId));
     await verificaAlternativeScheda(esercizi || []);
+    const conLato = Array.isArray(esercizi) ? await conPerLatoDiBase(esercizi) : esercizi;
 
     const scheda = await prisma.$transaction(async (tx) => {
       // 1. Update the base data
@@ -209,7 +211,7 @@ export async function aggiornaScheda(req, res, next) {
       // 2. If exercises are given, recreate them (delete the old ones and add the new ones).
       // Entries omitting `alternative` (undefined) keep the backups already saved
       // for that exercise, while null or [] clears them.
-      if (esercizi && Array.isArray(esercizi)) {
+      if (conLato && Array.isArray(conLato)) {
         const esistenti = await tx.esercizioScheda.findMany({
           where: { schedaId: id },
           orderBy: { ordineEsecuzione: 'asc' },
@@ -226,7 +228,7 @@ export async function aggiornaScheda(req, res, next) {
 
         await tx.esercizioScheda.deleteMany({ where: { schedaId: id } });
 
-        for (const [i, e] of normalizzaGruppi(esercizi).entries()) {
+        for (const [i, e] of normalizzaGruppi(conLato).entries()) {
           const coda = codeAlternative.get(e.esercizioId);
           const precedenti = coda?.length ? coda.shift() : undefined;
           const voce = e.alternative === undefined && precedenti?.length
@@ -335,6 +337,8 @@ export async function aggiungiEsercizio(req, res, next) {
     }
     await verificaEserciziEsistenti([esercizioId]);
     await verificaAlternativeScheda([{ esercizioId, alternative }]);
+    const [voce] = await conPerLatoDiBase([{ esercizioId, misura: req.body.misura, secondiTarget: req.body.secondiTarget, perLato: req.body.perLato }]);
+    const aTempo = voce.misura === 'TEMPO';
 
     // Find the current highest order
     const ultimo = await prisma.esercizioScheda.findFirst({
@@ -348,7 +352,10 @@ export async function aggiungiEsercizio(req, res, next) {
         schedaId,
         esercizioId,
         serieTarget: serieTarget || 3,
-        repTarget: repTarget || '8-12',
+        repTarget: aTempo ? null : (repTarget || '8-12'),
+        misura: aTempo ? 'TEMPO' : 'RIPETIZIONI',
+        secondiTarget: aTempo ? (voce.secondiTarget || '30-60') : null,
+        perLato: voce.perLato,
         // 0 is a valid rest: no pause
         recuperoSecondi: recuperoSecondi ?? 90,
         rpeTarget: rpeTarget ?? null,
@@ -369,7 +376,7 @@ export async function aggiungiEsercizio(req, res, next) {
 export async function aggiornaEsercizioScheda(req, res, next) {
   try {
     const esId = parseInt(req.params.esercizioSchedaId);
-    const { serieTarget, repTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, alternative } = req.body;
+    const { serieTarget, repTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, alternative, misura, secondiTarget, perLato } = req.body;
 
     // Check ownership through the parent plan
     const es = await prisma.esercizioScheda.findUnique({
@@ -399,7 +406,11 @@ export async function aggiornaEsercizioScheda(req, res, next) {
       }
       return tx.esercizioScheda.update({
         where: { id: esId },
-        data: { serieTarget, repTarget, recuperoSecondi, rpeTarget, ordineEsecuzione },
+        data: {
+          serieTarget, repTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, misura, perLato,
+          // Back to reps: the target time goes
+          secondiTarget: misura === 'RIPETIZIONI' ? null : secondiTarget
+        },
         include: { alternative: INCLUDI_ALTERNATIVE }
       });
     });

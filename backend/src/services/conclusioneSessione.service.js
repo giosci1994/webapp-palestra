@@ -17,6 +17,7 @@ import { fusoCorrente, fusoDi, giornoLocale, inizioGiorno } from '../utils/date.
 import { creaNotifica } from './notifiche.service.js';
 import { annullaFineRecupero } from './push.service.js';
 import { diLavoro, volumeDi } from '../utils/tipiSerie.js';
+import { eATempo, tempoMigliorePerPeso } from '../utils/misuraSerie.js';
 import { pesoCorporeoDi, supportaCaricoConSegno } from '../utils/carico.js';
 import { linguaDiUtenteId } from '../i18n/destinatario.js';
 import { localeDi } from '../i18n/index.js';
@@ -234,31 +235,41 @@ export async function chiudiSessioniDimenticate(io, adesso = new Date()) {
  * New personal records from the given sets: a new record for each exercise
  * where the top weight beats the previous one. Working sets count: warm-up
  * sets and drop sets do not.
+ *
+ * Timed sets (plank) have their own records: the longest time at each weight
+ * (0 without ballast), in `secondiMax`. They stay out of the weight records:
+ * ballast of 10 kg held for 30 seconds is not a 10 kg lift.
  */
 export async function controllaRecord(utenteId, serie, dataRecord = null, client = prisma) {
   const recordAggiornati = [];
+  const lavoro = serie.filter(s => s.completato !== false && diLavoro(s));
 
   // Group sets by exercise and find the top signed weight
   const pesoPerEsercizio = new Map();
-  for (const s of serie.filter(s => s.completato !== false && diLavoro(s))) {
+  for (const s of lavoro.filter(s => !eATempo(s))) {
     const prec = pesoPerEsercizio.get(s.esercizioId);
     if (prec === undefined || s.pesoEffettivo > prec) {
       pesoPerEsercizio.set(s.esercizioId, s.pesoEffettivo);
     }
   }
-  if (pesoPerEsercizio.size === 0) return recordAggiornati;
+  const tempoPerEsercizio = new Map();
+  for (const esercizioId of new Set(lavoro.filter(eATempo).map(s => s.esercizioId))) {
+    tempoPerEsercizio.set(esercizioId, tempoMigliorePerPeso(lavoro.filter(s => s.esercizioId === esercizioId)));
+  }
+  if (pesoPerEsercizio.size === 0 && tempoPerEsercizio.size === 0) return recordAggiornati;
 
   const esercizi = await client.esercizio.findMany({
     where: { id: { in: [...pesoPerEsercizio.keys()] } },
     select: { id: true, tipoCarico: true }
   });
   const tipi = new Map(esercizi.map(e => [e.id, e.tipoCarico]));
+  const includi = { esercizio: { select: { nome: true, nomeIt: true, tipoCarico: true } } };
 
   for (const [esercizioId, pesoMax] of pesoPerEsercizio) {
     if (!supportaCaricoConSegno(tipi.get(esercizioId)) && pesoMax <= 0) continue;
 
     const recordEsistente = await client.recordPersonale.findFirst({
-      where: { utenteId, esercizioId },
+      where: { utenteId, esercizioId, secondiMax: null },
       orderBy: { pesoMaxRaggiunto: 'desc' }
     });
 
@@ -270,9 +281,29 @@ export async function controllaRecord(utenteId, serie, dataRecord = null, client
           pesoMaxRaggiunto: pesoMax,
           ...(dataRecord ? { dataRecord } : {})
         },
-        include: { esercizio: { select: { nome: true, nomeIt: true, tipoCarico: true } } }
+        include: includi
       });
       recordAggiornati.push(record);
+    }
+  }
+
+  for (const [esercizioId, perPeso] of tempoPerEsercizio) {
+    for (const [peso, secondi] of perPeso) {
+      const recordEsistente = await client.recordPersonale.findFirst({
+        where: { utenteId, esercizioId, pesoMaxRaggiunto: peso, secondiMax: { not: null } },
+        orderBy: { secondiMax: 'desc' }
+      });
+      if (recordEsistente && secondi <= recordEsistente.secondiMax) continue;
+      recordAggiornati.push(await client.recordPersonale.create({
+        data: {
+          utenteId,
+          esercizioId,
+          pesoMaxRaggiunto: peso,
+          secondiMax: secondi,
+          ...(dataRecord ? { dataRecord } : {})
+        },
+        include: includi
+      }));
     }
   }
 

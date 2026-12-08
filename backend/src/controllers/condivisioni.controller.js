@@ -37,6 +37,9 @@ function schedaPubblica(scheda) {
     esercizi: scheda.esercizi.map(e => ({
       serieTarget: e.serieTarget,
       repTarget: e.repTarget,
+      misura: e.misura,
+      secondiTarget: e.secondiTarget,
+      perLato: e.perLato,
       recuperoSecondi: e.recuperoSecondi,
       rpeTarget: e.rpeTarget,
       ordineEsecuzione: e.ordineEsecuzione,

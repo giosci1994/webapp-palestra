@@ -11,6 +11,7 @@
 
 import { z } from 'zod';
 import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
+import { leggiSecondiTarget } from '../utils/misuraSerie.js';
 
 /**
  * A number that may arrive as a number or as a numeric string ("5"). Anything
@@ -96,6 +97,30 @@ const ripetizioniFacoltative = () => z.string({ error: 'schedeSchema.repTargetNo
   .nullable()
   .optional();
 
+/**
+ * Optional target time of a timed exercise: seconds ("45") or a range
+ * ("30-60"), 1 to 3600 each. Null, empty or missing means none.
+ */
+export const secondiTargetFacoltativi = () => z.preprocess(
+  v => (v === '' ? null : v),
+  z.string({ error: 'schedeSchema.secondiTargetNonValidi' })
+    .refine(v => leggiSecondiTarget(v) !== null, { error: 'schedeSchema.secondiTargetNonValidi' })
+    .nullable()
+    .optional()
+);
+
+/** How the sets of an exercise are measured: reps (default) or time held */
+export const misuraFacoltativa = () => z.preprocess(
+  v => (v === null || v === '' ? undefined : v),
+  z.enum(['RIPETIZIONI', 'TEMPO'], { error: 'schedeSchema.misuraNonValida' }).optional()
+);
+
+/** The reps are counted for each side: a real boolean, or not sent */
+export const perLatoFacoltativo = () => z.preprocess(
+  v => (v === null ? undefined : v),
+  z.boolean({ error: 'schedeSchema.perLatoNonValido' }).optional()
+);
+
 /** The body itself is not an object (a list, for example) */
 const CORPO_NON_VALIDO = { error: 'schedeSchema.corpoNonValido' };
 
@@ -142,6 +167,11 @@ export const schemaEsercizioInScheda = z.object({
   esercizioId: numero('schedeSchema.esercizioIdNonValido', { min: 1, obbligatorio: 'schedeSchema.esercizioIdObbligatorio' }),
   serieTarget: numeroFacoltativo('schedeSchema.serieTargetNonValido', { max: 1000 }),
   repTarget: ripetizioniFacoltative(),
+  // Timed exercise (plank): its target time instead of reps; per side: the
+  // reps count for each side (see utils/misuraSerie.js)
+  misura: misuraFacoltativa(),
+  secondiTarget: secondiTargetFacoltativi(),
+  perLato: perLatoFacoltativo(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
   rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),
   note: z.string({ error: 'schedeSchema.noteNonValide' })
@@ -193,6 +223,9 @@ export const schemaAggiungiEsercizio = z.object({
   esercizioId: numero('schedeSchema.esercizioIdNonValido', { min: 1, obbligatorio: 'schedeSchema.esercizioIdObbligatorio' }),
   serieTarget: numeroFacoltativo('schedeSchema.serieTargetNonValido', { max: 1000 }),
   repTarget: ripetizioniFacoltative(),
+  misura: misuraFacoltativa(),
+  secondiTarget: secondiTargetFacoltativi(),
+  perLato: perLatoFacoltativo(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
   rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),
   alternative: alternativeFacoltative
@@ -202,6 +235,9 @@ export const schemaAggiungiEsercizio = z.object({
 export const schemaAggiornaEsercizioScheda = z.object({
   serieTarget: numeroFacoltativo('schedeSchema.serieTargetNonValido', { max: 1000 }),
   repTarget: ripetizioniFacoltative(),
+  misura: misuraFacoltativa(),
+  secondiTarget: secondiTargetFacoltativi(),
+  perLato: perLatoFacoltativo(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
   rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),
   // The column cannot be empty: no null here

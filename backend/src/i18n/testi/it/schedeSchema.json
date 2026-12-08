@@ -28,5 +28,8 @@
   "alternativaNonValida": "Ogni alternativa deve essere un ID esercizio valido",
   "alternativeTroppe": "Ogni esercizio può avere al massimo 3 alternative",
   "alternativeDuplicate": "Le alternative non possono contenere duplicati",
-  "alternativaUguale": "Un esercizio non può essere alternativa di sé stesso"
+  "alternativaUguale": "Un esercizio non può essere alternativa di sé stesso",
+  "secondiTargetNonValidi": "Il tempo previsto deve essere in secondi o una forbice di secondi (ad esempio 45 o 30-60, al massimo 3600)",
+  "misuraNonValida": "La misura deve essere ripetizioni o tempo",
+  "perLatoNonValido": "Il campo «per lato» deve essere vero o falso"
 }

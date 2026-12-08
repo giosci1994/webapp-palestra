@@ -13,6 +13,7 @@ import { pesoCorporeoDi, supportaCaricoConSegno } from '../utils/carico.js';
 import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 import { gruppiPerEsercizio } from '../utils/superset.js';
 import logger from '../utils/logger.js';
+import { SECONDI_MAX } from '../utils/misuraSerie.js';
 
 const DURATA_MIN = 1;
 export const DURATA_MAX = 600;
@@ -60,6 +61,34 @@ export async function gruppiDellaScheda(schedaId) {
   });
   return gruppiPerEsercizio(esercizi);
 }
+
+/** Whether each exercise of a plan counts its reps per side, as the plan is now. */
+export async function perLatoDellaScheda(schedaId) {
+  if (schedaId == null) return new Map();
+  const esercizi = await prisma.esercizioScheda.findMany({
+    where: { schedaId },
+    select: { esercizioId: true, perLato: true }
+  });
+  return new Map(esercizi.map(e => [e.esercizioId, e.perLato]));
+}
+
+/**
+ * The seconds of a timed set stated by the client: whole, from 1 to
+ * SECONDI_MAX. Missing or null means the set is by reps (null).
+ */
+export function leggiSecondiSerie(grezzo, n) {
+  if (grezzo == null || grezzo === '') return null;
+  const secondi = typeof grezzo === 'string' && /^\d+$/.test(grezzo) ? Number(grezzo) : grezzo;
+  if (!Number.isInteger(secondi) || secondi < 1 || secondi > SECONDI_MAX) {
+    throw new ErroreValidazione(n === undefined
+      ? t('sessioniController.campoNonValido', { campo: 'secondiEffettivi' })
+      : t('sessioniController.serie.secondiNonValidi', { n }));
+  }
+  return secondi;
+}
+
+/** The `perLato` flag stated by the client: only a real boolean, anything else is "not stated" (undefined). */
+export const leggiPerLato = grezzo => (typeof grezzo === 'boolean' ? grezzo : undefined);
 
 /** A number from a set or workout body, with the same parsing as the live routes. */
 export function leggiNumero(grezzo, campo, { intero = false, n } = {}) {
@@ -149,14 +178,18 @@ export function preparaSeriePassate(righe, { importazione = false } = {}) {
     if (peso < -500 || peso > 1000) throw new ErroreValidazione(t('sessioniController.serie.pesoNonValido', { n }));
     const esercizioPrevistoId = importazione ? null : leggiEsercizioPrevistoId(r.esercizioPrevistoId, esercizioId);
     const opzionale = (campo, intero) => (r[campo] != null ? leggiNumero(r[campo], campo, { intero, n }) : null);
+    const secondiEffettivi = leggiSecondiSerie(r.secondiEffettivi, n);
     const preparata = {
       esercizioId,
       esercizioPrevistoId,
       serieNumero,
       tipo: leggiTipo(r.tipo, prefissoSerie(n)),
       pesoEffettivo: peso,
-      repEffettive: rep,
+      // A timed set has no reps
+      repEffettive: secondiEffettivi === null ? rep : 0,
       rpe: opzionale('rpe', true),
+      secondiEffettivi,
+      perLato: leggiPerLato(r.perLato) ?? false,
       completato: importazione ? true : r.completato !== false,
       noteSerie: leggiTesto(r.noteSerie, 'noteSerie', n),
       distanzaKm: opzionale('distanzaKm', false),

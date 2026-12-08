@@ -11,6 +11,7 @@ import { consiglioAllenamento } from '../services/consiglio.service.js';
 import { chiaveGiorno, giorniDiFila, lunediDelGiorno, lunediLocale } from '../utils/date.js';
 import { idNumerico } from '../middleware/validazione.js';
 import { SOLO_LAVORO } from '../utils/tipiSerie.js';
+import { eATempo } from '../utils/misuraSerie.js';
 import { ErroreValidazione } from '../utils/errori.js';
 import { t } from '../i18n/index.js';
 import { stimaMassimale, isSerieDura, isSforzoAffidabile } from '../utils/massimali.js';
@@ -144,11 +145,19 @@ router.get('/consiglio', async (req, res, next) => {
   } catch (errore) { next(errore); }
 });
 
-/** true if set `a` is better than `b`: first the weight, then the reps, then the minutes. */
+/**
+ * true if set `a` is better than `b`: first the weight, then the reps, then
+ * the seconds held (timed sets, where the time comes first), then the minutes.
+ */
 function serieMigliore(a, b) {
   if (!b) return true;
-  const pa = [a.pesoEffettivo || 0, a.repEffettive || 0, a.durataMinuti || 0];
-  const pb = [b.pesoEffettivo || 0, b.repEffettive || 0, b.durataMinuti || 0];
+  // Timed sets: the longest time wins, the ballast only breaks a tie (the chart is in seconds)
+  if (eATempo(a) && eATempo(b)) {
+    if (a.secondiEffettivi !== b.secondiEffettivi) return a.secondiEffettivi > b.secondiEffettivi;
+    return (a.pesoEffettivo || 0) > (b.pesoEffettivo || 0);
+  }
+  const pa = [a.pesoEffettivo || 0, a.repEffettive || 0, a.secondiEffettivi || 0, a.durataMinuti || 0];
+  const pb = [b.pesoEffettivo || 0, b.repEffettive || 0, b.secondiEffettivi || 0, b.durataMinuti || 0];
   for (let i = 0; i < pa.length; i++) if (pa[i] !== pb[i]) return pa[i] > pb[i];
   return false;
 }
@@ -157,6 +166,7 @@ const inSintesi = (s) => ({
   data: s.sessione.dataInizio,
   peso: s.pesoEffettivo,
   rep: s.repEffettive,
+  secondi: s.secondiEffettivi ?? null,
   minuti: s.durataMinuti
 });
 
@@ -180,7 +190,7 @@ router.get('/muscoli', async (req, res, next) => {
     const serie = await prisma.logSerie.findMany({
       where: { completato: true, ...SOLO_LAVORO, sessione: { utenteId: req.utente.id, dataInizio: { gte: inizioPeriodo } } },
       select: {
-        sessioneId: true, pesoEffettivo: true, repEffettive: true, durataMinuti: true, rpe: true, tipo: true,
+        sessioneId: true, pesoEffettivo: true, repEffettive: true, secondiEffettivi: true, durataMinuti: true, rpe: true, tipo: true,
         esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, gruppoMuscoloSecondario: true, tipoCarico: true } },
         sessione: { select: { dataInizio: true } }
       }
@@ -344,8 +354,9 @@ async function pesateNelGrafico(utenteId, serie, resetDate) {
 //
 // One point per day: the best set (weight, then reps on a tie), the best
 // estimated max of the day and the true max, if any (1-rep set). For
-// bodyweight exercises the set with the most reps counts, for cardio the
-// minutes. Each point also marks whether the best set was logged as a backup
+// bodyweight exercises the set with the most reps counts, for timed exercises
+// (plank) the seconds held at the highest weight, for cardio the minutes.
+// The response says `aTempo` when the points are in seconds. Each point also marks whether the best set was logged as a backup
 // (`comeRiserva` and `esercizioPrevisto`).
 // With at least two points, `pesoCorporeo` carries the user's weigh-ins in the
 // chart's days (from the first point to the last, the last weigh-in of each
@@ -366,7 +377,7 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
           sessione: { utenteId: req.utente.id, dataInizio: { gte: resetDate } }
         },
         select: {
-          pesoEffettivo: true, repEffettive: true, durataMinuti: true, rpe: true,
+          pesoEffettivo: true, repEffettive: true, secondiEffettivi: true, durataMinuti: true, rpe: true,
           esercizioPrevistoId: true,
           esercizioPrevisto: { select: { id: true, nome: true, nomeIt: true } },
           sessione: { select: { dataInizio: true } }
@@ -400,11 +411,14 @@ router.get('/progressione/:esercizioId', async (req, res, next) => {
     res.json({
       successo: true,
       tipoCarico: esercizio?.tipoCarico ?? 'NORMALE',
+      aTempo: serie.some(eATempo),
       pesoCorporeo,
       dati: [...perGiorno.values()].map(p => ({
         data: p.data,
         peso: p.migliore.pesoEffettivo,
         rip: p.migliore.repEffettive,
+        // Seconds held: the points of a timed exercise (plank) are in seconds
+        secondi: p.migliore.secondiEffettivi ?? null,
         minuti: p.migliore.durataMinuti,
         stimato: p.stimato,
         rpeMedio: p.sforzi.length ? Math.round((p.sforzi.reduce((totale, rpe) => totale + rpe, 0) / p.sforzi.length) * 10) / 10 : null,

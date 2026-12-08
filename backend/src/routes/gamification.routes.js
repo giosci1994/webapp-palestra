@@ -221,24 +221,32 @@ router.get('/classifica-record', async (req, res, next) => {
       orderBy: { pesoMaxRaggiunto: 'desc' }
     });
 
-    // Group by exercise, take the top 3
+    // Group by exercise, take the top 3. A timed exercise (plank) is ranked by
+    // the longest time held, the others by the heaviest weight
     const perEsercizio = {};
     for (const r of records) {
       const eid = r.esercizioId;
       if (!perEsercizio[eid]) {
-        perEsercizio[eid] = {
-          esercizio: r.esercizio,
-          top: []
-        };
+        perEsercizio[eid] = { esercizio: r.esercizio, record: [], top: [] };
       }
-      // Avoid duplicates of the same user (take only the best record)
-      if (perEsercizio[eid].top.length < 3 && !perEsercizio[eid].top.find(voce => voce.utente.id === r.utenteId)) {
-        perEsercizio[eid].top.push({
-          utente: r.utente,
-          pesoMax: r.pesoMaxRaggiunto,
-          data: r.dataRecord
-        });
+      perEsercizio[eid].record.push(r);
+    }
+    for (const voce of Object.values(perEsercizio)) {
+      if (voce.record.some(r => r.secondiMax != null)) {
+        voce.record.sort((a, b) => (b.secondiMax ?? 0) - (a.secondiMax ?? 0) || b.pesoMaxRaggiunto - a.pesoMaxRaggiunto);
       }
+      for (const r of voce.record) {
+        // Avoid duplicates of the same user (take only the best record)
+        if (voce.top.length < 3 && !voce.top.find(v => v.utente.id === r.utenteId)) {
+          voce.top.push({
+            utente: r.utente,
+            pesoMax: r.pesoMaxRaggiunto,
+            secondiMax: r.secondiMax,
+            data: r.dataRecord
+          });
+        }
+      }
+      delete voce.record;
     }
 
     // Sort exercises by the size of their podium (up to 3), then by the best weight

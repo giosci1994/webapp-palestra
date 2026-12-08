@@ -22,7 +22,7 @@ import { creaNotifica } from '../services/notifiche.service.js';
 import { chiaveGiorno, fusoDi, inizioGiorno } from '../utils/date.js';
 import { creaEsercizio } from '../services/esercizi.service.js';
 import {
-  eliminaScheda, copiaEserciziScheda, INCLUDI_ALTERNATIVE, verificaAlternativeScheda, mappaAlternative
+  eliminaScheda, copiaEserciziScheda, INCLUDI_ALTERNATIVE, verificaAlternativeScheda, mappaAlternative, campiMisura, conPerLatoDiBase
 } from '../services/schede.service.js';
 import { normalizzaGruppi } from '../utils/superset.js';
 import { tagliaTitolo } from '../validators/schede.schema.js';
@@ -623,6 +623,7 @@ router.post('/schede', valida({ body: schemaNuovaScheda }), async (req, res, nex
     const trovati = await prisma.esercizio.count({ where: { id: { in: idEsercizi } } });
     if (trovati !== idEsercizi.length) throw new ErroreNonTrovato(t('ptRoutes.esercizioNonTrovato'));
     await verificaAlternativeScheda(normalizzati);
+    const conLato = await conPerLatoDiBase(normalizzati);
 
     const scheda = await prisma.schedaAllenamento.create({
       data: {
@@ -632,12 +633,13 @@ router.post('/schede', valida({ body: schemaNuovaScheda }), async (req, res, nex
         livello: livello || 'BASE',
         visibilita: 'PERSONALE',
         esercizi: {
-          create: normalizzaGruppi(normalizzati).map((e, i) => {
+          create: normalizzaGruppi(conLato).map((e, i) => {
             const alternative = mappaAlternative(e.alternative);
             return {
               esercizioId: e.esercizioId,
               serieTarget: parseInt(e.serieTarget) || 3,
-              repTarget: e.repTarget || '8-12',
+              repTarget: e.misura === 'TEMPO' ? null : (e.repTarget || '8-12'),
+              ...campiMisura(e),
               // 0 is a valid pause between the members of a superset
               recuperoSecondi: e.recuperoSecondi != null ? parseInt(e.recuperoSecondi) : 90,
               rpeTarget: e.rpeTarget != null && e.rpeTarget !== '' ? parseInt(e.rpeTarget, 10) : null,

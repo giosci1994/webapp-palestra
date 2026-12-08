@@ -50,7 +50,9 @@
     "livelloNonValido": "Set {n}: invalid level",
     "campoNonValido": "Set {n}: \"{campo}\" is not valid",
     "testoTroppoLungo": "Set {n}: \"{campo}\" can't be longer than {max} characters",
-    "esercizioNonTrovato": "Set {n}: the exercise doesn't exist"
+    "esercizioNonTrovato": "Set {n}: the exercise doesn't exist",
+    "secondiNonValidi": "Set {n}: invalid seconds (1 to 3600)",
+    "tempoSenzaSecondi": "Set {n}: a timed set needs its seconds"
   },
   "allenamentoInCorso": "You already have a workout in progress",
   "riaperturaScadutaGiorno": "A workout closed automatically can only be resumed on the same day",

@@ -194,6 +194,7 @@ describe('formattaPerStorico', () => {
     assert.deepEqual(esercizi[0].serie.map(s => s.id), [10, 11]);
     assert.deepEqual(esercizi[1].serie[0], {
       id: 12, serieNumero: 1, tipo: 'LAVORO', pesoEffettivo: 20, repEffettive: 12,
+      secondiEffettivi: null, perLato: false,
       rpe: null, durataMinuti: null, livelloResistenza: null, distanzaKm: null, velocitaKmh: null,
       esercizioPrevistoId: null, esercizioPrevisto: null
     });
