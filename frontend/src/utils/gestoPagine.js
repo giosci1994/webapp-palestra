@@ -36,20 +36,20 @@ export const SELETTORE_ESCLUSI = [
 ].join(', ');
 
 /** Index of a page in the bottom bar, -1 if it is not one of them. */
-export function indiceIsola(percorso) {
-  return PAGINE_ISOLA.indexOf(percorso);
+export function indiceIsola(percorso, pagine = PAGINE_ISOLA) {
+  return pagine.indexOf(percorso);
 }
 
 /** Whether the swipe between pages works on this page. */
-export function gestoAttivo(percorso) {
-  return indiceIsola(percorso) >= 0 && percorso !== PAGINA_ALLENAMENTO;
+export function gestoAttivo(percorso, pagine = PAGINE_ISOLA) {
+  return indiceIsola(percorso, pagine) >= 0 && percorso !== PAGINA_ALLENAMENTO;
 }
 
 /** The page next to this one (verso +1 = next, -1 = previous), or null. */
-export function paginaVicina(percorso, verso) {
-  const i = indiceIsola(percorso);
+export function paginaVicina(percorso, verso, pagine = PAGINE_ISOLA) {
+  const i = indiceIsola(percorso, pagine);
   if (i < 0) return null;
-  return PAGINE_ISOLA[i + verso] ?? null;
+  return pagine[i + verso] ?? null;
 }
 
 /**
@@ -59,13 +59,13 @@ export function paginaVicina(percorso, verso) {
  * @returns {{tipo: 'scheda', indice: number} | {tipo: 'pagina', percorso: string} | {tipo: 'fermo'} | null}
  *   null: no swipe on this page; 'fermo': nothing past this side (the page resists).
  */
-export function destinazioneGesto(percorso, verso, schede = null) {
-  if (!gestoAttivo(percorso)) return null;
+export function destinazioneGesto(percorso, verso, schede = null, pagine = PAGINE_ISOLA) {
+  if (!gestoAttivo(percorso, pagine)) return null;
   if (schede && schede.conteggio > 1) {
     const indice = schede.indice + verso;
     if (indice >= 0 && indice < schede.conteggio) return { tipo: 'scheda', indice };
   }
-  const vicina = paginaVicina(percorso, verso);
+  const vicina = paginaVicina(percorso, verso, pagine);
   return vicina ? { tipo: 'pagina', percorso: vicina } : { tipo: 'fermo' };
 }
 
@@ -110,9 +110,9 @@ export function escluso(elemento, fino = null, stile = (e) => globalThis.getComp
  * the right) or 'indietro' (the old one slides away to the right). Between two
  * pages of the bar their order decides; otherwise "back" is indietro.
  */
-export function direzioneTransizione(da, a, tipoNavigazione) {
-  const i = indiceIsola(da);
-  const j = indiceIsola(a);
+export function direzioneTransizione(da, a, tipoNavigazione, pagine = PAGINE_ISOLA) {
+  const i = indiceIsola(da, pagine);
+  const j = indiceIsola(a, pagine);
   if (i >= 0 && j >= 0 && i !== j) return j > i ? 'avanti' : 'indietro';
   return tipoNavigazione === 'POP' ? 'indietro' : 'avanti';
 }
@@ -123,6 +123,6 @@ export function immersiva(percorso) {
 }
 
 /** Whether the bottom bar link to `percorso` replaces the current history entry (same rule as BarraNavigazione). */
-export function sostituisceStoria(da, percorso) {
-  return percorso === PAGINE_ISOLA[0] || da !== PAGINE_ISOLA[0];
+export function sostituisceStoria(da, percorso, pagine = PAGINE_ISOLA) {
+  return percorso === pagine[0] || da !== pagine[0];
 }

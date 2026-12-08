@@ -1,0 +1,35 @@
+{
+  "titolo": "Modules",
+  "descrizione": "Choose which features appear in the menu and on Home. Your data stays saved and comes back whenever you turn a module back on.",
+  "avvisoRottaSpenta": "The \"{modulo}\" module is turned off.",
+  "gestisciNelProfilo": "Manage in Profile",
+  "classifiche": {
+    "titolo": "Leaderboards",
+    "descrizione": "Experience points, levels, badges and gym leaderboards."
+  },
+  "affluenza": {
+    "titolo": "Crowd level",
+    "descrizione": "Gym crowd chart, live status and best times to train."
+  },
+  "assistente": {
+    "titolo": "AI Coach",
+    "descrizione": "Chat with the AI assistant for workout and recovery questions."
+  },
+  "chat": {
+    "titolo": "Chat",
+    "descrizione": "Direct messages and contact requests with other members."
+  },
+  "pt": {
+    "titolo": "Personal trainer",
+    "descrizione": "Find a personal trainer and see your trainer's board on Home.",
+    "descrizionePerPt": "Hides Find a trainer; your Trainer dashboard stays active."
+  },
+  "pianificazione": {
+    "titolo": "Schedule",
+    "descrizione": "Workout calendar, scheduled sessions and today's reminder."
+  },
+  "composizione": {
+    "titolo": "Body composition",
+    "descrizione": "Weight, body measurements and smart scale charts."
+  }
+}

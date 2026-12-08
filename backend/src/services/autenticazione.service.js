@@ -23,6 +23,7 @@ import { nuovoToken, improntaToken, tokenSuccessivo } from '../utils/token.js';
 import { attesaPer, registraErrore, azzeraTentativi } from '../utils/tentativiAccesso.js';
 import { scollegaSessioni } from '../socket/sessioni.js';
 import { revocaTuttiITokenPersonali } from './tokenPersonali.service.js';
+import { moduliSpentiAllineati } from '../utils/moduli.js';
 
 // Argon2id configuration
 const ARGON2_CONFIG = {
@@ -209,7 +210,9 @@ export const CAMPI_ACCESSO = {
   emailVerificata: true,
   lingua: true,
   tema: true,
-  scalaSforzo: true
+  scalaSforzo: true,
+  gamificationAttiva: true,
+  moduliSpenti: true
 };
 
 /**
@@ -299,7 +302,9 @@ export async function apriSessione(utente, { ricordaDispositivo = false, disposi
       ruoloRichiesto: utente.ruoloRichiesto,
       lingua: utente.lingua ?? null,
       tema: utente.tema ?? null,
-      scalaSforzo: utente.scalaSforzo ?? null
+      scalaSforzo: utente.scalaSforzo ?? null,
+      gamificationAttiva: utente.gamificationAttiva !== false,
+      moduliSpenti: moduliSpentiAllineati(utente)
     }
   };
 }

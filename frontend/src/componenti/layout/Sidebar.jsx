@@ -9,6 +9,7 @@ import { useAuth } from '../../contesti/AuthContesto.jsx';
 import { useSocket } from '../../contesti/SocketContesto.jsx';
 import { useLingua } from '../../hooks/useLingua.js';
 import { RUOLI } from '../../utils/costanti.js';
+import { filtraVociMenu } from '../../utils/moduli.js';
 import { api } from '../../config/api.js';
 import CampanellaNotifiche from '../comuni/CampanellaNotifiche.jsx';
 import { motion } from 'framer-motion';
@@ -47,6 +48,7 @@ const MENU_PT = [
 export default function Sidebar({ isCollapsed, setIsCollapsed }) {
   const { t } = useLingua();
   const { utente, logout, isAdmin, isPT } = useAuth();
+  const vociMenu = filtraVociMenu(MENU_PRINCIPALE, utente);
   const { on } = useSocket();
   const [badgeSuggerimenti, setBadgeSuggerimenti] = useState(0);
 
@@ -112,7 +114,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
 
       {/* Main menu */}
       <nav className="flex-1 px-3 py-4 flex flex-col gap-1 overflow-y-auto no-scrollbar">
-        {MENU_PRINCIPALE.map((item) => {
+        {vociMenu.map((item) => {
           const { Icona } = item;
           return (
             <NavLink key={item.percorso} to={item.percorso} className={classeLink} title={isCollapsed ? t(item.chiave) : undefined}>

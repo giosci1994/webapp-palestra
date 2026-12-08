@@ -17,7 +17,7 @@ import RitaglioFoto from '../componenti/comuni/RitaglioFoto.jsx';
 import { useState, useRef, useEffect, useEffectEvent } from 'react';
 import {
   User, Shield, Dumbbell, Lock, CreditCard, FileText, Trash2,
-  Sparkles, AlertCircle, ExternalLink, Building, LogOut,
+  AlertCircle, ExternalLink, Building, LogOut,
   Pencil, Download, Smartphone, Monitor, KeyRound, Bell, MessageCircle, Heart, Camera,
   Hourglass, Scale, Ruler, Cake, Target, BarChart3, Trophy, Coffee, Cookie
 } from 'lucide-react';
@@ -25,8 +25,10 @@ import ImpostazioniNotifiche from '../componenti/specifici/ImpostazioniNotifiche
 import SceltaLingua from '../componenti/specifici/SceltaLingua.jsx';
 import SceltaTema from '../componenti/specifici/SceltaTema.jsx';
 import SceltaScalaSforzo from '../componenti/specifici/SceltaScalaSforzo.jsx';
+import SezioneModuli from '../componenti/specifici/SezioneModuli.jsx';
 import TokenApiPersonali from '../componenti/specifici/TokenApiPersonali.jsx';
 import ImportaAllenamenti from '../componenti/specifici/ImportaAllenamenti.jsx';
+import { moduloAttivo } from '../utils/moduli.js';
 
 // `v` is the value saved on the account, `chiave` the translation key of its label
 const OBIETTIVI = [
@@ -76,12 +78,13 @@ export default function Profilo() {
   const fileRef = useRef(null);
   // The visible tabs; the initial one can be picked from the address,
   // for example /profilo?tab=sicurezza
-  const tabVisibili = TABS.filter(tab => tab.id !== 'pt' || utente?.ruolo === 'UTENTE');
+  const tabVisibili = TABS.filter(tab => tab.id !== 'pt' || (utente?.ruolo === 'UTENTE' && moduloAttivo('pt', utente)));
   const [parametri] = useSearchParams();
-  const [tabAttivo, setTabAttivo] = useState(() => {
+  const [tabScelto, setTabAttivo] = useState(() => {
     const richiesta = parametri.get('tab');
     return tabVisibili.some(tab => tab.id === richiesta) ? richiesta : 'profilo';
   });
+  const tabAttivo = tabVisibili.some(tab => tab.id === tabScelto) ? tabScelto : 'profilo';
 
   // Profile data form
   const [form, setForm] = useState({
@@ -89,7 +92,6 @@ export default function Profilo() {
     genere: '', obiettivoFitness: '', palestraId: ''
   });
   const [visibilita, setVisibilita] = useState(VIS_DEFAULT);
-  const [gamificationAttiva, setGamificationAttiva] = useState(true);
   const [durataChat, setDurataChat] = useState(7);
   const [erroreDurataChat, setErroreDurataChat] = useState('');
   const [avatarPreview, setAvatarPreview] = useState(null);
@@ -174,7 +176,6 @@ export default function Profilo() {
       palestraId: utente.palestra?.id || utente.palestraId || ''
     });
     setAvatarPreview(utente.immagineProfilo || null);
-    setGamificationAttiva(utente.gamificationAttiva !== false);
     setDurataChat(utente.chatRetentionGiorni ?? 7);
     try { setVisibilita({ ...VIS_DEFAULT, ...JSON.parse(utente.preferenzeVisibilita || '{}') }); }
     catch { setVisibilita(VIS_DEFAULT); }
@@ -394,10 +395,12 @@ export default function Profilo() {
                 <span className="text-[10px] text-[var(--testo-terziario)]">{t('profilo.dal', { data: formattaData(utente?.dataRegistrazione) })}</span>
               </div>
             </div>
-            <div className="text-center shrink-0 hidden sm:block">
-              <p className="text-2xl font-extrabold testo-gradient">{utente?.puntiEsperienza || 0}</p>
-              <p className="text-[10px] text-[var(--testo-terziario)] uppercase tracking-wider">XP</p>
-            </div>
+            {moduloAttivo('classifiche', utente) && (
+              <div className="text-center shrink-0 hidden sm:block">
+                <p className="text-2xl font-extrabold testo-gradient">{utente?.puntiEsperienza || 0}</p>
+                <p className="text-[10px] text-[var(--testo-terziario)] uppercase tracking-wider">XP</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -495,10 +498,12 @@ export default function Profilo() {
                       <input type="number" value={form.altezzaCm} onChange={e => setForm(p => ({...p, altezzaCm: e.target.value}))} className="campo-input" placeholder="175" min="0" inputMode="numeric" disabled={!modificaAbilitata} />
                     </div>
                   </div>
-                  <Link to="/composizione" className="flex items-center justify-between px-card-inner py-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors group">
-                    <span className="text-sm font-semibold flex items-center gap-2">{t('profilo.dati.composizione')} <span className="text-xs font-normal text-[var(--testo-terziario)]">{t('profilo.dati.composizioneDettaglio')}</span></span>
-                    <span className="text-[var(--testo-terziario)] group-hover:text-[var(--accent)] transition-colors">→</span>
-                  </Link>
+                  {moduloAttivo('composizione', utente) && (
+                    <Link to="/composizione" className="flex items-center justify-between px-card-inner py-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)] hover:bg-[var(--accent-dim)] transition-colors group">
+                      <span className="text-sm font-semibold flex items-center gap-2">{t('profilo.dati.composizione')} <span className="text-xs font-normal text-[var(--testo-terziario)]">{t('profilo.dati.composizioneDettaglio')}</span></span>
+                      <span className="text-[var(--testo-terziario)] group-hover:text-[var(--accent)] transition-colors">→</span>
+                    </Link>
+                  )}
 
                   <div>
                     <label className="block text-xs text-[var(--testo-terziario)] mb-1"><Building size={12} className="inline mr-1" />{t('profilo.dati.palestra')}</label>
@@ -533,8 +538,10 @@ export default function Profilo() {
 
               <SceltaScalaSforzo />
 
+              <SezioneModuli />
+
               {/* Professional account: become a Personal Trainer (standard users only) */}
-              {utente?.ruolo === 'UTENTE' && (
+              {utente?.ruolo === 'UTENTE' && moduloAttivo('pt', utente) && (
                 <div className="glass-card overflow-hidden">
                   <div className="p-card-inner border-b border-[var(--bordo-light)]">
                     <h3 className="font-bold text-lg flex items-center gap-2"><Dumbbell size={20} className="text-[var(--accent)]" /> {t('profilo.professionale.titolo')}</h3>
@@ -604,27 +611,8 @@ export default function Profilo() {
                   ))}
                 </div>
               </div>
-              {/* Gamification */}
-              <div className="glass-card overflow-hidden">
-                <div className="p-card-inner border-b border-[var(--bordo-light)]">
-                  <h3 className="font-bold text-lg flex items-center gap-2"><Sparkles size={20} className="text-[var(--avviso)]" /> {t('profilo.privacy.gamification')}</h3>
-                </div>
-                <div className="p-card-inner">
-                  <div className="flex items-center justify-between px-card-inner py-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)]">
-                    <span className="text-sm flex items-center gap-2">{t('profilo.privacy.gamificationPartecipa')}</span>
-                    <Toggle attivo={gamificationAttiva} onClick={async () => {
-                      const nv = !gamificationAttiva; setGamificationAttiva(nv);
-                      try { const r = await api.patch('/utenti/profilo', { gamificationAttiva: nv }); aggiornaUtente(r.dati); }
-                      catch { setGamificationAttiva(!nv); }
-                    }} />
-                  </div>
-                  <p className="text-[10px] text-[var(--testo-terziario)] mt-2 px-1">
-                    {gamificationAttiva ? t('profilo.privacy.gamificationAttiva') : t('profilo.privacy.gamificationDisattivata')}
-                  </p>
-                </div>
-              </div>
               {/* How long the messages sent in the chat are kept */}
-              <div className="glass-card overflow-hidden mt-6">
+              <div className="glass-card overflow-hidden">
                 <div className="p-card-inner border-b border-[var(--bordo-light)]">
                   <h3 className="font-bold text-lg flex items-center gap-2"><MessageCircle size={20} className="text-[var(--accent)]" /> {t('profilo.privacy.chat.titolo')}</h3>
                   <p className="text-xs text-[var(--testo-terziario)] mt-1">{t('profilo.privacy.chat.descrizione')}</p>

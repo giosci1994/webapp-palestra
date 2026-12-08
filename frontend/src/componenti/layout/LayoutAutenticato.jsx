@@ -17,6 +17,7 @@ import { AllenamentoInCorsoProvider } from '../../contesti/AllenamentoInCorsoCon
 import { NotificheProvider } from '../../contesti/NotificheContesto.jsx';
 import BarraAllenamentoInCorso from '../specifici/BarraAllenamentoInCorso.jsx';
 import PaginaSfogliabile from './PaginaSfogliabile.jsx';
+import { moduloAttivo } from '../../utils/moduli.js';
 
 export default function LayoutAutenticato() {
   const { autenticato, caricamento, utente } = useAuth();
@@ -88,7 +89,9 @@ export default function LayoutAutenticato() {
           {!isImmersivo && <NovitaStorie onOccupato={setStorieOccupate} />}
 
           {/* When the app opens: the workout scheduled for today */}
-          <PromemoriaAllenamento inAttesa={isImmersivo || storieOccupate} />
+          {moduloAttivo('pianificazione', utente) && (
+            <PromemoriaAllenamento inAttesa={isImmersivo || storieOccupate} />
+          )}
         </div>
       </NotificheProvider>
     </AllenamentoInCorsoProvider>

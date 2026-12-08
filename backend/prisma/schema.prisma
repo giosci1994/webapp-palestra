@@ -150,6 +150,7 @@ model Utente {
   // Onboarding & compliance
   profiloCompletato    Boolean   @default(false) @map("profilo_completato")
   gamificationAttiva   Boolean   @default(true)  @map("gamification_attiva")
+  moduliSpenti         String?   @map("moduli_spenti")          // JSON array of disabled module keys (e.g. '["classifiche","affluenza"]'); null = all enabled
   ruoloRichiesto       Ruolo?    @map("ruolo_richiesto")       // If they asked for a role change (e.g. PT)
   accettazioneToS      DateTime? @map("accettazione_tos")
   accettazionePrivacy  DateTime? @map("accettazione_privacy")

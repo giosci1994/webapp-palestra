@@ -7,6 +7,8 @@
 // per workout (POST /sessioni/:id/affluenza); "Skip" and "I'm not at the gym"
 // are remembered only on this phone, per workout.
 
+import { moduloAttivo } from './moduli.js';
+
 /** The levels, as saved by the server: 0 empty … 3 packed */
 export const LIVELLI_AFFLUENZA = [0, 1, 2, 3];
 
@@ -27,7 +29,7 @@ export const chiaveBannerAffluenza = sessioneId => `gymmaster_affluenza_${sessio
  * @param {{ sessione?: object|null, utente?: object|null, chiusoQui?: boolean, adesso?: number }} dati
  */
 export function mostraBannerAffluenza({ sessione, utente, chiusoQui = false, adesso = Date.now() }) {
-  if (!sessione || !utente?.palestraId) return false;
+  if (!sessione || !utente?.palestraId || !moduloAttivo('affluenza', utente)) return false;
   if (sessione.dataFine || sessione.affluenzaSegnalata === true || chiusoQui) return false;
   const inizio = Date.parse(sessione.dataInizio);
   if (Number.isNaN(inizio)) return false;

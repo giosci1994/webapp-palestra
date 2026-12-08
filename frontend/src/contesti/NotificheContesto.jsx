@@ -17,7 +17,9 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { useLocation } from 'react-router-dom';
 import { api } from '../config/api.js';
 import { useSocket } from './SocketContesto.jsx';
+import { useAuth } from './AuthContesto.jsx';
 import { conNuova, conLetta, tutteLette, senza, NOTIFICHE_MAX } from '../utils/notifiche.js';
+import { moduloAttivo } from '../utils/moduli.js';
 
 const Contesto = createContext(null);
 
@@ -31,6 +33,8 @@ function leggiOraEAlRitorno(leggi) {
 
 export function NotificheProvider({ children }) {
   const { on } = useSocket();
+  const { utente } = useAuth();
+  const chatAttiva = moduloAttivo('chat', utente);
   const { pathname } = useLocation();
   const [notifiche, setNotifiche] = useState([]);
   const [nonLette, setNonLette] = useState(0);
@@ -52,12 +56,13 @@ export function NotificheProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (!chatAttiva) return;
     let attivo = true;
     const smetti = leggiOraEAlRitorno(() => api.get('/chat/non-letti')
       .then(risposta => { if (attivo) setMessaggiNonLetti(risposta.dati?.totale || 0); })
       .catch(() => {}));
     return () => { attivo = false; smetti(); };
-  }, [pathname]);
+  }, [pathname, chatAttiva]);
 
   useEffect(() => on('notifica:nuova', (notifica) => {
     setNotifiche(prec => conNuova(prec, notifica));
@@ -93,7 +98,10 @@ export function NotificheProvider({ children }) {
   }, []);
 
   return (
-    <Contesto.Provider value={{ notifiche, nonLette, caricate, messaggiNonLetti, apri, segnaTutteLette, elimina, eliminaTutte }}>
+    <Contesto.Provider value={{
+      notifiche, nonLette, caricate, messaggiNonLetti: chatAttiva ? messaggiNonLetti : 0,
+      apri, segnaTutteLette, elimina, eliminaTutte
+    }}>
       {children}
     </Contesto.Provider>
   );

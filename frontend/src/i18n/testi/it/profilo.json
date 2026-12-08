@@ -70,10 +70,6 @@
       "statistiche": "Mostra statistiche allenamenti",
       "record": "Mostra record personali"
     },
-    "gamification": "Gamification",
-    "gamificationPartecipa": "Partecipa a classifiche e badge",
-    "gamificationAttiva": "Punti esperienza, livelli e classifiche sono attivi.",
-    "gamificationDisattivata": "Gamification disattivata — non apparirai nelle classifiche. Puoi riattivare in qualsiasi momento.",
     "chat": {
       "titolo": "Messaggi in chat",
       "descrizione": "I messaggi che invii si cancellano da soli dopo questo tempo, anche per chi li ha ricevuti.",

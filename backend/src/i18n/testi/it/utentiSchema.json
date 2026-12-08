@@ -10,6 +10,7 @@
   "obiettivoNonValido": "L'obiettivo deve essere un testo di al massimo 100 caratteri",
   "preferenzeNonValide": "Le preferenze di visibilità devono essere un oggetto di scelte vero/falso",
   "gamificationNonValida": "L'impostazione della gamification deve essere vero o falso",
+  "moduliNonValidi": "I moduli disattivati devono essere un elenco di moduli validi",
   "consensoNonValido": "Il consenso deve essere vero o falso",
   "bioNonValida": "La bio deve essere un testo",
   "bioOnboardingNonValida": "La bio deve essere un testo di al massimo 200 caratteri",

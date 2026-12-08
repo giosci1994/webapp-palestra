@@ -14,6 +14,7 @@ import {
 import { ErroreNonAutorizzato } from '../utils/errori.js';
 import { t } from '../i18n/index.js';
 import { creaNotifica, notificaAdmin } from '../services/notifiche.service.js';
+import { allineaModuliEGamification, moduliSpentiAllineati } from '../utils/moduli.js';
 
 const router = Router();
 
@@ -167,10 +168,27 @@ router.patch('/completa-profilo', valida({ body: schemaCompletaProfilo }), async
     const {
       tipoAccount, immagineProfilo, dataNascita, genere,
       pesoKg, altezzaCm, obiettivoFitness,
-      preferenzeVisibilita, gamificationAttiva,
+      preferenzeVisibilita, gamificationAttiva, moduliSpenti,
       accettaToS, accettaPrivacy,
       bio, specializzazioni, anniEsperienza, certificazioni, contattoPubblico, tariffaIndicativa
     } = req.body;
+
+    let campiModuli = {};
+    if (moduliSpenti !== undefined || gamificationAttiva !== undefined) {
+      let attuale = null;
+      if (moduliSpenti === undefined) {
+        attuale = await prisma.utente.findUnique({
+          where: { id: req.utente.id },
+          select: { moduliSpenti: true, gamificationAttiva: true }
+        });
+      }
+      campiModuli = allineaModuliEGamification({
+        moduliSpenti,
+        gamificationAttiva,
+        moduliSpentiAttuali: attuale?.moduliSpenti ?? null,
+        gamificationAttivaAttuale: attuale?.gamificationAttiva ?? true
+      });
+    }
 
     const datiAggiornamento = {
       profiloCompletato: true,
@@ -181,7 +199,7 @@ router.patch('/completa-profilo', valida({ body: schemaCompletaProfilo }), async
       ...(altezzaCm && { altezzaCm: parseInt(altezzaCm) }),
       ...(obiettivoFitness && { obiettivoFitness }),
       ...(preferenzeVisibilita && { preferenzeVisibilita: JSON.stringify(preferenzeVisibilita) }),
-      ...(gamificationAttiva !== undefined && { gamificationAttiva }),
+      ...campiModuli,
       ...(accettaToS && { accettazioneToS: new Date() }),
       ...(accettaPrivacy && { accettazionePrivacy: new Date() }),
       // Professional profile (personal trainer onboarding)
@@ -207,12 +225,15 @@ router.patch('/completa-profilo', valida({ body: schemaCompletaProfilo }), async
         immagineProfilo: true, dataNascita: true, genere: true,
         pesoKg: true, altezzaCm: true, obiettivoFitness: true,
         preferenzeVisibilita: true, profiloCompletato: true,
-        gamificationAttiva: true, ruoloRichiesto: true,
+        gamificationAttiva: true, moduliSpenti: true, ruoloRichiesto: true,
         palestraId: true, puntiEsperienza: true
       }
     });
 
-    res.json({ successo: true, dati: utenteAggiornato });
+    res.json({
+      successo: true,
+      dati: { ...utenteAggiornato, moduliSpenti: moduliSpentiAllineati(utenteAggiornato) }
+    });
   } catch (errore) { next(errore); }
 });
 

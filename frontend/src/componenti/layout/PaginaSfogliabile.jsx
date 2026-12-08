@@ -19,12 +19,14 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useNavigationType, useOutlet } from 'react-router-dom';
+import { useAuth } from '../../contesti/AuthContesto.jsx';
 import { SchedeContesto } from '../../hooks/useSchedeSfogliabili.js';
 import { AnimatePresence, motion, animate, useMotionValue, useReducedMotion } from 'framer-motion';
 import {
-  BORDO_LIBERO, destinazioneGesto, direzioneMovimento, direzioneTransizione, escluso, gestoAttivo,
+  BORDO_LIBERO, PAGINE_ISOLA, destinazioneGesto, direzioneMovimento, direzioneTransizione, escluso, gestoAttivo,
   immersiva, nelBordo, sostituisceStoria, superaSoglia
 } from '../../utils/gestoPagine.js';
+import { filtraVociMenu } from '../../utils/moduli.js';
 import { schedaDopoTrascinamento, posizioneDuranteTrascinamento } from '../../utils/trascinamento.js';
 
 const MOLLA = { type: 'spring', stiffness: 420, damping: 38 };
@@ -68,12 +70,14 @@ function Foglio({ children, custom, ditoAttivoRef }) {
 }
 
 export default function PaginaSfogliabile({ avvolgi }) {
+  const { utente } = useAuth();
   const location = useLocation();
   const tipo = useNavigationType();
   const navigate = useNavigate();
   const ridotto = useReducedMotion();
   const percorso = location.pathname;
   const outlet = useOutlet();
+  const pagineAttive = filtraVociMenu(PAGINE_ISOLA.map(p => ({ percorso: p })), utente).map(v => v.percorso);
   const schede = useRef(null);
   const contenitore = useRef(null);
   const gesto = useRef(null);
@@ -85,14 +89,14 @@ export default function PaginaSfogliabile({ avvolgi }) {
   if (stato.percorso !== percorso) {
     const direzione = immersiva(stato.percorso) || immersiva(percorso)
       ? 'nessuna'
-      : direzioneTransizione(stato.percorso, percorso, tipo);
+      : direzioneTransizione(stato.percorso, percorso, tipo, pagineAttive);
     setStato({ percorso, direzione });
   }
   const custom = { direzione: stato.direzione, ridotto: !!ridotto };
 
   // What the window listeners read: the latest values of this render
-  const attuale = useRef({ percorso, ridotto, navigate });
-  useLayoutEffect(() => { attuale.current = { percorso, ridotto, navigate }; });
+  const attuale = useRef({ percorso, ridotto, navigate, pagineAttive });
+  useLayoutEffect(() => { attuale.current = { percorso, ridotto, navigate, pagineAttive }; });
 
   // On the window, so a touch in the band near the screen edge (outside the
   // page column) is seen too: the iOS back swipe starts there
@@ -100,16 +104,16 @@ export default function PaginaSfogliabile({ avvolgi }) {
     const chiudi = () => { gesto.current = null; };
 
     const inizia = (e) => {
-      const { percorso } = attuale.current;
+      const { percorso, pagineAttive: pagine } = attuale.current;
       if (e.pointerType === 'mouse' || !e.isPrimary) return;
       const larghezza = window.innerWidth;
       const indietroIos = iosInstallata() && e.clientX < BORDO_LIBERO && !/^\/allenamento\/.+/.test(percorso);
       if (!indietroIos) {
-        if (!gestoAttivo(percorso) || nelBordo(e.clientX, larghezza)) return;
+        if (!gestoAttivo(percorso, pagine) || nelBordo(e.clientX, larghezza)) return;
         // Only on the page: not on the bottom bar, windows or bubbles outside it
         if (!contenitore.current?.contains(e.target) || escluso(e.target, contenitore.current)) return;
       }
-      gesto.current = { x0: e.clientX, y0: e.clientY, t0: e.timeStamp, larghezza, indietroIos, modo: null, percorso };
+      gesto.current = { x0: e.clientX, y0: e.clientY, t0: e.timeStamp, larghezza, indietroIos, modo: null, percorso, pagine };
     };
 
     const muovi = (e) => {
@@ -129,7 +133,7 @@ export default function PaginaSfogliabile({ avvolgi }) {
           g.modo = 'indietro';
         } else {
           const registrate = schede.current?.percorso === percorso ? schede.current : null;
-          const dest = destinazioneGesto(percorso, verso, registrate);
+          const dest = destinazioneGesto(percorso, verso, registrate, g.pagine);
           if (!dest) { chiudi(); return; }
           g.verso = verso;
           g.dest = dest;
@@ -187,7 +191,7 @@ export default function PaginaSfogliabile({ avvolgi }) {
         return;
       }
       if (valido && g.dest.tipo === 'pagina') {
-        navigate(g.dest.percorso, { replace: sostituisceStoria(percorso, g.dest.percorso) });
+        navigate(g.dest.percorso, { replace: sostituisceStoria(percorso, g.dest.percorso, g.pagine) });
       } else {
         torna();
       }

@@ -10,6 +10,7 @@
   "obiettivoNonValido": "The fitness goal must be text of at most 100 characters",
   "preferenzeNonValide": "The visibility preferences must be an object of true/false choices",
   "gamificationNonValida": "The gamification setting must be true or false",
+  "moduliNonValidi": "The disabled modules must be a list of known module keys",
   "consensoNonValido": "The consent must be true or false",
   "bioNonValida": "The bio must be text",
   "bioOnboardingNonValida": "The bio must be text of at most 200 characters",

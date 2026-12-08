@@ -32,7 +32,7 @@ const CAMPI = [
   'descrizione', 'linkVideo', 'nomeCatena', 'citta', 'indirizzo', 'nazione', 'googlePlaceId', 'categoria',
   'muscoliBersaglio', 'visibile', 'priorita', 'motivoRifiuto', 'livello', 'attiva', 'sottotitolo',
   'dataNascita', 'pesoKg', 'altezzaCm', 'genere', 'bio', 'obiettivoFitness', 'immagineProfilo',
-  'preferenzeVisibilita', 'gamificationAttiva', 'tipoAccount', 'anniEsperienza', 'specializzazioni',
+  'preferenzeVisibilita', 'gamificationAttiva', 'moduliSpenti', 'tipoAccount', 'anniEsperienza', 'specializzazioni',
   'certificazioni', 'contattoPubblico', 'tariffaIndicativa', 'accettaToS', 'accettaPrivacy', 'lingua',
   'conferma', 'vecchiaPassword', 'nuovaPassword', 'notePT', 'pesoEffettivo', 'repEffettive', 'serieNumero',
   'visibilita', 'ids', 'subscription', 'endpoint', 'domanda', 'conversazioneId',

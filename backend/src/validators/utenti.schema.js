@@ -13,6 +13,7 @@
 import { z } from 'zod';
 import { Ruolo, StatoUtente } from '@prisma/client';
 import { ID_MASSIMO } from '../middleware/validazione.js';
+import { elencoModuliValido } from '../utils/moduli.js';
 
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 
@@ -132,6 +133,7 @@ export const schemaCompletaProfilo = z.object({
   obiettivoFitness: campo('utentiSchema.obiettivoNonValido', oNullo(testoFinoA(100))),
   preferenzeVisibilita: campo('utentiSchema.preferenzeNonValide', preferenzeComeOggetto),
   gamificationAttiva: campo('utentiSchema.gamificationNonValida', eBooleano),
+  moduliSpenti: campo('utentiSchema.moduliNonValidi', elencoModuliValido),
   accettaToS: campo('utentiSchema.consensoNonValido', oNullo(eBooleano)),
   accettaPrivacy: campo('utentiSchema.consensoNonValido', oNullo(eBooleano)),
   // Professional profile (personal trainer onboarding)
@@ -160,6 +162,7 @@ export const schemaAggiornaProfilo = z.object({
   obiettivoFitness: campo('utentiSchema.obiettivoNonValido', oNullo(testoFinoA(100))),
   preferenzeVisibilita: campo('utentiSchema.preferenzeNonValide', preferenzeComeTesto),
   gamificationAttiva: campo('utentiSchema.gamificationNonValida', eBooleano),
+  moduliSpenti: campo('utentiSchema.moduliNonValidi', elencoModuliValido),
   palestraId: campo('utentiSchema.palestraNonValida', idPalestra),
   lingua: z.any().optional(),
   tema: z.any().optional(),
