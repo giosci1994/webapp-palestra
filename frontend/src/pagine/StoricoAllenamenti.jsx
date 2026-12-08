@@ -19,11 +19,13 @@ import { GRUPPI_MUSCOLARI, DURATA_SOSPETTA_MINUTI } from '../utils/costanti.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Trash2, Link2, Shuffle, Zap, ScrollText, ClipboardList,
-  AlertTriangle, Timer, Package, Dumbbell, X, Flame
+  AlertTriangle, Timer, Package, Dumbbell, X, Flame, Share2
 } from 'lucide-react';
 import IconaSimbolo from '../componenti/comuni/IconaSimbolo.jsx';
 import AggiungiAllenamentoPassato from '../componenti/specifici/AggiungiAllenamentoPassato.jsx';
 import ModificaAllenamento from '../componenti/specifici/ModificaAllenamento.jsx';
+import CartolinaAllenamento from '../componenti/specifici/CartolinaAllenamento.jsx';
+import { recordDellaSessione, inOrdineDiEsecuzione } from '../utils/cartolinaAllenamento.js';
 
 /**
  * It can still be resumed (PATCH /sessioni/:id/riapri): the server says until
@@ -53,6 +55,9 @@ export default function StoricoAllenamenti() {
   const [conferma, setConferma] = useState('');
   const [salvandoScheda, setSalvandoScheda] = useState(false);
   const [riprendendo, setRiprendendo] = useState(false);
+  // The workout card to share: the data of the open workout, with its records
+  const [cartolina, setCartolina] = useState(null);
+  const [caricandoCartolina, setCaricandoCartolina] = useState(false);
   const naviga = useNavigate();
 
   const mostraConferma = (testo) => {
@@ -86,6 +91,26 @@ export default function StoricoAllenamenti() {
     } finally {
       setRiprendendo(false);
     }
+  };
+
+  // The card of the open workout: its records come with the user's (only
+  // after the tap); without them, the card is shown all the same
+  const apriCartolina = () => {
+    const sessione = sessioneAperta;
+    const dati = record => ({
+      titolo: titoloAllenamento(sessione),
+      inizio: sessione.dataInizio,
+      durataMinuti: sessione.durataMinuti,
+      volumeKg: sessione.volumeTotaleKg,
+      serie: sessione.serieCompletate,
+      esercizi: inOrdineDiEsecuzione(sessione.esercizi),
+      record: recordDellaSessione(record, sessione)
+    });
+    setCaricandoCartolina(true);
+    api.get('/statistiche/record')
+      .then(r => setCartolina(dati(r.dati)))
+      .catch(() => setCartolina(dati([])))
+      .finally(() => setCaricandoCartolina(false));
   };
 
   // Load the plans available for the filter
@@ -340,6 +365,15 @@ export default function StoricoAllenamenti() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={apriCartolina}
+                    disabled={caricandoCartolina}
+                    aria-label={caricandoCartolina ? t('storicoAllenamenti.condividiCaricamento') : t('storicoAllenamenti.condividi')}
+                    title={t('storicoAllenamenti.condividi')}
+                    className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--bg-terziario)] hover:bg-[var(--bordo-hover)] transition-colors disabled:opacity-60"
+                  >
+                    <Share2 size={15} aria-hidden="true" />
+                  </button>
                   <button
                     onClick={() => setInModifica(true)}
                     className="h-8 px-3 flex items-center gap-1.5 rounded-full text-xs font-semibold bg-[var(--accent-dim)] text-[var(--accent)] hover:bg-[var(--accent-pieno)] hover:text-white transition-colors"
@@ -636,6 +670,10 @@ export default function StoricoAllenamenti() {
             }}
           />
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {cartolina && <CartolinaAllenamento dati={cartolina} onChiudi={() => setCartolina(null)} />}
       </AnimatePresence>
 
       <AnimatePresence>

@@ -1,0 +1,50 @@
+{
+  "titolo": "Condividi l'allenamento",
+  "spiegazione": "Questa è l'immagine che verrà condivisa. Scegli il formato, aggiungi una foto se vuoi e togli la spunta a quello che vuoi tenere per te.",
+  "dettagliTitolo": "Dettagli sulla cartolina",
+  "dettagli": {
+    "titolo": "Nome dell'allenamento",
+    "data": "Data",
+    "durata": "Durata",
+    "volume": "Volume",
+    "serie": "Serie di lavoro",
+    "esercizi": "Carichi per esercizio",
+    "record": "Nuovi record"
+  },
+  "anteprima": "Anteprima della cartolina dell'allenamento",
+  "preparo": "Preparo l'immagine…",
+  "condividi": "Condividi",
+  "scarica": "Scarica l'immagine",
+  "chiudi": "Chiudi",
+  "condivisa": "Condivisa.",
+  "scaricata": "Immagine salvata nei download.",
+  "errore": "Non sono riuscito a preparare l'immagine. Riprova.",
+  "nonSupportato": "Questo browser non può né condividere né salvare l'immagine.",
+  "testoCondivisione": "Il mio allenamento su GymMaster",
+  "nomeFile": "gymmaster-allenamento",
+  "cartolina": {
+    "durata": "durata",
+    "volume": "volume",
+    "serie_one": "serie",
+    "serie_other": "serie",
+    "nuoviRecord": "Nuovi record",
+    "altriRecord_one": "+{count} altro record",
+    "altriRecord_other": "+{count} altri record",
+    "esercizi": "Esercizi",
+    "altriEsercizi_one": "+{count} altro esercizio",
+    "altriEsercizi_other": "+{count} altri esercizi",
+    "invito": "Inquadra e allenati con GymMaster"
+  },
+  "formato": "Formato",
+  "formati": {
+    "storia": "Storia 9:16",
+    "quadrato": "Post 1:1"
+  },
+  "sfondo": {
+    "aggiungi": "Foto di sfondo",
+    "cambia": "Cambia foto",
+    "togli": "Togli",
+    "nota": "La foto compare solo nell'immagine che condividi: l'originale non viene inviato da nessuna parte.",
+    "errore": "Non riesco ad aprire questa foto. Provane un'altra."
+  }
+}

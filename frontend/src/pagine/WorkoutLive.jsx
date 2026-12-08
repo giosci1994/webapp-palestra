@@ -31,13 +31,15 @@ import { ATTESA_ANNULLA_MS, rinumera, copiaDi, serieOggiDopoCopia, suggerimentoD
 import { RIAPERTURA_MAX_MINUTI } from '../utils/costanti.js';
 import { usaRir, scalaDi, formattaSforzo, chiaveEtichettaSforzo, statoRispettoTarget, formattaObiettivoSforzo } from '../utils/sforzo.js';
 import { supportaCaricoConSegno, modalitaDaPeso, pesoDaModalita, formattaCarico } from '../utils/carico.js';
-import { formattaPeso, formattaNumero, formattaData, formattaDurata, nomeEsercizio, nomeGruppo, nomeAttrezzatura } from '../utils/formattatori.js';
+import { formattaPeso, formattaNumero, formattaData, formattaDurata, nomeEsercizio, nomeGruppo, nomeAttrezzatura, titoloAllenamento } from '../utils/formattatori.js';
+import { datiDalRiepilogo, gruppiDaSerie } from '../utils/cartolinaAllenamento.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Shuffle, RotateCcw, Zap, Flag, Trophy, X, Star, ArrowLeftRight,
-  Plus, Video, Check, SkipForward, CheckCircle2, ChevronDown, Lock
+  Plus, Video, Check, SkipForward, CheckCircle2, ChevronDown, Lock, Share2
 } from 'lucide-react';
 import FineAllenamento from '../componenti/specifici/FineAllenamento.jsx';
+import CartolinaAllenamento from '../componenti/specifici/CartolinaAllenamento.jsx';
 import RigaSerieScorrevole from '../componenti/specifici/RigaSerieScorrevole.jsx';
 import BannerAffluenza from '../componenti/specifici/BannerAffluenza.jsx';
 import FoglioRiserva from '../componenti/specifici/FoglioRiserva.jsx';
@@ -74,8 +76,8 @@ const CODA_FERMA_MS = 3000;
 /** What the queue needs for a workout (also to recreate it, if it disappears on the server) */
 const perLaCoda = s => ({ id: s.id, schedaId: s.schedaId, dataInizio: s.dataInizio });
 
-/** Total working-set volume for the summary screen, enriched with exercise load types. */
-const volumeRiepilogoDi = (serieCompletate, eserciziLive, sessione, pesoCorporeo) => {
+/** The exercises of the workout by id: the live ones, the plan's and the ones they replaced */
+const eserciziPerIdDi = (eserciziLive, sessione) => {
   const perId = new Map();
   for (const es of [...eserciziLive, ...(sessione?.scheda?.esercizi ?? [])]) {
     if (es?.esercizioId && es?.esercizio) perId.set(es.esercizioId, es.esercizio);
@@ -83,6 +85,12 @@ const volumeRiepilogoDi = (serieCompletate, eserciziLive, sessione, pesoCorporeo
       perId.set(es.esercizioOriginale.esercizioId, es.esercizioOriginale.esercizio);
     }
   }
+  return perId;
+};
+
+/** Total working-set volume for the summary screen, enriched with exercise load types. */
+const volumeRiepilogoDi = (serieCompletate, eserciziLive, sessione, pesoCorporeo) => {
+  const perId = eserciziPerIdDi(eserciziLive, sessione);
   return volumeDi(
     serieCompletate.map(s => (s.esercizio ? s : { ...s, esercizio: perId.get(s.esercizioId) })),
     pesoCorporeo ?? null
@@ -156,6 +164,8 @@ export default function WorkoutLive() {
     setAggiustamentiSessione(prec => aggiornaAggiustamentiPerEsercizio(prec, indice, proposta));
   const [serieCompletate, setSerieCompletate] = useState(ss ? ss.serieCompletate : []);
   const [mostraRiepilogo, setMostraRiepilogo] = useState(false);
+  // The workout card to share, opened from the summary with a tap
+  const [mostraCartolina, setMostraCartolina] = useState(false);
   const [riprendendo, setRiprendendo] = useState(false);
   const [chiudendo, setChiudendo] = useState(false);
   // "Termina" first asks what time you finished (componenti/specifici/FineAllenamento.jsx)
@@ -1282,6 +1292,19 @@ export default function WorkoutLive() {
 
   // Final summary
   if (mostraRiepilogo) {
+    const volumeRiepilogo = chiusura.risposta?.dati?.volumeTotaleKg ?? volumeRiepilogoDi(serieCompletate, eserciziLive, sessione, utente?.pesoKg);
+    const inizioRiepilogo = sessione?.dataInizio ? new Date(sessione.dataInizio).getTime() : tempoInizio;
+    // Also when "Termina" is still queued offline: what the phone knows
+    const eserciziRiepilogo = eserciziPerIdDi(eserciziLive, sessione);
+    const datiCartolina = datiDalRiepilogo({
+      titolo: titoloAllenamento(sessione),
+      inizio: inizioRiepilogo,
+      fine: fineChiusura?.getTime() ?? null,
+      risposta: chiusura.risposta,
+      volumeLocale: volumeRiepilogo,
+      serie: serieCompletate.filter(diLavoro).length,
+      esercizi: gruppiDaSerie(serieCompletate, idEs => eserciziRiepilogo.get(idEs))
+    });
     return (
       <div className="min-h-screen bg-[var(--bg-primario)] flex items-center justify-center p-4">
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
@@ -1302,7 +1325,7 @@ export default function WorkoutLive() {
             </div>
             <div className="p-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)]">
               <p className="text-2xl font-bold testo-gradient">
-                {formattaPeso(chiusura.risposta?.dati?.volumeTotaleKg ?? volumeRiepilogoDi(serieCompletate, eserciziLive, sessione, utente?.pesoKg))} kg
+                {formattaPeso(volumeRiepilogo)} kg
               </p>
               <p className="text-xs text-[var(--testo-terziario)]">{t('workoutLive.riepilogo.volumeTotale')}</p>
             </div>
@@ -1321,6 +1344,10 @@ export default function WorkoutLive() {
             </div>
           )}
 
+          <button onClick={() => setMostraCartolina(true)} className="btn-secondario w-full mb-3 flex items-center justify-center gap-2">
+            <Share2 size={18} aria-hidden="true" />
+            {t('workoutLive.riepilogo.condividi')}
+          </button>
           <button onClick={() => naviga('/dashboard')} className="btn-primario w-full">
             {t('workoutLive.riepilogo.tornaDashboard')}
           </button>
@@ -1341,6 +1368,9 @@ export default function WorkoutLive() {
             </>
           )}
         </motion.div>
+        <AnimatePresence>
+          {mostraCartolina && <CartolinaAllenamento dati={datiCartolina} onChiudi={() => setMostraCartolina(false)} />}
+        </AnimatePresence>
       </div>
     );
   }
