@@ -128,6 +128,15 @@ export const regolaProgressioneFacoltativa = () => z.preprocess(
   z.enum(REGOLE_PROGRESSIONE, { error: 'schedeSchema.regolaProgressioneNonValida' }).optional()
 );
 
+/**
+ * The same for the update of a single exercise, where null means "back to the
+ * double progression" and a missing field "leave it as it is"
+ */
+export const regolaProgressioneAggiornabile = () => z.preprocess(
+  v => (v === '' ? undefined : v),
+  z.enum(REGOLE_PROGRESSIONE, { error: 'schedeSchema.regolaProgressioneNonValida' }).nullable().optional()
+);
+
 /** The most sets of the triple progression */
 export const serieMaxFacoltative = () =>
   numero('schedeSchema.serieMaxNonValide', { min: 1, max: SERIE_MAX_PROGRESSIONE, vuoto: 'nullo' }).nullable().optional();
@@ -262,7 +271,7 @@ export const schemaAggiornaEsercizioScheda = z.object({
   misura: misuraFacoltativa(),
   secondiTarget: secondiTargetFacoltativi(),
   perLato: perLatoFacoltativo(),
-  regolaProgressione: regolaProgressioneFacoltativa(),
+  regolaProgressione: regolaProgressioneAggiornabile(),
   serieMax: serieMaxFacoltative(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
   rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),

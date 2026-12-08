@@ -165,6 +165,36 @@ describe('adding and updating a single exercise', () => {
     assert.deepEqual([doppia.corpo.dati.regolaProgressione, doppia.corpo.dati.serieMax], [null, null]);
   });
 
+  it('null brings the exercise back to the double progression; a missing field leaves it alone', async () => {
+    const scheda = await creaScheda(utente, [panca, plank]);
+    const [voce, voceTempo] = await prisma.esercizioScheda.findMany({ where: { schedaId: scheda.id }, orderBy: { ordineEsecuzione: 'asc' } });
+    const vai = (id, corpo) => chiedi('PUT', `/schede/${scheda.id}/esercizi/${id}`, corpo);
+
+    await vai(voce.id, { regolaProgressione: 'TRIPLA', serieMax: 5 });
+    // Not sent: untouched
+    const intatta = await vai(voce.id, { recuperoSecondi: 100 });
+    assert.deepEqual([intatta.corpo.dati.regolaProgressione, intatta.corpo.dati.serieMax], ['TRIPLA', 5]);
+    // null: double progression, null in the database, and no leftover serieMax
+    const azzerata = await vai(voce.id, { regolaProgressione: null });
+    assert.equal(azzerata.stato, 200);
+    assert.deepEqual([azzerata.corpo.dati.regolaProgressione, azzerata.corpo.dati.serieMax], [null, null]);
+    const nelDb = await prisma.esercizioScheda.findUnique({ where: { id: voce.id } });
+    assert.deepEqual([nelDb.regolaProgressione, nelDb.serieMax], [null, null]);
+
+    // The same for the timed rule
+    await vai(voceTempo.id, { misura: 'TEMPO', regolaProgressione: 'TEMPO' });
+    const tempo = await vai(voceTempo.id, { regolaProgressione: null });
+    assert.equal(tempo.corpo.dati.regolaProgressione, null);
+    assert.equal(tempo.corpo.dati.misura, 'TEMPO');
+
+    // null on an entry that had no rule is fine, and an unknown value is still refused
+    assert.equal((await vai(voce.id, { regolaProgressione: null })).stato, 200);
+    assert.equal((await vai(voce.id, { regolaProgressione: 'QUADRUPLA' })).stato, 400);
+    // The empty string, as before, means "not sent"
+    await vai(voce.id, { regolaProgressione: 'LINEARE' });
+    assert.equal((await vai(voce.id, { regolaProgressione: '' })).corpo.dati.regolaProgressione, 'LINEARE');
+  });
+
   it('the triple rule is checked with the sets sent together with it', async () => {
     const scheda = await creaScheda(utente, [panca]);
     const voce = await prisma.esercizioScheda.findFirst({ where: { schedaId: scheda.id } });
