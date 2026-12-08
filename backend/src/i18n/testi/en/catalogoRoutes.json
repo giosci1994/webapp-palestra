@@ -1,6 +1,7 @@
 {
   "esercizioNonValido": "Invalid exercise",
   "esercizioNonTrovato": "Exercise not found",
+  "bilanciereNonValido": "Invalid barbell: pick a type, or for \"other\" a weight from 1 to 50 kg",
   "palestraIdNonValido": "Invalid gym ID",
   "fasciaOrariaRovesciata": "Time range is reversed",
   "livello": {

@@ -11,6 +11,7 @@ import { idNumerico } from '../middleware/validazione.js';
 import { t } from '../i18n/index.js';
 import { FUSO_ORARIO, orarioLocale } from '../utils/date.js';
 import { alternativeDi, eCardio } from '../services/esercizi.service.js';
+import { leggiBilanciere } from '../utils/bilancieri.js';
 import { celleInCache, liveInCache } from '../utils/cacheAffluenza.js';
 import {
   liveGoogleValido,
@@ -152,6 +153,44 @@ router.delete('/esercizi/:id/preferito', verificaToken, async (req, res, next) =
   try {
     const esercizioId = await esercizioDaRotta(req);
     await prisma.esercizioPreferito.deleteMany({ where: { utenteId: req.utente.id, esercizioId } });
+    res.json({ successo: true });
+  } catch (errore) { next(errore); }
+});
+
+// --- The barbell of each exercise, for each user ---
+
+// GET /api/v1/esercizi/bilancieri — The bars chosen by the user: [{ esercizioId, tipo, peso }]
+router.get('/esercizi/bilancieri', verificaToken, async (req, res, next) => {
+  try {
+    const bilancieri = await prisma.bilanciereEsercizio.findMany({
+      where: { utenteId: req.utente.id },
+      orderBy: { esercizioId: 'asc' },
+      select: { esercizioId: true, tipo: true, peso: true }
+    });
+    res.json({ successo: true, dati: bilancieri });
+  } catch (errore) { next(errore); }
+});
+
+// PUT /api/v1/esercizi/:id/bilanciere — Chooses the bar: { tipo, peso } (peso only for "altro")
+router.put('/esercizi/:id/bilanciere', verificaToken, async (req, res, next) => {
+  try {
+    const esercizioId = await esercizioDaRotta(req);
+    const bilanciere = leggiBilanciere(req.body);
+    if (!bilanciere) throw new ErroreValidazione(t('catalogoRoutes.bilanciereNonValido'));
+    await prisma.bilanciereEsercizio.upsert({
+      where: { utenteId_esercizioId: { utenteId: req.utente.id, esercizioId } },
+      create: { utenteId: req.utente.id, esercizioId, ...bilanciere },
+      update: bilanciere
+    });
+    res.json({ successo: true, dati: { esercizioId, ...bilanciere } });
+  } catch (errore) { next(errore); }
+});
+
+// DELETE /api/v1/esercizi/:id/bilanciere — Back to the bar the equipment suggests
+router.delete('/esercizi/:id/bilanciere', verificaToken, async (req, res, next) => {
+  try {
+    const esercizioId = await esercizioDaRotta(req);
+    await prisma.bilanciereEsercizio.deleteMany({ where: { utenteId: req.utente.id, esercizioId } });
     res.json({ successo: true });
   } catch (errore) { next(errore); }
 });

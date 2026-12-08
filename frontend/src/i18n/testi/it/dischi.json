@@ -1,7 +1,24 @@
 {
   "bilancieri": {
     "olimpico": "bilanciere olimpico",
+    "olimpicoDonna": "bilanciere olimpico femminile",
+    "tecnico": "bilanciere tecnico",
     "ez": "bilanciere EZ",
-    "trapBar": "trap bar"
+    "trapBar": "trap bar",
+    "altro": "bilanciere"
+  },
+  "scelta": {
+    "titolo": "Che bilanciere usi",
+    "apri": "Cambia bilanciere (ora {nome}, {kg} kg)",
+    "olimpico": "Olimpico",
+    "olimpicoDonna": "Femminile",
+    "tecnico": "Tecnico",
+    "ez": "EZ",
+    "trapBar": "Trap bar",
+    "altro": "Altro",
+    "pesoAltro": "Peso della barra (kg)",
+    "usa": "Usa",
+    "predefinito": "Torna a quello dell'esercizio",
+    "nota": "Vale per questo esercizio, su tutti i tuoi dispositivi: dischi e riscaldamento si calcolano su questa barra."
   }
 }
