@@ -10,7 +10,8 @@ import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useLingua } from '../hooks/useLingua.js';
 import { formattaData, formattaDurata, nomeEsercizio, nomeGruppo, eCardioNelloStorico, titoloAllenamento } from '../utils/formattatori.js';
 import { formattaPeso } from '../utils/formattatori.js';
-import { formattaCarico } from '../utils/carico.js';
+import { formattaCarico, supportaCaricoConSegno } from '../utils/carico.js';
+import { formattaSecondi, marcaLato } from '../utils/serieATempo.js';
 import { diLavoro } from '../utils/tipiSerie.js';
 import { usaRir, scalaDi, formattaSforzo } from '../utils/sforzo.js';
 import { blocchiStorico } from '../utils/superset.js';
@@ -524,7 +525,9 @@ export default function StoricoAllenamenti() {
                               ) : (
                                 <>
                                   <span className="text-[10px] font-semibold text-[var(--testo-terziario)] uppercase text-center">{t('storicoAllenamenti.colonne.peso')}</span>
-                                  <span className="text-[10px] font-semibold text-[var(--testo-terziario)] uppercase text-center">{t('storicoAllenamenti.colonne.rip')}</span>
+                                  <span className="text-[10px] font-semibold text-[var(--testo-terziario)] uppercase text-center">
+                                    {es.serie.some(s => s.secondiEffettivi != null) ? t('serieATempo.tempo') : t('storicoAllenamenti.colonne.rip')}
+                                  </span>
                                   <span className="text-[10px] font-semibold text-[var(--testo-terziario)] uppercase text-center">
                                     {rirAttivo ? t('storicoAllenamenti.colonne.rir') : t('storicoAllenamenti.colonne.rpe')}
                                   </span>
@@ -570,10 +573,13 @@ export default function StoricoAllenamenti() {
                                   ) : (
                                     <>
                                       <span className="text-sm font-medium text-center leading-tight">
-                                        {formattaCarico(serie.pesoEffettivo, es.esercizio?.tipoCarico, t)}
+                                        {serie.secondiEffettivi != null && !serie.pesoEffettivo && !supportaCaricoConSegno(es.esercizio)
+                                          ? '—'
+                                          : formattaCarico(serie.pesoEffettivo, es.esercizio?.tipoCarico, t)}
                                       </span>
-                                      <span className="text-sm font-medium text-center">
-                                        {serie.repEffettive}
+                                      <span className="text-sm font-medium text-center leading-tight">
+                                        {serie.secondiEffettivi != null ? formattaSecondi(serie.secondiEffettivi) : serie.repEffettive}
+                                        {serie.perLato && <span className="block text-[10px] font-normal text-[var(--testo-terziario)]">{marcaLato(serie)}</span>}
                                       </span>
                                       <span className="text-xs text-center text-[var(--testo-terziario)]">
                                         {formattaSforzo(serie.rpe, scalaSforzo)}

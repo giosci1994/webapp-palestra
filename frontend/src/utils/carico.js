@@ -61,8 +61,12 @@ export const formattaCaricoAsse = (peso, tipoCarico) => {
   return '0 kg';
 };
 
-/** Chart mode for exercise progression: signed weights count even when negative. */
-export const modoProgressione = (punti = [], tipoCarico = 'NORMALE') => {
+/**
+ * Chart mode for exercise progression: signed weights count even when negative.
+ * A timed exercise (plank) is always in seconds: its weight is only ballast.
+ */
+export const modoProgressione = (punti = [], tipoCarico = 'NORMALE', aTempo = false) => {
+  if (aTempo) return 'secondi';
   const conSegno = supportaCaricoConSegno(tipoCarico);
   if (conSegno ? punti.some(p => p.peso !== 0) : punti.some(p => p.peso > 0)) return 'peso';
   return punti.some(p => p.minuti > 0) ? 'minuti' : 'rip';

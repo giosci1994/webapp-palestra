@@ -14,7 +14,9 @@
 
 import { z } from 'zod';
 import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
-import { RIPETIZIONI_MASSIME, TITOLO_MASSIMO, alternativeFacoltative } from './schede.schema.js';
+import {
+  RIPETIZIONI_MASSIME, TITOLO_MASSIMO, alternativeFacoltative, misuraFacoltativa, secondiTargetFacoltativi, perLatoFacoltativo
+} from './schede.schema.js';
 
 // Appointments are instants; PostgreSQL (through Prisma) takes four-digit years
 const ANNO_MINIMO = 1900;
@@ -125,6 +127,10 @@ const schemaEsercizioScheda = z.object({
   repTarget: testo('ptSchema.repTargetNonValido')
     .refine(valore => valore.length <= RIPETIZIONI_MASSIME, 'ptSchema.repTargetTroppoLungo')
     .nullish(),
+  // Timed exercise (plank) and reps per side (see utils/misuraSerie.js)
+  misura: misuraFacoltativa(),
+  secondiTarget: secondiTargetFacoltativi(),
+  perLato: perLatoFacoltativo(),
   // 0: no pause, between the members of a superset
   recuperoSecondi: z.custom(valore => eIntero(valore, 0, RECUPERO_MASSIMO_SECONDI), 'ptSchema.recuperoNonValido').nullish(),
   rpeTarget: z.custom(valore => valore === '' || eIntero(valore, 1, 10), 'ptSchema.rpeTargetNonValido').nullish(),

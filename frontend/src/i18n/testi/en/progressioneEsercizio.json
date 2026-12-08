@@ -11,6 +11,7 @@
   "massimaleValore": "Max: <b>{valore}</b>",
   "ripetizioni": "Reps: <b>{valore}</b>",
   "durata": "Duration: <b>{valore}</b>",
+  "tempoTenuto": "Time held: <b>{valore}</b>",
   "riserva": "As backup",
   "comeRiserva": "Done as backup",
   "comeRiservaConNome": "As backup (instead of {nome})",

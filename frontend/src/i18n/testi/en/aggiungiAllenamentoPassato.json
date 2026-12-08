@@ -23,5 +23,8 @@
     "dataOraNonValide": "Invalid date or time",
     "nelFuturo": "That date is in the future",
     "salvataggio": "Could not save"
-  }
+  },
+  "secondiBreve": "sec",
+  "secondiAria": "Seconds, set {numero}",
+  "zavorraBreve": "kg (ballast)"
 }

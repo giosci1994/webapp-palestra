@@ -21,6 +21,7 @@ import { nomeEsercizio, formattaNumero } from '../../utils/formattatori.js';
 import { puoMostrareSforzo, unisciConPesoCorporeo } from '../../utils/graficoProgressione.js';
 import { formattaMediaSforzo, scalaDi, sforzoInScala } from '../../utils/sforzo.js';
 import { supportaCaricoConSegno, formattaCarico, formattaCaricoAsse, modoProgressione } from '../../utils/carico.js';
+import { formattaSecondi, zavorraDi } from '../../utils/serieATempo.js';
 
 const COLORI = {
   carico: 'var(--accent)',
@@ -39,7 +40,7 @@ export function Suggerimento({ active, payload, modo, tipoCarico = 'NORMALE', t,
   const p = payload[0].payload;
   const componenti = { b: <strong className="text-[var(--testo-primario)]" /> };
   // A day with only the weigh-in has no set to show
-  const allenamento = p.rip != null || p.minuti != null;
+  const allenamento = p.rip != null || p.minuti != null || p.secondi != null;
   return (
     <div className="glass-card px-3 py-2 text-xs" style={{ border: '1px solid var(--bordo)' }}>
       <p className="font-semibold mb-1 text-[var(--testo-primario)]">{dataBreve(p.data)}</p>
@@ -48,6 +49,7 @@ export function Suggerimento({ active, payload, modo, tipoCarico = 'NORMALE', t,
       {modo === 'peso' && p.stimato != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.massimaleStimatoValore" valori={{ valore: `≈ ${formattaCarico(p.stimato, tipoCarico, t)}` }} componenti={componenti} /></p>}
       {modo === 'peso' && p.massimale != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.massimaleValore" valori={{ valore: formattaCarico(p.massimale, tipoCarico, t) }} componenti={componenti} /></p>}
       {modo === 'rip' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.ripetizioni" valori={{ valore: p.rip }} componenti={componenti} /></p>}
+      {modo === 'secondi' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.tempoTenuto" valori={{ valore: [formattaSecondi(p.secondi), zavorraDi(p.peso)].filter(Boolean).join(' · ') }} componenti={componenti} /></p>}
       {modo === 'minuti' && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.durata" valori={{ valore: `${p.minuti} min` }} componenti={componenti} /></p>}
       </>}
       {p.pesoCorporeo != null && <p className="text-[var(--testo-secondario)]"><Testo t="progressioneEsercizio.pesoCorporeoValore" valori={{ valore: `${formattaNumero(p.pesoCorporeo)} kg` }} componenti={componenti} /></p>}
@@ -82,6 +84,7 @@ export default function ProgressioneEsercizio({ esercizioId }) {
   const scalaSforzo = scalaDi(utente);
   const [punti, setPunti] = useState(null);
   const [tipoCarico, setTipoCarico] = useState('NORMALE');
+  const [aTempo, setATempo] = useState(false);
   const [pesate, setPesate] = useState([]);
   const [conPesoCorporeo, setConPesoCorporeo] = useState(false);
   const [conSforzo, setConSforzo] = useState(false);
@@ -94,6 +97,7 @@ export default function ProgressioneEsercizio({ esercizioId }) {
         if (annullato) return;
         setPunti(r.dati || []);
         setTipoCarico(r.tipoCarico || 'NORMALE');
+        setATempo(Boolean(r.aTempo));
         setPesate(r.pesoCorporeo || []);
       })
       .catch(() => { if (!annullato) setErrore(true); });
@@ -108,13 +112,13 @@ export default function ProgressioneEsercizio({ esercizioId }) {
 
   // What to measure: the weight if there is one (including signed loads), otherwise cardio minutes or reps
   const conSegno = supportaCaricoConSegno(tipoCarico);
-  const modo = modoProgressione(punti, tipoCarico);
+  const modo = modoProgressione(punti, tipoCarico, aTempo);
   const campo = modo === 'peso' ? 'peso' : modo;
   const conStima = modo === 'peso' && punti.some(p => p.stimato != null);
   const conMassimali = modo === 'peso' && punti.some(p => p.massimale != null);
   const conRiserva = punti.some(p => p.comeRiserva);
   const attraversaZero = conSegno && modo === 'peso' && punti.some(p => p.peso < 0) && punti.some(p => p.peso >= 0);
-  const unita = modo === 'peso' ? 'kg' : modo === 'minuti' ? 'min' : t('progressioneEsercizio.unitaRip');
+  const unita = modo === 'peso' ? 'kg' : modo === 'minuti' ? 'min' : modo === 'secondi' ? 's' : t('progressioneEsercizio.unitaRip');
   // The two overlays share the right axis: effort takes precedence if both are on.
   const puoPesoCorporeo = pesate.length >= 2;
   const puoSforzo = puoMostrareSforzo(punti);

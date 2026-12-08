@@ -11,6 +11,8 @@ import { X, Save, Dumbbell } from 'lucide-react';
 import { api } from '../../config/api.js';
 import { TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
 import { supportaCaricoConSegno } from '../../utils/carico.js';
+import { eATempo, forbiceSecondi } from '../../utils/serieATempo.js';
+import { serieDaValori } from '../../utils/seriePassate.js';
 
 /** First number of a target like "8-12", used as a placeholder. */
 function repIniziali(repTarget) {
@@ -36,7 +38,7 @@ export default function AggiungiAllenamentoPassato({ schede, onChiudi, onSalvato
   const [caricati, setCaricati] = useState({ schedaId: '', esercizi: [] });
   const esercizi = caricati.schedaId === schedaId ? caricati.esercizi : [];
   const caricandoScheda = Boolean(schedaId) && caricati.schedaId !== schedaId;
-  const [valori, setValori] = useState({});   // "esercizioId-serieNumero" → { peso, rep }
+  const [valori, setValori] = useState({});   // "esercizioId-serieNumero" → { peso, rep, secondi }
 
   const [salvando, setSalvando] = useState(false);
   const [errore, setErrore] = useState('');
@@ -56,25 +58,7 @@ export default function AggiungiAllenamentoPassato({ schede, onChiudi, onSalvato
   const aggiornaValore = (chiave, campo, valore) =>
     setValori(prec => ({ ...prec, [chiave]: { ...prec[chiave], [campo]: valore } }));
 
-  const costruisciSerie = () => {
-    if (!dettaglioSerie) return [];
-    const out = [];
-    for (const voce of esercizi) {
-      const totaleSerie = voce.serieTarget || 3;
-      for (let n = 1; n <= totaleSerie; n++) {
-        const v = valori[`${voce.esercizio.id}-${n}`];
-        // A set with no weight and no reps was not done: it is left out
-        if (!v || (!v.peso && !v.rep)) continue;
-        out.push({
-          esercizioId: voce.esercizio.id,
-          serieNumero: n,
-          pesoEffettivo: parseFloat(v.peso) || 0,
-          repEffettive: parseInt(v.rep) || 0
-        });
-      }
-    }
-    return out;
-  };
+  const costruisciSerie = () => (dettaglioSerie ? serieDaValori(esercizi, valori) : []);
 
   const salva = async () => {
     setErrore('');
@@ -177,7 +161,10 @@ export default function AggiungiAllenamentoPassato({ schede, onChiudi, onSalvato
               {caricandoScheda && <p className="text-xs text-[var(--testo-terziario)]">{t('aggiungiAllenamentoPassato.caricoEsercizi')}</p>}
               {esercizi.map(voce => (
                 <div key={voce.id} className="rounded-[var(--raggio-md)] border border-[var(--bordo-light)] p-3">
-                  <p className="font-semibold text-sm mb-2 truncate">{nomeEsercizio(voce.esercizio)}</p>
+                  <p className="font-semibold text-sm mb-2 truncate">
+                    {nomeEsercizio(voce.esercizio)}
+                    {voce.perLato && !eATempo(voce) && <span className="ml-1.5 text-[11px] font-medium text-[var(--testo-terziario)]">{t('serieATempo.perLatoMarca')}</span>}
+                  </p>
                   <div className="flex flex-col gap-2">
                     {Array.from({ length: voce.serieTarget || 3 }, (_, i) => i + 1).map(n => {
                       const chiave = `${voce.esercizio.id}-${n}`;
@@ -188,16 +175,27 @@ export default function AggiungiAllenamentoPassato({ schede, onChiudi, onSalvato
                             type="number" min={supportaCaricoConSegno(voce.esercizio) ? '-500' : '0'} max="1000" step="0.5" inputMode="decimal"
                             value={valori[chiave]?.peso || ''}
                             onChange={e => aggiornaValore(chiave, 'peso', e.target.value)}
-                            placeholder={supportaCaricoConSegno(voce.esercizio) ? '±kg' : 'kg'}
+                            placeholder={supportaCaricoConSegno(voce.esercizio) ? '±kg' : (eATempo(voce) ? t('aggiungiAllenamentoPassato.zavorraBreve') : 'kg')}
                             className="campo-input flex-1 min-w-0 text-sm"
                           />
-                          <input
-                            type="number" min="0" inputMode="numeric"
-                            value={valori[chiave]?.rep || ''}
-                            onChange={e => aggiornaValore(chiave, 'rep', e.target.value)}
-                            placeholder={repIniziali(voce.repTarget) || t('aggiungiAllenamentoPassato.ripetizioniBreve')}
-                            className="campo-input flex-1 min-w-0 text-sm"
-                          />
+                          {eATempo(voce) ? (
+                            <input
+                              type="number" min="1" max="3600" step="1" inputMode="numeric"
+                              value={valori[chiave]?.secondi || ''}
+                              onChange={e => aggiornaValore(chiave, 'secondi', e.target.value)}
+                              placeholder={forbiceSecondi(voce)?.min ? `${forbiceSecondi(voce).min} s` : t('aggiungiAllenamentoPassato.secondiBreve')}
+                              aria-label={t('aggiungiAllenamentoPassato.secondiAria', { numero: n })}
+                              className="campo-input flex-1 min-w-0 text-sm"
+                            />
+                          ) : (
+                            <input
+                              type="number" min="0" inputMode="numeric"
+                              value={valori[chiave]?.rep || ''}
+                              onChange={e => aggiornaValore(chiave, 'rep', e.target.value)}
+                              placeholder={repIniziali(voce.repTarget) || t('aggiungiAllenamentoPassato.ripetizioniBreve')}
+                              className="campo-input flex-1 min-w-0 text-sm"
+                            />
+                          )}
                         </div>
                       );
                     })}

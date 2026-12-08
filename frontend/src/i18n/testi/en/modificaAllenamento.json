@@ -18,7 +18,9 @@
     "inizioNelFuturo": "The start is in the future",
     "fineNelFuturo": "With this time and duration the workout would end in the future",
     "riscaldamentoNonValido": "Invalid warm-up minutes",
-    "salvataggio": "Could not save"
+    "salvataggio": "Could not save",
+    "secondiMancanti": "{esercizio}, set {numero}: enter the seconds or delete the set",
+    "secondiNonValidi": "{esercizio}, set {numero}: the seconds must be a whole number between 1 and 3600"
   },
   "uscireSenzaSalvare": "Leave without saving your changes?",
   "durataSospetta": "It shows as lasting <b>{durata}</b>: it was probably left open after you finished. Set the time you really finished.",
@@ -41,7 +43,8 @@
     "livello": "Level",
     "rip": "Reps",
     "rpe": "RPE",
-    "rir": "RIR"
+    "rir": "RIR",
+    "secondi": "Sec."
   },
   "cambiaTipoAria": "Set {numero}: {tipo}. Tap to change type",
   "cambiaTipoTitolo": "Tap to change type: set, failure, warm-up, drop set",
@@ -52,7 +55,8 @@
     "rip": "Reps, set {numero}",
     "rpe": "RPE, set {numero}",
     "rir": "RIR, set {numero}",
-    "eliminaSerie": "Delete set {numero}"
+    "eliminaSerie": "Delete set {numero}",
+    "secondi": "Seconds, set {numero}"
   },
   "esercizioRimosso": "No sets: when you save, the exercise will be removed from this workout.",
   "aggiungiSerie": "Add set",

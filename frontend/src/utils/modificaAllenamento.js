@@ -7,6 +7,7 @@
 
 import { nomeEsercizio, eCardioNelloStorico } from './formattatori.js';
 import { supportaCaricoConSegno } from './carico.js';
+import { SECONDI_MAX } from './serieATempo.js';
 
 export const DURATA_MAX = 600; // like the server: over 10 hours it is not a workout
 
@@ -22,6 +23,7 @@ export function gruppiDaSessione(sessione) {
     esercizio: voce.esercizio,
     // Decided on opening: adding or removing rows does not change the fields shown
     cardio: eCardioNelloStorico(voce),
+    aTempo: voce.serie.some(s => s.secondiEffettivi != null),
     serie: voce.serie.map(s => ({
       chiave: `s${s.id}`,
       id: s.id,
@@ -30,6 +32,8 @@ export function gruppiDaSessione(sessione) {
       tipo: s.tipo ?? 'LAVORO',
       peso: campo(s.pesoEffettivo),
       rep: campo(s.repEffettive),
+      secondi: campo(s.secondiEffettivi),
+      perLato: Boolean(s.perLato),
       rpe: campo(s.rpe),
       minuti: campo(s.durataMinuti),
       livello: campo(s.livelloResistenza)
@@ -39,7 +43,7 @@ export function gruppiDaSessione(sessione) {
 
 /** Comparable rows, to tell whether the sets have changed. */
 export const impronta = (gruppi) => JSON.stringify(
-  gruppi.map(g => g.serie.map(s => [s.id, s.esercizioPrevistoId, s.tipo, s.peso, s.rep, s.rpe, s.minuti, s.livello]))
+  gruppi.map(g => g.serie.map(s => [s.id, s.esercizioPrevistoId, s.tipo, s.peso, s.rep, s.secondi, s.perLato, s.rpe, s.minuti, s.livello]))
 );
 
 /** First problem in the sets, to show before sending; null if all is well. */
@@ -53,6 +57,12 @@ export function erroreSerie(gruppi, t) {
         if (!Number.isInteger(minuti) || minuti < 0 || minuti > DURATA_MAX) return t('modificaAllenamento.errori.minutiNonValidi', dove);
         const livello = numero(s.livello);
         if (livello != null && (!Number.isInteger(livello) || livello < 0)) return t('modificaAllenamento.errori.livelloNonValido', dove);
+      } else if (g.aTempo) {
+        const peso = numero(s.peso);
+        if (peso != null && !(peso >= 0 && peso <= 1000)) return t('modificaAllenamento.errori.pesoNonValido', dove);
+        const secondi = numero(s.secondi);
+        if (secondi == null) return t('modificaAllenamento.errori.secondiMancanti', dove);
+        if (!Number.isInteger(secondi) || secondi < 1 || secondi > SECONDI_MAX) return t('modificaAllenamento.errori.secondiNonValidi', dove);
       } else {
         const minPeso = supportaCaricoConSegno(g.esercizio) ? -500 : 0;
         const peso = numero(s.peso);
@@ -74,6 +84,8 @@ export function serieDaInviare(gruppi) {
     tipo: s.tipo,
     ...(g.cardio
       ? { durataMinuti: numero(s.minuti), livelloResistenza: numero(s.livello) }
-      : { pesoEffettivo: numero(s.peso) ?? 0, repEffettive: numero(s.rep), rpe: numero(s.rpe) })
+      : g.aTempo
+        ? { pesoEffettivo: numero(s.peso) ?? 0, secondiEffettivi: numero(s.secondi), repEffettive: 0, rpe: numero(s.rpe) }
+        : { pesoEffettivo: numero(s.peso) ?? 0, repEffettive: numero(s.rep), rpe: numero(s.rpe), perLato: s.perLato })
   })));
 }

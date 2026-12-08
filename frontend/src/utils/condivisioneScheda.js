@@ -18,6 +18,9 @@ export function modelloSchedaPubblica(dati) {
     esercizi: dati.esercizi.map(e => ({
       serieTarget: e.serieTarget,
       repTarget: e.repTarget,
+      misura: e.misura,
+      secondiTarget: e.secondiTarget,
+      perLato: e.perLato,
       ordineEsecuzione: e.ordineEsecuzione,
       note: e.note,
       esercizio: { nome: e.esercizio.nome, nomeIt: e.esercizio.nomeIt }

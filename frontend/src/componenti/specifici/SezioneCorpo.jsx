@@ -21,6 +21,7 @@ import { SCALA_ALLENAMENTO, gradinoAllenamento, STATI_RECUPERO, statoRecupero } 
 import SezioneCollassabile from '../comuni/SezioneCollassabile.jsx';
 import MappaCorpo from './MappaCorpo.jsx';
 import ProgressioneEsercizio from './ProgressioneEsercizio.jsx';
+import { testoSerieATempo } from '../../utils/serieATempo.js';
 
 // Group → zones of the outline. Each zone belongs to one group only.
 const ZONE_PER_GRUPPO = {
@@ -64,9 +65,10 @@ function dataBreve(data) {
   return d.toLocaleDateString(localeCorrente(), opzioni);
 }
 
-/** A set in readable form: load and reps, or duration for cardio. */
+/** A set in readable form: load and reps, the time held for a timed set, or duration for cardio. */
 function descriviSerie(s, t, tipoCarico) {
   if (!s) return '—';
+  if (s.secondi != null) return testoSerieATempo({ secondiEffettivi: s.secondi, pesoEffettivo: s.peso });
   if (s.minuti) return `${s.minuti} min`;
   if (supportaCaricoConSegno(tipoCarico)) {
     return s.rep > 0 ? `${formattaCarico(s.peso, tipoCarico, t)} × ${s.rep}` : '—';

@@ -7,7 +7,9 @@
     "ultimeSessioni": "Ultime sessioni:",
     "sessione": "{titolo} ({data}) - {durata} min, {volume} kg volume",
     "recordRecenti": "Record personali recenti:",
-    "record": "{esercizio}: {peso} kg"
+    "record": "{esercizio}: {peso} kg",
+    "recordTempo": "{esercizio}: {secondi} s",
+    "recordTempoZavorra": "{esercizio}: {secondi} s con {peso} kg"
   },
   "rispostaVuota": "Mi dispiace, non sono riuscito a generare una risposta.",
   "chiaveNonConfigurata": "API Key di Google Gemini non configurata. Visita https://aistudio.google.com/apikey per ottenerne una gratuita.",

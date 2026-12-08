@@ -97,6 +97,35 @@ export async function eliminaScheda(id) {
   return true;
 }
 
+/**
+ * Plan entries as the client sent them, with `perLato` filled in when it was
+ * not sent: on for an exercise the catalogue marks as unilateral, off
+ * otherwise. An entry that states it keeps its value.
+ */
+export async function conPerLatoDiBase(esercizi = []) {
+  const senza = esercizi.filter(e => e.perLato === undefined);
+  if (senza.length === 0) return esercizi;
+  const unilaterali = new Set((await prisma.esercizio.findMany({
+    where: { id: { in: [...new Set(senza.map(e => e.esercizioId))] }, laterality: 'Unilateral' },
+    select: { id: true }
+  })).map(e => e.id));
+  return esercizi.map(e => (e.perLato === undefined ? { ...e, perLato: unilaterali.has(e.esercizioId) } : e));
+}
+
+/**
+ * How an entry is measured (reps or time held), its target time and whether
+ * the reps are per side. A timed exercise with no target time gets 30-60
+ * seconds, as reps get 8-12; the target time of one by reps is dropped.
+ */
+export function campiMisura(e) {
+  const aTempo = e.misura === 'TEMPO';
+  return {
+    misura: aTempo ? 'TEMPO' : 'RIPETIZIONI',
+    secondiTarget: aTempo ? (e.secondiTarget !== undefined ? e.secondiTarget?.trim() || null : '30-60') : null,
+    perLato: !!e.perLato
+  };
+}
+
 // Maps an exercise entry (from the client) to EsercizioScheda data, keeping
 // the cardio fields (duration/speed/incline/resistance/distance + warm-up),
 // the superset group (already passed through normalizzaGruppi) and backups.
@@ -105,7 +134,9 @@ export function mappaEsercizioScheda(e, ordine) {
   return {
     esercizioId: e.esercizioId,
     serieTarget: e.serieTarget != null ? e.serieTarget : 3,
-    repTarget: e.repTarget !== undefined ? e.repTarget : '8-12',
+    // A timed exercise has seconds, not reps
+    repTarget: e.repTarget !== undefined ? e.repTarget : (e.misura === 'TEMPO' ? null : '8-12'),
+    ...campiMisura(e),
     recuperoSecondi: e.recuperoSecondi != null ? e.recuperoSecondi : 90,
     rpeTarget: e.rpeTarget != null ? e.rpeTarget : null,
     ordineEsecuzione: ordine,

@@ -99,6 +99,13 @@ enum TipoSerie {
   CEDIMENTO
 }
 
+// How a set of an exercise is measured: by repetitions (the default) or by
+// time held (plank, wall sit): a timed set stores its seconds, not its reps
+enum MisuraSerie {
+  RIPETIZIONI
+  TEMPO
+}
+
 // How load is entered and counted: normal weights (>= 0), bodyweight with optional
 // added belt load or assistance (0, +n, -n), or assisted (defaults to negative)
 enum TipoCarico {
@@ -534,6 +541,16 @@ model EsercizioScheda {
   rpeTarget        Int?    @map("rpe_target") // Optional effort target 1-10 (canonical RPE, displayed as RPE or RIR per user)
   ordineEsecuzione Int     @map("ordine_esecuzione")
 
+  // Reps or time held. A timed exercise has `secondiTarget` ("45", or a range
+  // "30-60" read like the reps' one by utils/progressione.js) instead of
+  // `repTarget`, and its sets store `secondiEffettivi`. Weight stays optional
+  // (a weighted plank)
+  misura           MisuraSerie @default(RIPETIZIONI) @map("misura")
+  secondiTarget    String? @map("secondi_target")
+  // The reps are counted for each side (lunges, one-arm rows): the volume
+  // counts them twice
+  perLato          Boolean @default(false) @map("per_lato")
+
   // Exercises next to each other with the same number are done in turn
   // (superset, or circuit with three or more): see utils/superset.js. Empty
   // for an exercise done on its own
@@ -657,6 +674,12 @@ model LogSerie {
   // replaced (the performed exercise stays in `esercizioId`). Empty for
   // regular sets and sets logged before this column existed
   esercizioPrevistoId  Int?      @map("esercizio_previsto_id")
+  // Seconds held by a timed set (`repEffettive` stays 0). Empty for sets by
+  // reps and for sets logged before this column existed
+  secondiEffettivi     Int?      @map("secondi_effettivi")
+  // The reps were done on each side: copied from the plan when the set is
+  // logged (like `gruppo`), so the history stays right if the plan changes
+  perLato              Boolean   @default(false) @map("per_lato")
 
   // Optional fields for CARDIO
   distanzaKm           Float?  @map("distanza_km")
@@ -678,6 +701,10 @@ model RecordPersonale {
   utenteId         Int      @map("utente_id")
   esercizioId      Int      @map("esercizio_id")
   pesoMaxRaggiunto Float    @map("peso_max_raggiunto")
+  // A record of a timed exercise: the longest time held (seconds) at the
+  // weight in `pesoMaxRaggiunto` (0 without ballast). Empty for the weight
+  // records of exercises by reps
+  secondiMax       Int?     @map("secondi_max")
   dataRecord       DateTime @default(now()) @map("data_record")
 
   utente    Utente    @relation(fields: [utenteId], references: [id])

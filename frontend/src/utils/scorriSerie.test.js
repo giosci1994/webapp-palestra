@@ -131,6 +131,14 @@ describe('copiaDi', () => {
     expect(copiaDi({ esercizioId: 1, tipo: 'DROP', serieNumero: 1 }, { prossimoNumero: 2, riscaldamenti: 0 })).toBeNull();
   });
 
+  it('a timed set keeps its seconds and the per-side mark; a set by reps adds neither', () => {
+    const tenuta = { esercizioId: 7, tipo: 'LAVORO', serieNumero: 1, pesoEffettivo: 0, repEffettive: 0, secondiEffettivi: 45, perLato: true };
+    expect(copiaDi(tenuta, { prossimoNumero: 2, riscaldamenti: 0 })).toMatchObject({ secondiEffettivi: 45, perLato: true, serieNumero: 2 });
+    const normale = copiaDi({ esercizioId: 1, tipo: 'LAVORO', serieNumero: 1, pesoEffettivo: 80, repEffettive: 8 }, { prossimoNumero: 2, riscaldamenti: 0 });
+    expect(normale).not.toHaveProperty('secondiEffettivi');
+    expect(normale).not.toHaveProperty('perLato');
+  });
+
   it('conserva esercizioPrevistoId quando si copia una serie di riserva', () => {
     const riserva = { idClient: 'b1', esercizioId: 20, esercizioPrevistoId: 10, tipo: 'LAVORO', serieNumero: 1, pesoEffettivo: 70, repEffettive: 10 };
     expect(copiaDi(riserva, { prossimoNumero: 2, riscaldamenti: 0 })).toEqual({

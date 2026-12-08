@@ -46,6 +46,12 @@ describe('volumeDi', () => {
     expect(volumeDi(serie, 80)).toBe(80 * 10 + 95 * 6 + 60 * 8);
     expect(volumeDi(serie, null)).toBe(0 * 10 + 15 * 6 + 0 * 8);
   });
+
+  it('the reps per side count twice (10 per side at 12 kg = 240); a set by time has no reps', () => {
+    expect(volumeDi([{ tipo: 'LAVORO', pesoEffettivo: 12, repEffettive: 10, perLato: true }])).toBe(240);
+    expect(volumeDi([{ tipo: 'LAVORO', pesoEffettivo: 12, repEffettive: 10, perLato: false }])).toBe(120);
+    expect(volumeDi([{ tipo: 'LAVORO', pesoEffettivo: 10, repEffettive: 0, secondiEffettivi: 45 }])).toBe(0);
+  });
 });
 
 describe('ordinaSerie', () => {

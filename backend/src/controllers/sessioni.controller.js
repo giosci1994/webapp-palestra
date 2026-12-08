@@ -13,7 +13,8 @@ import {
 } from '../services/conclusioneSessione.service.js';
 import { titoloAllenamento } from '../utils/titoloAllenamento.js';
 import { avvisaSeDiUnAltro } from '../services/allenamentiDaControllare.service.js';
-import { SOLO_LAVORO, diLavoro, volumeDi, leggiTipo, ordineSerie } from '../utils/tipiSerie.js';
+import { SOLO_LAVORO, diLavoro, volumeDi, ripetizioniPerVolume, leggiTipo, ordineSerie } from '../utils/tipiSerie.js';
+import { SOLO_RIPETIZIONI, SOLO_TEMPO, SECONDI_MAX, tempoMigliorePerPeso } from '../utils/misuraSerie.js';
 import { pesoCorporeoDi, pesoPerVolume, supportaCaricoConSegno } from '../utils/carico.js';
 import { annullaFineRecupero } from '../services/push.service.js';
 import { ID_MASSIMO } from '../middleware/validazione.js';
@@ -22,7 +23,7 @@ import { INCLUDI_ALTERNATIVE, mappaAlternative } from '../services/schede.servic
 import {
   DURATA_MAX, TOLLERANZA_FUTURO_MS, leggiInizio, leggiDurata, leggiNumero, leggiTesto,
   controllaLunghezza, erroreCampo, prefissoSerie, leggiEsercizioPrevistoId,
-  verificaEserciziPrevistiEsistenti, gruppiDellaScheda, salvaSessionePassata,
+  verificaEserciziPrevistiEsistenti, gruppiDellaScheda, perLatoDellaScheda, leggiSecondiSerie, leggiPerLato, salvaSessionePassata,
   importaSessioni, iniziSessioni
 } from '../services/sessionePassata.service.js';
 
@@ -117,6 +118,8 @@ export function formattaPerStorico(s) {
       tipo: log.tipo,
       pesoEffettivo: log.pesoEffettivo,
       repEffettive: log.repEffettive,
+      secondiEffettivi: log.secondiEffettivi ?? null,
+      perLato: log.perLato ?? false,
       rpe: log.rpe,
       durataMinuti: log.durataMinuti,
       livelloResistenza: log.livelloResistenza,
@@ -243,6 +246,8 @@ export async function ultimaSessioneScheda(req, res, next) {
         serieNumero: log.serieNumero,
         pesoEffettivo: log.pesoEffettivo,
         repEffettive: log.repEffettive,
+        secondiEffettivi: log.secondiEffettivi,
+        perLato: log.perLato,
         rpe: log.rpe,
         durataMinuti: log.durataMinuti,
         livelloResistenza: log.livelloResistenza,
@@ -302,6 +307,7 @@ export async function ultimiCarichi(req, res, next) {
       select: {
         esercizioId: true, sessioneId: true, serieNumero: true,
         pesoEffettivo: true, repEffettive: true, rpe: true,
+        secondiEffettivi: true, perLato: true,
         durataMinuti: true, livelloResistenza: true,
         sessione: { select: { dataInizio: true } }
       },
@@ -325,6 +331,8 @@ export async function ultimiCarichi(req, res, next) {
         serieNumero: s.serieNumero,
         pesoEffettivo: s.pesoEffettivo,
         repEffettive: s.repEffettive,
+        secondiEffettivi: s.secondiEffettivi,
+        perLato: s.perLato,
         rpe: s.rpe,
         durataMinuti: s.durataMinuti,
         livelloResistenza: s.livelloResistenza
@@ -553,9 +561,14 @@ export function eserciziDaSessione(logSerie, eserciziScheda = []) {
   return normalizzaGruppi([...perEsercizio].map(([esercizioId, serie], i) => {
     const origine = dallaScheda.get(esercizioId);
     const rep = serie.map(s => s.repEffettive).filter(n => n > 0);
-    const senzaRep = rep.length === 0;
-    const minimo = Math.min(...rep);
-    const massimo = Math.max(...rep);
+    // A timed exercise (plank): the seconds held are its target, as the reps
+    // are for the others
+    const secondi = serie.map(s => s.secondiEffettivi).filter(n => n > 0);
+    const aTempo = secondi.length > 0;
+    const senzaRep = rep.length === 0 && !aTempo;
+    const [minimo, massimo] = aTempo
+      ? [Math.min(...secondi), Math.max(...secondi)]
+      : [Math.min(...rep), Math.max(...rep)];
     const ultima = serie.at(-1);
     const alternative = mappaAlternative(
       origine?.alternative
@@ -565,7 +578,10 @@ export function eserciziDaSessione(logSerie, eserciziScheda = []) {
     return {
       esercizioId,
       serieTarget: serie.length,
-      repTarget: senzaRep ? null : minimo === massimo ? String(minimo) : `${minimo}-${massimo}`,
+      repTarget: senzaRep || aTempo ? null : minimo === massimo ? String(minimo) : `${minimo}-${massimo}`,
+      misura: aTempo ? 'TEMPO' : 'RIPETIZIONI',
+      secondiTarget: aTempo ? (minimo === massimo ? String(minimo) : `${minimo}-${massimo}`) : null,
+      perLato: serie.some(s => s.perLato) || (origine?.perLato ?? false),
       recuperoSecondi: origine?.recuperoSecondi ?? 90,
       rpeTarget: senzaRep ? null : (origine?.rpeTarget ?? null),
       ordineEsecuzione: i + 1,
@@ -719,7 +735,8 @@ export async function logSerie(req, res, next) {
     const sessioneId = parseInt(req.params.id);
     const {
       esercizioId, esercizioPrevistoId, serieNumero, pesoEffettivo, repEffettive, rpe, completato, motivoSaltoEsercizio, noteSerie,
-      distanzaKm, durataMinuti, livelloResistenza, velocitaKmh, inclinazione, idClient, registrataIl, tipo
+      distanzaKm, durataMinuti, livelloResistenza, velocitaKmh, inclinazione, idClient, registrataIl, tipo,
+      secondiEffettivi, perLato
     } = req.body;
 
     if (!esercizioId || !serieNumero) {
@@ -741,8 +758,11 @@ export async function logSerie(req, res, next) {
       durataMinuti: durataMinuti ? leggiNumero(durataMinuti, 'durataMinuti', { intero: true }) : null,
       livelloResistenza: livelloResistenza ? leggiNumero(livelloResistenza, 'livelloResistenza', { intero: true }) : null,
       velocitaKmh: velocitaKmh ? leggiNumero(velocitaKmh, 'velocitaKmh') : null,
-      inclinazione: inclinazione ? leggiNumero(inclinazione, 'inclinazione') : null
+      inclinazione: inclinazione ? leggiNumero(inclinazione, 'inclinazione') : null,
+      // A timed set (plank): its seconds, and no reps
+      secondiEffettivi: leggiSecondiSerie(secondiEffettivi)
     };
+    if (valori.secondiEffettivi !== null) valori.repEffettive = 0;
     const tipoSerie = leggiTipo(tipo);
     if (idClient != null && (typeof idClient !== 'string' || !ID_CLIENT.test(idClient))) {
       throw new ErroreValidazione(t('sessioniController.idClientNonValido'));
@@ -780,7 +800,12 @@ export async function logSerie(req, res, next) {
 
     await verificaEserciziPrevistiEsistenti([idPrevisto]);
 
-    const gruppo = (await gruppiDellaScheda(sessione.schedaId)).get(idPrevisto ?? idEsercizio) ?? null;
+    const dellaScheda = idPrevisto ?? idEsercizio;
+    const gruppo = (await gruppiDellaScheda(sessione.schedaId)).get(dellaScheda) ?? null;
+    // Per side: what the phone says, else what the plan says now. It is
+    // copied into the set, like the group, so the history stays right if the
+    // plan changes later
+    const perLatoSerie = leggiPerLato(perLato) ?? (await perLatoDellaScheda(sessione.schedaId)).get(dellaScheda) ?? false;
     let log;
     try {
       log = await prisma.logSerie.create({
@@ -791,6 +816,7 @@ export async function logSerie(req, res, next) {
           serieNumero: numeroSerie,
           tipo: tipoSerie,
           gruppo,
+          perLato: perLatoSerie,
           ...valori,
           completato: completato !== false,
           idClient: idClient || null,
@@ -989,6 +1015,7 @@ const CAMPI_SERIE = {
   pesoEffettivo:     { errore: 'sessioniController.serie.pesoNonValido', max: 1000, zeroSeVuoto: true },
   repEffettive:      { errore: 'sessioniController.serie.ripetizioniNonValide', max: 1000, intero: true, zeroSeVuoto: true },
   rpe:               { errore: 'sessioniController.serie.rpeNonValido', min: 1, max: 10, intero: true },
+  secondiEffettivi:  { errore: 'sessioniController.serie.secondiNonValidi', min: 1, max: SECONDI_MAX, intero: true },
   durataMinuti:      { errore: 'sessioniController.serie.durataNonValida', max: DURATA_MAX, intero: true },
   livelloResistenza: { errore: 'sessioniController.serie.livelloNonValido', max: 1000, intero: true }
 };
@@ -1011,6 +1038,8 @@ export function leggiValoriSerie(riga, n, { tipoCarico = 'NORMALE' } = {}) {
     }
     valori[campo] = v;
   }
+  // A timed set has no reps
+  if (valori.secondiEffettivi != null) valori.repEffettive = 0;
   // A set logged wrong at the gym (it was a warm-up) is corrected here
   if (riga.tipo !== undefined) valori.tipo = leggiTipo(riga.tipo, prefissoSerie(n));
   return valori;
@@ -1033,38 +1062,87 @@ async function riallineaRecord(tx, utenteId, pesiPrima) {
   for (const [esercizioId, pesi] of pesiPrima) {
     const [migliore, esercizio] = await Promise.all([
       tx.logSerie.findFirst({
-        where: { esercizioId, completato: true, ...SOLO_LAVORO, sessione: { utenteId } },
+        where: { esercizioId, completato: true, ...SOLO_LAVORO, ...SOLO_RIPETIZIONI, sessione: { utenteId } },
         orderBy: [{ pesoEffettivo: 'desc' }, { sessione: { dataInizio: 'asc' } }],
         select: { pesoEffettivo: true, sessione: { select: { dataInizio: true } } }
       }),
       tx.esercizio.findUnique({ where: { id: esercizioId }, select: { tipoCarico: true } })
     ]);
 
+    // Weight records: the timed records (secondiMax) are another thing
     if (pesi.size > 0) {
       await tx.recordPersonale.deleteMany({
         where: {
           utenteId,
           esercizioId,
+          secondiMax: null,
           pesoMaxRaggiunto: migliore
             ? { gt: migliore.pesoEffettivo, in: [...pesi] }
             : { in: [...pesi] }
         }
       });
     }
-    if (!migliore) continue;
-    const massimo = migliore.pesoEffettivo;
-    if (!supportaCaricoConSegno(esercizio?.tipoCarico) && massimo <= 0) continue;
-
-    const record = await tx.recordPersonale.findFirst({
-      where: { utenteId, esercizioId },
-      orderBy: { pesoMaxRaggiunto: 'desc' }
-    });
-    if (!record || massimo > record.pesoMaxRaggiunto) {
-      creati.push(await tx.recordPersonale.create({
-        data: { utenteId, esercizioId, pesoMaxRaggiunto: massimo, dataRecord: migliore.sessione.dataInizio },
-        include: { esercizio: { select: { nome: true, nomeIt: true, tipoCarico: true } } }
-      }));
+    if (migliore) {
+      const massimo = migliore.pesoEffettivo;
+      if (supportaCaricoConSegno(esercizio?.tipoCarico) || massimo > 0) {
+        const record = await tx.recordPersonale.findFirst({
+          where: { utenteId, esercizioId, secondiMax: null },
+          orderBy: { pesoMaxRaggiunto: 'desc' }
+        });
+        if (!record || massimo > record.pesoMaxRaggiunto) {
+          creati.push(await tx.recordPersonale.create({
+            data: { utenteId, esercizioId, pesoMaxRaggiunto: massimo, dataRecord: migliore.sessione.dataInizio },
+            include: { esercizio: { select: { nome: true, nomeIt: true, tipoCarico: true } } }
+          }));
+        }
+      }
     }
+
+    creati.push(...await riallineaRecordTempo(tx, utenteId, esercizioId, pesi));
+  }
+  return creati;
+}
+
+/**
+ * The timed records of an exercise (longest time at each weight) after its
+ * sets changed: a record born from a time that no longer exists goes away,
+ * and the real best at each weight gets a record dated to the workout that
+ * held it. Only the weights the edited workout contained are touched.
+ */
+async function riallineaRecordTempo(tx, utenteId, esercizioId, pesi) {
+  const creati = [];
+  const serie = await tx.logSerie.findMany({
+    where: { esercizioId, completato: true, ...SOLO_LAVORO, ...SOLO_TEMPO, sessione: { utenteId } },
+    select: {
+      pesoEffettivo: true, secondiEffettivi: true, tipo: true, completato: true,
+      sessione: { select: { dataInizio: true } }
+    }
+  });
+  const migliori = tempoMigliorePerPeso(serie);
+
+  for (const peso of pesi) {
+    const miglior = migliori.get(peso);
+    await tx.recordPersonale.deleteMany({
+      where: {
+        utenteId, esercizioId, pesoMaxRaggiunto: peso,
+        secondiMax: miglior === undefined ? { not: null } : { gt: miglior }
+      }
+    });
+  }
+  for (const [peso, secondi] of migliori) {
+    const record = await tx.recordPersonale.findFirst({
+      where: { utenteId, esercizioId, pesoMaxRaggiunto: peso, secondiMax: { not: null } },
+      orderBy: { secondiMax: 'desc' }
+    });
+    if (record && secondi <= record.secondiMax) continue;
+    const data = serie
+      .filter(s => s.pesoEffettivo === peso && s.secondiEffettivi === secondi)
+      .map(s => s.sessione.dataInizio)
+      .sort((a, b) => a - b)[0];
+    creati.push(await tx.recordPersonale.create({
+      data: { utenteId, esercizioId, pesoMaxRaggiunto: peso, secondiMax: secondi, dataRecord: data },
+      include: { esercizio: { select: { nome: true, nomeIt: true, tipoCarico: true } } }
+    }));
   }
   return creati;
 }
@@ -1208,6 +1286,7 @@ export async function modificaSessione(req, res, next) {
               await tx.logSerie.update({ where: { id: r.esistente.id }, data: valori });
             }
             if ((valori.pesoEffettivo !== undefined && valori.pesoEffettivo !== r.esistente.pesoEffettivo) ||
+                (valori.secondiEffettivi !== undefined && valori.secondiEffettivi !== r.esistente.secondiEffettivi) ||
                 tipo !== r.esistente.tipo) {
               tocca(r.esercizioId);
             }
@@ -1215,6 +1294,8 @@ export async function modificaSessione(req, res, next) {
             // A set added from the history joins the exercise's superset and backup link of that day
             const esistentiDelGiorno = sessione.logSerie.filter(l => l.esercizioId === r.esercizioId);
             const gruppo = gruppoDaSerie(esistentiDelGiorno);
+            // ... and counts its reps per side like the others of that day
+            const perLato = esistentiDelGiorno.some(l => l.perLato);
             const previsti = new Set(esistentiDelGiorno.map(l => l.esercizioPrevistoId ?? null));
             const esercizioPrevistoId = valori.esercizioPrevistoId !== undefined
               ? valori.esercizioPrevistoId
@@ -1222,7 +1303,7 @@ export async function modificaSessione(req, res, next) {
             await tx.logSerie.create({
               data: {
                 pesoEffettivo: 0, repEffettive: 0, ...valori,
-                esercizioPrevistoId, sessioneId: id, esercizioId: r.esercizioId, completato: true, gruppo
+                esercizioPrevistoId, sessioneId: id, esercizioId: r.esercizioId, completato: true, gruppo, perLato
               }
             });
             tocca(r.esercizioId);
@@ -1234,7 +1315,10 @@ export async function modificaSessione(req, res, next) {
                 tipoCarico: tipoPerEsercizio.get(r.esercizioId)
               },
               pesoCorporeo
-            ) * (valori.repEffettive ?? r.esistente?.repEffettive ?? 0);
+            ) * ripetizioniPerVolume({
+              repEffettive: valori.repEffettive ?? r.esistente?.repEffettive ?? 0,
+              perLato: r.esistente ? r.esistente.perLato : sessione.logSerie.some(l => l.esercizioId === r.esercizioId && l.perLato)
+            });
           }
         }
         dati.volumeTotaleKg = Math.round(volume * 10) / 10;

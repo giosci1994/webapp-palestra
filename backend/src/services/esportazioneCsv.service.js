@@ -13,7 +13,9 @@ export const TIPI_ESPORTAZIONE_CSV = ['allenamenti', 'misurazioni'];
 export const COLONNE_ALLENAMENTI = [
   'workout_start', 'workout_end', 'workout_title', 'exercise_name', 'exercise_name_it',
   'set_number', 'set_type', 'completed', 'weight', 'weight_unit', 'reps', 'rpe',
-  'distance_km', 'duration_minutes', 'set_notes', 'workout_notes', 'superset_group'
+  'distance_km', 'duration_minutes', 'set_notes', 'workout_notes', 'superset_group',
+  // Added later: at the end, so the columns before keep their place
+  'duration_seconds', 'per_side'
 ];
 
 // Every non-id field of MisurazioneCorporea, with explicit units where applicable.
@@ -100,7 +102,9 @@ export function csvAllenamenti(sessioni) {
         serie?.durataMinuti ?? null,
         serie?.noteSerie ?? null,
         sessione.noteFinali,
-        serie?.gruppo ?? null
+        serie?.gruppo ?? null,
+        serie?.secondiEffettivi ?? null,
+        serie ? serie.perLato === true : null
       ]);
     }
   }

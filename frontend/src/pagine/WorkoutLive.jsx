@@ -20,6 +20,7 @@ import { useAPezzi } from '../hooks/useAPezzi.js';
 import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA, formDaProgressiSalvati } from '../utils/ripresa.js';
 import { propostaCarico, propostaAggiustamentoSessione, incrementoPer, aggiornaAggiustamentiPerEsercizio } from '../utils/progressione.js';
 import { diLavoro, contaDiLavoro, volumeDi, ordinaSerie, rampaRiscaldamento, pesoDrop } from '../utils/tipiSerie.js';
+import { SECONDI_MAX, forbiceSecondi, statoCronometro, richiestaDellaVoce, testoSerieATempo, formattaRecord } from '../utils/serieATempo.js';
 import { usePushNotifiche } from '../hooks/usePushNotifiche.js';
 import { bilanciereDi, dischiPerLato, descriviDischi } from '../utils/dischi.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
@@ -43,6 +44,7 @@ import CartolinaAllenamento from '../componenti/specifici/CartolinaAllenamento.j
 import RigaSerieScorrevole from '../componenti/specifici/RigaSerieScorrevole.jsx';
 import BannerAffluenza from '../componenti/specifici/BannerAffluenza.jsx';
 import FoglioRiserva from '../componenti/specifici/FoglioRiserva.jsx';
+import CronometroSerie from '../componenti/specifici/CronometroSerie.jsx';
 import SceltaBilanciere from '../componenti/specifici/SceltaBilanciere.jsx';
 import {
   eCardioEsercizio,
@@ -455,7 +457,9 @@ export default function WorkoutLive() {
     const nuovoEsercizio = {
       esercizioId: es.id,
       esercizio: es,
-      ...ESERCIZIO_EXTRA
+      ...ESERCIZIO_EXTRA,
+      // A unilateral exercise counts its reps per side, as in a new plan
+      perLato: es.laterality === 'Unilateral'
     };
     setEserciziLive(prev => {
       const aggiornati = [...prev, nuovoEsercizio];
@@ -561,6 +565,9 @@ export default function WorkoutLive() {
   // the bar the user picked for this exercise, or the equipment's one
   const bilanciere = bilanciereDi(esercizioAttuale?.esercizio, sceltaBilancieri.get(esercizioAttuale?.esercizioId));
   const isCardio = eCardioEsercizio(esercizioAttuale?.esercizio);
+  // A timed exercise (plank): a clock instead of the reps, and the weight is optional
+  const aTempo = !isCardio && esercizioAttuale?.misura === 'TEMPO';
+  const forbiceTempo = aTempo ? forbiceSecondi(esercizioAttuale) : null;
   const esercizioCorrenteObj = esercizioAttuale?.esercizio;
   const tipoCaricoCorrente = esercizioCorrenteObj?.tipoCarico ?? 'NORMALE';
   const conSegno = !isCardio && supportaCaricoConSegno(esercizioCorrenteObj);
@@ -605,7 +612,7 @@ export default function WorkoutLive() {
     ? 0
     : conSegno
       ? pesoDaModalita(modalitaCarico, form.peso)
-      : (form.peso === '' ? null : parseFloat(form.peso));
+      : (form.peso === '' ? (aTempo ? 0 : null) : parseFloat(form.peso));
   const pesoFormValido = isCardio || (
     pesoFormCorrente != null
     && Number.isFinite(pesoFormCorrente)
@@ -617,7 +624,7 @@ export default function WorkoutLive() {
 
   // Today's weight from double progression over the last times (utils/progressione.js)
   const incremento = incrementoPer(esercizioAttuale?.esercizio);
-  const proposta = isCardio ? null : propostaCarico({
+  const proposta = isCardio || aTempo ? null : propostaCarico({
     storico: caricoPrecedente?.storico ?? [],
     serieTarget: esercizioAttuale?.serieTarget,
     repTarget: esercizioAttuale?.repTarget,
@@ -661,16 +668,26 @@ export default function WorkoutLive() {
       ? pesoFormCorrente
       : (proposta?.peso ?? (riferimento && !riferimentoCardio ? riferimento.pesoEffettivo : 0)));
   const pesoScaldato = Math.max(0, ...riscaldamenti.map(s => s.pesoEffettivo));
-  const rampa = isCardio || lavoroIniziato
+  const rampa = isCardio || aTempo || lavoroIniziato
     ? []
     : rampaRiscaldamento(pesoDiLavoro, { incremento, minimo: bilanciere?.peso ?? 0 }).filter(p => p.peso > pesoScaldato);
   // The drop sets of the current set: weight/reps rows below the main one
   const drop = form.drop ?? [];
   const dropIncompleto = drop.some(d => (d.peso === '') !== (d.rep === ''));
   const dropFuoriLimiti = !isCardio && drop.some(d => d.peso !== '' && !((conSegno ? -500 : 0) <= Number(d.peso) && Number(d.peso) <= 1000));
+  // A timed set: the clock running, or the seconds written by hand
+  const inCorsoTempo = aTempo && form.inizioTempo != null;
+  const secondiManuali = parseInt(form.secondi, 10);
+  const secondiManualiValidi = Number.isInteger(secondiManuali) && secondiManuali >= 1 && secondiManuali <= SECONDI_MAX;
+  // Nothing to log yet: the next tap starts the clock
+  const daAvviare = aTempo && !inCorsoTempo && !secondiManualiValidi && pesoFormValido;
   const serieIncompleta = isCardio
     ? !form.minuti
-    : (!pesoFormValido || !form.rep || Number(form.rep) < 0 || dropIncompleto || dropFuoriLimiti);
+    : aTempo
+      ? (!pesoFormValido || (!inCorsoTempo && !secondiManualiValidi))
+      : (!pesoFormValido || !form.rep || Number(form.rep) < 0 || dropIncompleto || dropFuoriLimiti);
+  const avviaCronometro = () => setForm(p => ({ ...p, inizioTempo: adesso(), secondi: '' }));
+  const azzeraCronometro = () => setForm(p => ({ ...p, inizioTempo: null }));
 
   const aggiungiDrop = () => setForm(p => {
     const righe = p.drop ?? [];
@@ -689,6 +706,9 @@ export default function WorkoutLive() {
   const esercizioPrevistoCorrente = esercizioAttuale?.esercizioOriginale?.esercizioId ?? null;
   const numeroSerieAttivo = prossimoNumeroSerie(esercizioAttuale, serieCompletate, serieCorrente, saltatePerEsercizio);
 
+  // The set counts its reps per side as the plan says (the server copies it into the set)
+  const datiPerLato = typeof esercizioAttuale?.perLato === 'boolean' ? { perLato: esercizioAttuale.perLato } : {};
+
   const registraRiscaldamento = (peso, ripetizioni) => {
     const pesoValido = Number.isFinite(peso) && (conSegno ? (peso >= -500 && peso <= 1000) : peso >= 0);
     if (inviandoRef.current || !pesoValido || !(ripetizioni > 0)) return false;
@@ -700,6 +720,7 @@ export default function WorkoutLive() {
       tipo: 'RISCALDAMENTO',
       pesoEffettivo: peso,
       repEffettive: ripetizioni,
+      ...datiPerLato,
       completato: true
     };
     const voce = registraSerie(dati);
@@ -714,6 +735,10 @@ export default function WorkoutLive() {
 
   const completaSerie = () => {
     if (inviandoRef.current || serieIncompleta) return;
+    // "Done" saves the seconds that went by, even past the target; without the clock, those typed
+    const secondiFatti = !aTempo ? null
+      : inCorsoTempo ? statoCronometro(form.inizioTempo, adesso(), forbiceTempo).passati : secondiManuali;
+    if (aTempo && !(secondiFatti >= 1)) return;
 
     const datiSerie = {
       esercizioId: esercizioAttuale.esercizioId,
@@ -721,7 +746,9 @@ export default function WorkoutLive() {
       serieNumero: numeroSerieAttivo,
       tipo: alCedimento ? 'CEDIMENTO' : 'LAVORO',
       pesoEffettivo: isCardio ? 0 : pesoFormCorrente,
-      repEffettive: isCardio ? 0 : parseInt(form.rep),
+      repEffettive: isCardio || aTempo ? 0 : parseInt(form.rep),
+      ...(aTempo && { secondiEffettivi: secondiFatti }),
+      ...datiPerLato,
       rpe: form.rpe,
       completato: true,
       ...(isCardio && {
@@ -731,13 +758,14 @@ export default function WorkoutLive() {
     };
 
     // The drop sets done with this set: same number, right after it
-    const dropFatti = isCardio ? [] : drop.filter(d => d.peso !== '' && d.rep !== '').map(d => ({
+    const dropFatti = isCardio || aTempo ? [] : drop.filter(d => d.peso !== '' && d.rep !== '').map(d => ({
       esercizioId: esercizioAttuale.esercizioId,
       ...(esercizioPrevistoCorrente != null && { esercizioPrevistoId: esercizioPrevistoCorrente }),
       serieNumero: numeroSerieAttivo,
       tipo: 'DROP',
       pesoEffettivo: parseFloat(d.peso),
       repEffettive: parseInt(d.rep),
+      ...datiPerLato,
       completato: true
     }));
 
@@ -755,7 +783,7 @@ export default function WorkoutLive() {
     const passo = passoDopoSerie(esercizi, fatteDopoQuesta(), esercizioIdx);
     const verso = passo.prossimoIdx;
     const passaAvanti = verso !== -1 && verso !== esercizioIdx;
-    const propostaAgg = !isCardio && (serieCorrente + 1) <= serieDiOggi(esercizioAttuale)
+    const propostaAgg = !isCardio && !aTempo && (serieCorrente + 1) <= serieDiOggi(esercizioAttuale)
       ? propostaAggiustamentoSessione({
           peso: datiSerie.pesoEffettivo,
           rpeFatto: datiSerie.rpe,
@@ -774,7 +802,7 @@ export default function WorkoutLive() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       // Weight, reps and load mode stay for the next set; effort, drop sets and failure flag reset
-      const formDopo = { ...form, ...(conSegno && { modalitaCarico }), rpe: null, drop: [], alCedimento: false };
+      const formDopo = { ...form, ...(conSegno && { modalitaCarico }), rpe: null, drop: [], alCedimento: false, secondi: '', inizioTempo: null };
       salvaProgressi({ ...statoAttuale(), serieCompletate: nuoveCompletate, serieCorrente: serieCorrente + 1, form: formDopo });
       setSerieCompletate(nuoveCompletate);
       setSerieCorrente(serieCorrente + 1);
@@ -843,7 +871,7 @@ export default function WorkoutLive() {
       cambiaEsercizio(verso);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      const formDopo = { ...form, rpe: null, alCedimento: false };
+      const formDopo = { ...form, rpe: null, alCedimento: false, secondi: '', inizioTempo: null };
       salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, serieCorrente: serieCorrente + 1, form: formDopo });
       setSerieCorrente(serieCorrente + 1);
       setForm(formDopo);
@@ -875,7 +903,7 @@ export default function WorkoutLive() {
    * time's; effort always starts unmarked so untouched sets stay null).
    * Resistance stays.
    */
-  const formPerNuovoEsercizio = (f) => ({ ...f, peso: '', rep: '', rpe: null, minuti: '', drop: [], alCedimento: false, modalitaCarico: null });
+  const formPerNuovoEsercizio = (f) => ({ ...f, peso: '', rep: '', secondi: '', inizioTempo: null, rpe: null, minuti: '', drop: [], alCedimento: false, modalitaCarico: null });
 
   const formDaUltimaSerie = (f, es, ultima) => {
     const nuovo = formPerNuovoEsercizio(f);
@@ -1338,7 +1366,7 @@ export default function WorkoutLive() {
               {nuoviRecord.map(r => (
                 <div key={r.id} className="flex items-center justify-between p-2 rounded bg-[var(--successo-dim)]">
                   <span className="text-sm">{nomeEsercizio(r.esercizio)}</span>
-                  <span className="font-bold text-[var(--successo)]">{formattaCarico(r.pesoMaxRaggiunto, r.esercizio?.tipoCarico, t)}</span>
+                  <span className="font-bold text-[var(--successo)]">{formattaRecord(r, t)}</span>
                 </div>
               ))}
             </div>
@@ -1597,10 +1625,10 @@ export default function WorkoutLive() {
               // In a group the member's rest is a pause in the round, not after the
               // set: what comes next (and the rest after the round) is in the heading
               : giro
-                ? ` · ${t('workoutLive.esercizio.riepilogoSerieGruppo', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget })}`
+                ? ` · ${t('workoutLive.esercizio.riepilogoSerieGruppo', { serie: serieDiOggi(esercizioAttuale), rep: richiestaDellaVoce(esercizioAttuale) || esercizioAttuale.repTarget })}`
                 : haRecupero(esercizioAttuale.recuperoSecondi)
-                  ? ` · ${t('workoutLive.esercizio.riepilogoSerie', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget, secondi: esercizioAttuale.recuperoSecondi })}`
-                  : ` · ${t('workoutLive.esercizio.riepilogoSerieSenzaRecupero', { serie: serieDiOggi(esercizioAttuale), rep: esercizioAttuale.repTarget })}`}
+                  ? ` · ${t('workoutLive.esercizio.riepilogoSerie', { serie: serieDiOggi(esercizioAttuale), rep: richiestaDellaVoce(esercizioAttuale) || esercizioAttuale.repTarget, secondi: esercizioAttuale.recuperoSecondi })}`
+                  : ` · ${t('workoutLive.esercizio.riepilogoSerieSenzaRecupero', { serie: serieDiOggi(esercizioAttuale), rep: richiestaDellaVoce(esercizioAttuale) || esercizioAttuale.repTarget })}`}
           </p>
           {!isCardio && esercizioAttuale.rpeTarget != null && (() => {
             const obiettivo = formattaObiettivoSforzo(esercizioAttuale.rpeTarget, scalaSforzo);
@@ -1765,9 +1793,12 @@ export default function WorkoutLive() {
                             </span>
                           }
                           valore={(() => {
+                            const lato = s.perLato ? ` ${t('serieATempo.perLato')}` : '';
                             const base = s.durataMinuti
                               ? `${s.durataMinuti} min ${s.livelloResistenza ? t('workoutLive.serieFatte.livello', { livello: s.livelloResistenza }) : ''}`
-                              : `${formattaCarico(s.pesoEffettivo, esercizioSerie?.tipoCarico, t)} × ${s.repEffettive}`;
+                              : s.secondiEffettivi != null
+                                ? `${testoSerieATempo(s)}${lato}`
+                                : `${formattaCarico(s.pesoEffettivo, esercizioSerie?.tipoCarico, t)} × ${s.repEffettive}${lato}`;
                             const sforzoSerie = !s.durataMinuti && s.rpe != null
                               ? formattaObiettivoSforzo(s.rpe, scalaSforzo)
                               : null;
@@ -2068,7 +2099,7 @@ export default function WorkoutLive() {
                   <div>
                     <label className="block text-xs text-[var(--testo-terziario)] mb-1 text-center">
                       {!conSegno
-                        ? t('workoutLive.campi.peso')
+                        ? (aTempo ? t('serieATempo.cronometro.zavorra') : t('workoutLive.campi.peso'))
                         : modalitaCarico === 'aggiunto'
                           ? t('workoutLive.campi.pesoAggiunto')
                           : modalitaCarico === 'assistito'
@@ -2102,15 +2133,48 @@ export default function WorkoutLive() {
                       </div>
                     )}
                   </div>
+                  {aTempo ? (
+                    <div>
+                      <label className="block text-xs text-[var(--testo-terziario)] mb-1 text-center">{t('serieATempo.cronometro.secondiFatti')}</label>
+                      <CronometroSerie
+                        inizio={form.inizioTempo ?? null}
+                        adesso={oraAttuale.getTime()}
+                        forbice={forbiceTempo}
+                        secondiTarget={esercizioAttuale.secondiTarget}
+                        ultimaVolta={riferimento?.secondiEffettivi ?? null}
+                      />
+                    </div>
+                  ) : (
                   <div>
-                    <label className="block text-xs text-[var(--testo-terziario)] mb-1 text-center">{t('workoutLive.campi.ripetizioni')}</label>
+                    <label className="block text-xs text-[var(--testo-terziario)] mb-1 text-center">
+                      {esercizioAttuale.perLato ? `${t('workoutLive.campi.ripetizioni')} · ${t('serieATempo.perLato')}` : t('workoutLive.campi.ripetizioni')}
+                    </label>
                     <input type="number" value={form.rep} onChange={e => setForm(p => ({...p, rep: e.target.value}))}
                            className="campo-input text-center text-3xl font-bold py-5" placeholder={riferimento && !riferimentoCardio ? String(riferimento.repEffettive) : '0'}
                            inputMode="numeric" min="0" />
                   </div>
+                  )}
                 </>
               )}
             </div>
+
+            {aTempo && (
+              <div className="flex items-center justify-between gap-3 text-xs text-[var(--testo-secondario)]">
+                {inCorsoTempo ? (
+                  <button type="button" onClick={azzeraCronometro} className="font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors">
+                    {t('serieATempo.cronometro.annulla')}
+                  </button>
+                ) : (
+                  <>
+                    <label htmlFor="workout-secondi-manuali">{t('serieATempo.cronometro.oppureManuale')}</label>
+                    <input id="workout-secondi-manuali" type="number" value={form.secondi ?? ''}
+                           onChange={e => setForm(p => ({ ...p, secondi: e.target.value }))}
+                           className="campo-input text-center text-lg font-bold py-2 w-24" placeholder="0"
+                           inputMode="numeric" min="1" max={SECONDI_MAX} />
+                  </>
+                )}
+              </div>
+            )}
 
             {!isCardio && bilanciere && (
               <SceltaBilanciere
@@ -2127,7 +2191,7 @@ export default function WorkoutLive() {
             )}
 
             {/* Drop sets: right after the set, with a lower weight, they are recorded together with it */}
-            {!isCardio && (
+            {!isCardio && !aTempo && (
               <div className="flex flex-col gap-2">
                 {drop.map((d, i) => (
                   <div key={i} className="grid grid-cols-[3.5rem_1fr_1fr_2rem] gap-2 items-center">
@@ -2263,17 +2327,21 @@ export default function WorkoutLive() {
 
             {/* Action buttons — HUGE */}
             <div className="flex flex-col gap-2 mt-2">
-              <button onClick={completaSerie} disabled={inviando || serieIncompleta}
+              <button onClick={daAvviare ? avviaCronometro : completaSerie} disabled={inviando || (serieIncompleta && !daAvviare)}
                       className={`btn-enorme ${
-                        serieIncompleta
+                        serieIncompleta && !daAvviare
                           ? 'opacity-80 bg-[var(--pericolo-dim)] text-[var(--pericolo)] border border-[var(--pericolo)]/50 cursor-not-allowed'
                           : 'successo'
                       }`}>
-                {drop.length > 0 ? t('workoutLive.azioni.serieCompletataConDrop', { count: drop.length }) : t('workoutLive.azioni.serieCompletata')}
+                {daAvviare
+                  ? t('serieATempo.cronometro.avvia')
+                  : inCorsoTempo
+                    ? t('serieATempo.cronometro.fattoConSecondi', { tempo: formattaTempo(statoCronometro(form.inizioTempo, oraAttuale.getTime(), forbiceTempo).passati) })
+                    : drop.length > 0 ? t('workoutLive.azioni.serieCompletataConDrop', { count: drop.length }) : t('workoutLive.azioni.serieCompletata')}
               </button>
 
               {/* Before the first working set: the one just done was a warm-up */}
-              {!isCardio && !lavoroIniziato && (
+              {!isCardio && !aTempo && !lavoroIniziato && (
                 <button onClick={riscaldamentoDalForm} disabled={inviando || !pesoFormValido || !form.rep}
                         className="text-sm font-medium text-[var(--testo-secondario)] py-1.5 hover:text-[var(--testo-primario)] transition-colors disabled:opacity-50">
                   {t('workoutLive.azioni.riscaldamento')}
@@ -2409,7 +2477,7 @@ export default function WorkoutLive() {
                             ? (cardioItem ? t('workoutLive.selettore.completato') : t('workoutLive.selettore.serieComplete', { fatte: seriFatte, count: serieDiOggi(es) ?? 0 }))
                             : seriFatte > 0
                               ? (cardioItem ? t('workoutLive.selettore.inCorso') : t('workoutLive.selettore.serieFatte', { fatte: seriFatte, count: serieDiOggi(es) ?? 0 }))
-                              : (cardioItem ? (es.durataMinuti ? `${es.durataMinuti} min` : t('workoutLive.selettore.cardio')) : `${serieDiOggi(es)}x${es.repTarget}`)
+                              : (cardioItem ? (es.durataMinuti ? `${es.durataMinuti} min` : t('workoutLive.selettore.cardio')) : `${serieDiOggi(es)}x${richiestaDellaVoce(es) || es.repTarget}`)
                           }
                         </p>
                       </div>

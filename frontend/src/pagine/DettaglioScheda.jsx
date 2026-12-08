@@ -21,6 +21,7 @@ import { usePreferiti } from '../hooks/usePreferiti.js';
 import { gruppiDi, eCardioOriscaldamento, haRecupero } from '../utils/superset.js';
 import { scalaDi, formattaObiettivoSforzo } from '../utils/sforzo.js';
 import { puoCondividereScheda } from '../utils/condivisioneScheda.js';
+import { richiestaDellaVoce } from '../utils/serieATempo.js';
 
 export default function DettaglioScheda() {
   const { t } = useLingua();
@@ -272,7 +273,7 @@ export default function DettaglioScheda() {
                 ) : (
                   <>
                     <div className="text-sm font-semibold flex flex-wrap items-center justify-end gap-1.5">
-                      <span>{es.serieTarget} × {es.repTarget}</span>
+                      <span>{es.serieTarget} × {richiestaDellaVoce(es) || es.repTarget}</span>
                       {es.rpeTarget != null && (() => {
                         const etichetta = formattaObiettivoSforzo(es.rpeTarget, scalaSforzo);
                         return etichetta && (

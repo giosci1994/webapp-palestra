@@ -67,7 +67,10 @@ export function statoDaSessione(sessione) {
     extra.push({
       esercizioId: origId,
       esercizio: propria?.esercizio ?? s.esercizioPrevisto ?? s.esercizio,
-      ...ESERCIZIO_EXTRA
+      ...ESERCIZIO_EXTRA,
+      // How the extra was being done: by time, and per side (the plan is not there to say)
+      ...(s.secondiEffettivi != null && { misura: 'TEMPO' }),
+      ...(s.perLato && { perLato: true })
     });
   }
   // Backup sets count towards the planned exercise slot they replaced; skipped

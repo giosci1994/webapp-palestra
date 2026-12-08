@@ -36,11 +36,24 @@ describe('CSV degli allenamenti', () => {
     assert.equal(righe[1], [
       '2026-01-02T10:00:00.000Z', '2026-01-02T10:45:00.000Z', 'Push day',
       'Bench Press', 'Panca piana', '1', 'LAVORO', 'true', '80.5', 'kg',
-      '8', '8', '', '', '', 'Buona seduta', ''
+      '8', '8', '', '', '', 'Buona seduta', '', '', 'false'
     ].join(','));
     assert.ok(csv.startsWith('\uFEFF'));
     assert.ok(csv.endsWith('\r\n'));
     assert.equal(csv.replaceAll('\r\n', '').includes('\n'), false);
+  });
+
+  it('esporta i secondi di una serie a tempo e il per lato', () => {
+    const csv = csvAllenamenti([{
+      dataInizio: INIZIO, dataFine: FINE, titolo: 'Core', scheda: null, noteFinali: null,
+      logSerie: [
+        serie({ esercizio: { nome: 'Plank', nomeIt: 'Plank' }, pesoEffettivo: 0, repEffettive: 0, secondiEffettivi: 45, rpe: null }),
+        serie({ esercizio: { nome: 'Lunge', nomeIt: 'Affondi' }, perLato: true })
+      ]
+    }]);
+    const [, plank, affondi] = csv.slice(1).split('\r\n').map(r => r.split(','));
+    assert.deepEqual(plank.slice(-2), ['45', 'false']);
+    assert.deepEqual(affondi.slice(-2), ['', 'true']);
   });
 
   it('usa il titolo della scheda se manca quello della sessione e mantiene una seduta senza serie', () => {
@@ -50,7 +63,7 @@ describe('CSV degli allenamenti', () => {
     }]);
     const righe = csv.slice(1).split('\r\n');
     assert.equal(righe.length, 3);
-    assert.equal(righe[1], '2026-01-02T10:00:00.000Z,2026-01-02T10:45:00.000Z,Spinta,,,,,,,,,,,,,,');
+    assert.equal(righe[1], '2026-01-02T10:00:00.000Z,2026-01-02T10:45:00.000Z,Spinta,,,,,,,,,,,,,,,,');
     assert.equal(righe[1].split(',').length, COLONNE_ALLENAMENTI.length);
   });
 

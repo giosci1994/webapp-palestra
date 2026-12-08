@@ -50,7 +50,9 @@
     "livelloNonValido": "Serie {n}: livello non valido",
     "campoNonValido": "Serie {n}: \"{campo}\" non è valido",
     "testoTroppoLungo": "Serie {n}: \"{campo}\" può avere al massimo {max} caratteri",
-    "esercizioNonTrovato": "Serie {n}: l'esercizio non esiste"
+    "esercizioNonTrovato": "Serie {n}: l'esercizio non esiste",
+    "secondiNonValidi": "Serie {n}: secondi non validi (da 1 a 3600)",
+    "tempoSenzaSecondi": "Serie {n}: una serie a tempo ha bisogno dei secondi"
   },
   "allenamentoInCorso": "Hai già un allenamento in corso",
   "riaperturaScadutaGiorno": "Un allenamento chiuso in automatico si può riprendere solo entro la giornata",

@@ -227,7 +227,7 @@ describe('download CSV', () => {
     assert.equal(risposta.intestazioni.get('cache-control'), 'no-store');
     // text() drops the BOM: the unit tests check it
     assert.ok(risposta.testo.endsWith('\r\n'));
-    assert.ok(risposta.testo.startsWith('workout_start,workout_end,workout_title,exercise_name,exercise_name_it,set_number,set_type,completed,weight,weight_unit,reps,rpe,distance_km,duration_minutes,set_notes,workout_notes,superset_group\r\n'));
+    assert.ok(risposta.testo.startsWith('workout_start,workout_end,workout_title,exercise_name,exercise_name_it,set_number,set_type,completed,weight,weight_unit,reps,rpe,distance_km,duration_minutes,set_notes,workout_notes,superset_group,duration_seconds,per_side\r\n'));
     assert.ok(risposta.testo.includes('"\'=Push, ""speciale""",Bench Press,Panca piana,1,LAVORO,true,80.5,kg,8,8,,,\'+nota,Note finali,2'));
     assert.ok(risposta.testo.includes('2021-01-03T10:00:00.000Z,2021-01-03T10:45:00.000Z,Senza serie,'));
     assert.ok(!risposta.testo.includes('Privato di Marco'));

@@ -18,7 +18,9 @@
     "inizioNelFuturo": "L'inizio è nel futuro",
     "fineNelFuturo": "Con quest'ora e questa durata l'allenamento finirebbe nel futuro",
     "riscaldamentoNonValido": "Minuti di riscaldamento non validi",
-    "salvataggio": "Salvataggio non riuscito"
+    "salvataggio": "Salvataggio non riuscito",
+    "secondiMancanti": "{esercizio}, serie {numero}: inserisci i secondi o elimina la serie",
+    "secondiNonValidi": "{esercizio}, serie {numero}: i secondi devono essere un numero intero tra 1 e 3600"
   },
   "uscireSenzaSalvare": "Uscire senza salvare le modifiche?",
   "durataSospetta": "Risulta durato <b>{durata}</b>: probabilmente è rimasto aperto dopo la fine. Imposta l'ora in cui hai finito davvero.",
@@ -41,7 +43,8 @@
     "livello": "Livello",
     "rip": "Rip.",
     "rpe": "RPE",
-    "rir": "RIR"
+    "rir": "RIR",
+    "secondi": "Sec."
   },
   "cambiaTipoAria": "Serie {numero}: {tipo}. Tocca per cambiare tipo",
   "cambiaTipoTitolo": "Tocca per cambiare tipo: serie, a cedimento, riscaldamento, drop",
@@ -52,7 +55,8 @@
     "rip": "Ripetizioni, serie {numero}",
     "rpe": "RPE, serie {numero}",
     "rir": "RIR, serie {numero}",
-    "eliminaSerie": "Elimina serie {numero}"
+    "eliminaSerie": "Elimina serie {numero}",
+    "secondi": "Secondi, serie {numero}"
   },
   "esercizioRimosso": "Nessuna serie: salvando, l'esercizio sparirà da questo allenamento.",
   "aggiungiSerie": "Aggiungi serie",

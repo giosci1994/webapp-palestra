@@ -244,7 +244,11 @@ async function costruisciContestoUtente(utenteId) {
   if (records.length > 0) {
     contesto += `\n\n${t('assistenteService.contesto.recordRecenti')}`;
     for (const r of records) {
-      contesto += `\n- ${t('assistenteService.contesto.record', { esercizio: r.esercizio.nome, peso: r.pesoMaxRaggiunto })}`;
+      const voce = r.secondiMax == null
+        ? t('assistenteService.contesto.record', { esercizio: r.esercizio.nome, peso: r.pesoMaxRaggiunto })
+        : t(r.pesoMaxRaggiunto > 0 ? 'assistenteService.contesto.recordTempoZavorra' : 'assistenteService.contesto.recordTempo',
+          { esercizio: r.esercizio.nome, secondi: r.secondiMax, peso: r.pesoMaxRaggiunto });
+      contesto += `\n- ${voce}`;
     }
   }
 

@@ -17,6 +17,8 @@ import { formattaData, formattaDurata, formattaNumero, giornoLocaleDi, nomeEserc
 import { formattaCarico } from './carico.js';
 import { diLavoro } from './tipiSerie.js';
 import { minutiDiAllenamento } from './fineAllenamento.js';
+import { formattaRecord, formattaSecondi, zavorraDi } from './serieATempo.js';
+import { traduci } from '../i18n/index.js';
 
 /** The details the user can tick, in the order they are drawn */
 export const DETTAGLI = ['titolo', 'data', 'durata', 'volume', 'serie', 'esercizi', 'record'];
@@ -71,12 +73,24 @@ export function serieMigliore({ esercizio, serie = [] }) {
   if (lavoro.some(s => numero(s.durataMinuti) > 0)) {
     return { esercizio: soloNome(esercizio), minuti: lavoro.reduce((m, s) => m + numero(s.durataMinuti), 0), tipoCarico };
   }
+  // A timed exercise (plank): the longest time held, with its ballast
+  if (lavoro.some(s => s.secondiEffettivi != null)) {
+    const piuLunga = lavoro.filter(s => s.secondiEffettivi != null)
+      .reduce((a, b) => (numero(b.secondiEffettivi) > numero(a.secondiEffettivi) ? b : a));
+    return { esercizio: soloNome(esercizio), secondi: numero(piuLunga.secondiEffettivi), peso: numero(piuLunga.pesoEffettivo), tipoCarico };
+  }
   const migliore = lavoro.reduce((a, b) => {
     const [pa, pb] = [numero(a.pesoEffettivo), numero(b.pesoEffettivo)];
     if (pb !== pa) return pb > pa ? b : a;
     return numero(b.repEffettive) > numero(a.repEffettive) ? b : a;
   });
-  return { esercizio: soloNome(esercizio), peso: numero(migliore.pesoEffettivo), rep: numero(migliore.repEffettive), tipoCarico };
+  return {
+    esercizio: soloNome(esercizio),
+    peso: numero(migliore.pesoEffettivo),
+    rep: numero(migliore.repEffettive),
+    ...(migliore.perLato && { perLato: true }),
+    tipoCarico
+  };
 }
 
 /**
@@ -99,6 +113,7 @@ export function modelloCartolina({ titolo, inizio, durataMinuti, volumeKg, serie
       .map(r => ({
         esercizio: soloNome(r.esercizio),
         peso: numero(r.pesoMaxRaggiunto),
+        ...(r.secondiMax != null && { secondi: numero(r.secondiMax) }),
         tipoCarico: r.esercizio.tipoCarico || null
       }))
   };
@@ -141,10 +156,12 @@ export function dettagliDisponibili(modello) {
   });
 }
 
-/** "80 kg × 8", "Bodyweight × 12", "20 min" */
+/** "80 kg × 8", "Bodyweight × 12", "20 min", "45 s", "12 kg × 10 per side" */
 function caricoEsercizio(e, t) {
   if (e.minuti != null) return `${formattaNumero(e.minuti)} min`;
-  return `${formattaCarico(e.peso, e.tipoCarico, t)} × ${formattaNumero(e.rep)}`;
+  if (e.secondi != null) return [formattaSecondi(e.secondi), zavorraDi(e.peso)].filter(Boolean).join(' · ');
+  const reps = `${formattaCarico(e.peso, e.tipoCarico, t)} × ${formattaNumero(e.rep)}`;
+  return e.perLato ? `${reps} ${traduci('serieATempo.perLato')}` : reps;
 }
 
 /**
@@ -179,7 +196,7 @@ export function righeCartolina(modello, scelti, t, { indirizzo = '' } = {}) {
     liste.push({
       tipo: 'record',
       titolo: t('cartolinaAllenamento.cartolina.nuoviRecord'),
-      voci: modello.record.map(r => ({ nome: nomeEsercizio(r.esercizio), valore: formattaCarico(r.peso, r.tipoCarico, t) })),
+      voci: modello.record.map(r => ({ nome: nomeEsercizio(r.esercizio), valore: formattaRecord({ pesoMaxRaggiunto: r.peso, secondiMax: r.secondi, esercizio: { tipoCarico: r.tipoCarico } }, t) })),
       altri: n => t('cartolinaAllenamento.cartolina.altriRecord', { count: n })
     });
   }

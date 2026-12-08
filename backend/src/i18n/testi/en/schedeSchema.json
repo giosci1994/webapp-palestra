@@ -28,5 +28,8 @@
   "alternativaNonValida": "Each backup exercise must be a valid exercise ID",
   "alternativeTroppe": "An exercise can have at most 3 backup exercises",
   "alternativeDuplicate": "The backup exercises cannot contain duplicates",
-  "alternativaUguale": "An exercise cannot be a backup for itself"
+  "alternativaUguale": "An exercise cannot be a backup for itself",
+  "secondiTargetNonValidi": "The target time must be seconds or a range of seconds (for example 45 or 30-60, at most 3600)",
+  "misuraNonValida": "The measure must be reps or time",
+  "perLatoNonValido": "The per-side flag must be true or false"
 }

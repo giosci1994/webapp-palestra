@@ -7,6 +7,7 @@ import { useLingua } from '../hooks/useLingua.js';
 import { localeCorrente } from '../i18n/index.js';
 import { nomeEsercizio } from '../utils/formattatori.js';
 import { modelloSchedaPubblica } from '../utils/condivisioneScheda.js';
+import { richiestaDellaVoce } from '../utils/serieATempo.js';
 
 export default function SchedaCondivisa() {
   const { token } = useParams();
@@ -60,7 +61,9 @@ export default function SchedaCondivisa() {
                 <li key={e.ordineEsecuzione} className="p-3 rounded-[var(--raggio-md)] bg-[var(--bg-terziario)]">
                   <p className="font-semibold text-sm">{nomeEsercizio(e.esercizio)}</p>
                   <p className="text-xs text-[var(--testo-terziario)] mt-0.5">
-                    {t('schedaCondivisa.serieRipetizioni', { serie: e.serieTarget, ripetizioni: e.repTarget })}
+                    {e.misura === 'TEMPO'
+                      ? t('schedaCondivisa.serieTempo', { serie: e.serieTarget, tempo: richiestaDellaVoce(e) })
+                      : t(e.perLato ? 'schedaCondivisa.serieRipetizioniPerLato' : 'schedaCondivisa.serieRipetizioni', { serie: e.serieTarget, ripetizioni: e.repTarget })}
                   </p>
                   {e.note && <p className="text-xs text-[var(--testo-secondario)] mt-1">{e.note}</p>}
                 </li>

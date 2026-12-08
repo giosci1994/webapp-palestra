@@ -5,5 +5,7 @@
   "importa": "Importa una copia nella mia app",
   "importando": "Importazione...",
   "accediPerImportare": "Accedi per importare la scheda",
-  "creaAccount": "Crea un account"
+  "creaAccount": "Crea un account",
+  "serieRipetizioniPerLato": "{serie} serie × {ripetizioni} ripetizioni per lato",
+  "serieTempo": "{serie} serie × {tempo}"
 }

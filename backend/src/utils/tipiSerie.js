@@ -25,10 +25,16 @@ export const SOLO_LAVORO = { tipo: { in: ['LAVORO', 'CEDIMENTO'] } };
 /** A working set? Without a type (test rows, old data) it is */
 export const diLavoro = serie => ['LAVORO', 'CEDIMENTO'].includes(serie.tipo ?? 'LAVORO');
 
+/**
+ * The reps of a set that count in the volume: the reps done on each side
+ * (`perLato`: lunges, one-arm rows) count twice, as both sides were worked
+ */
+export const ripetizioniPerVolume = s => (s.repEffettive || 0) * (s.perLato ? 2 : 1);
+
 /** The volume (kg × reps) of the completed sets, warm-up excluded */
 export const volumeDi = (serie, pesoCorporeoUtente = null) => serie
   .filter(s => s.completato !== false && s.tipo !== 'RISCALDAMENTO')
-  .reduce((somma, s) => somma + pesoPerVolume(s, pesoCorporeoUtente) * (s.repEffettive || 0), 0);
+  .reduce((somma, s) => somma + pesoPerVolume(s, pesoCorporeoUtente) * ripetizioniPerVolume(s), 0);
 
 /**
  * The type sent by the client; missing means LAVORO. `dove` starts the error
