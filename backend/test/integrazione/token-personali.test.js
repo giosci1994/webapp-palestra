@@ -203,6 +203,30 @@ describe('personal read-only API tokens', () => {
     }
   });
 
+  it('lists the global plans the user trains, schedules or saves, not the whole catalogue', async () => {
+    const globale = { visibilita: 'GLOBALE' };
+    const allenata = await creaScheda(admin, [esercizio], { ...globale, titolo: 'Fase 1 · A' });
+    const programmata = await creaScheda(admin, [esercizio], { ...globale, titolo: 'Fase 1 · B' });
+    const preferita = await creaScheda(admin, [esercizio], { ...globale, titolo: 'Full body' });
+    await creaScheda(admin, [esercizio], { ...globale, titolo: 'Catalogo non usata' });
+    await creaScheda(altro, [esercizio], { titolo: 'Di Marco' });
+    await creaSessione(utente, allenata, { inizio: giorniFa(3), serie: [{ esercizio, peso: 40, rep: 10 }] });
+    await prisma.allenamentoPianificato.create({
+      data: { utenteId: utente.id, schedaId: programmata.id, data: giornoLocale(giorniFa(-1)) }
+    });
+    await prisma.schedaPreferita.create({ data: { utenteId: utente.id, schedaId: preferita.id } });
+    // Another user's session on a global plan does not bring it into this user's list
+    await creaSessione(altro, await creaScheda(admin, [], { ...globale, titolo: 'Usata da Marco' }), { inizio: giorniFa(1) });
+
+    const res = await server.richiesta('GET', '/utenti/dati-allenamento', { token: tokenPer(utente) });
+    assert.equal(res.stato, 200);
+    assert.deepEqual(res.corpo.schede.map(s => s.titolo).sort(), ['Fase 1 · A', 'Fase 1 · B', 'Full body', 'Spinta']);
+    const fase1 = res.corpo.schede.find(s => s.titolo === 'Fase 1 · A');
+    assert.equal(fase1.creataDa, 'Admin Luca');
+    assert.equal(fase1.esercizi.length, 1);
+    assert.equal(res.corpo.schede.find(s => s.titolo === 'Spinta').creataDa, 'Giulia');
+  });
+
   it('allows only read-only fitness GET/HEAD routes, updates ultimoUso throttled and preserves linguaApp/fusoOrario', async () => {
     const { dati: creato } = (await creaToken(utente, 'Script')).corpo;
 

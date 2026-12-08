@@ -69,10 +69,21 @@ async function caricaDatiFitness(utenteId) {
   const [
     schede, sessioni, recordPersonali, misurazioni, pianificazione, preferiti, schedePreferite
   ] = await Promise.all([
+    // The user's own plans (PT-assigned ones included, they belong to the
+    // client) and the global plans they actually use: trained, scheduled or
+    // saved as favourite. Not the whole global catalogue.
     prisma.schedaAllenamento.findMany({
-      where: { creatoreId: utenteId },
+      where: {
+        OR: [
+          { creatoreId: utenteId },
+          { sessioni: { some: { utenteId } } },
+          { pianificazioni: { some: { utenteId } } },
+          { preferitaDa: { some: { utenteId } } }
+        ]
+      },
       orderBy: { creatoIl: 'asc' },
       include: {
+        creatore: SOLO_NOME,
         assegnataDaPT: SOLO_NOME,
         esercizi: {
           orderBy: { ordineEsecuzione: 'asc' },
@@ -115,7 +126,9 @@ async function caricaDatiFitness(utenteId) {
   ]);
 
   return {
-    schede: schede.map(({ assegnataDaPT, ...scheda }) => ({ ...scheda, assegnataDa: nomeDi(assegnataDaPT) })),
+    schede: schede.map(({ creatore, assegnataDaPT, ...scheda }) => ({
+      ...scheda, creataDa: nomeDi(creatore), assegnataDa: nomeDi(assegnataDaPT)
+    })),
     allenamenti: sessioni.map(({ scheda, logSerie, ...sessione }) => ({
       ...sessione, scheda: scheda?.titolo ?? null, serie: logSerie
     })),
