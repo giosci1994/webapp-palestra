@@ -80,6 +80,7 @@
     "inclinazione": "incl {valore}%",
     "livello": "liv {valore}",
     "riepilogoSerie": "{serie} × {rep} · {secondi}s rec.",
+    "riepilogoSerieSenzaRecupero": "{serie} × {rep} · senza recupero",
     "riepilogoSerieGruppo": "{serie} × {rep}"
   },
   "video": {

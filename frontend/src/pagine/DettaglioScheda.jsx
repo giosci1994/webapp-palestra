@@ -18,7 +18,7 @@ import { useAllenamentoInCorso } from '../contesti/AllenamentoInCorsoContesto.js
 import StellaPreferita from '../componenti/comuni/StellaPreferita.jsx';
 import MenuScarica from '../componenti/specifici/MenuScarica.jsx';
 import { usePreferiti } from '../hooks/usePreferiti.js';
-import { gruppiDi, eCardioOriscaldamento } from '../utils/superset.js';
+import { gruppiDi, eCardioOriscaldamento, haRecupero } from '../utils/superset.js';
 import { scalaDi, formattaObiettivoSforzo } from '../utils/sforzo.js';
 import { puoCondividereScheda } from '../utils/condivisioneScheda.js';
 
@@ -224,9 +224,13 @@ export default function DettaglioScheda() {
             if (es.inclinazione != null) partiCardio.push(t('dettaglioScheda.inclinazione', { valore: es.inclinazione }));
             if (es.livelloResistenza != null) partiCardio.push(t('dettaglioScheda.livelloResistenza', { valore: es.livelloResistenza }));
             if (es.distanzaKm != null) partiCardio.push(`${es.distanzaKm} km`);
-            let testoRecupero = t('dettaglioScheda.recupero', { secondi: es.recuperoSecondi ?? '' });
-            if (posto?.ultimo) testoRecupero = t('dettaglioScheda.recuperoDopoGiro', { secondi: es.recuperoSecondi ?? '' });
-            else if (posto) testoRecupero = es.recuperoSecondi ? t('dettaglioScheda.pausa', { secondi: es.recuperoSecondi }) : t('dettaglioScheda.subitoIlProssimo');
+            const conRecupero = haRecupero(es.recuperoSecondi);
+            let testoRecupero = conRecupero
+              ? t('dettaglioScheda.recupero', { secondi: es.recuperoSecondi })
+              : t('dettaglioScheda.senzaRecupero');
+            if (posto?.ultimo) {
+              if (conRecupero) testoRecupero = t('dettaglioScheda.recuperoDopoGiro', { secondi: es.recuperoSecondi });
+            } else if (posto) testoRecupero = conRecupero ? t('dettaglioScheda.pausa', { secondi: es.recuperoSecondi }) : t('dettaglioScheda.subitoIlProssimo');
             return (
             <motion.div
               key={es.id}

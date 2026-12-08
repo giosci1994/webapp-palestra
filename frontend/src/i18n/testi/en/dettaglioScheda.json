@@ -20,6 +20,7 @@
   "riscaldamento": "warm-up",
   "cardio": "Cardio",
   "recupero": "{secondi}s rest",
+  "senzaRecupero": "no rest",
   "iniziaAllenamento": "Start workout",
   "superset": "Superset {lettera} · in turn",
   "circuito": "Circuit {lettera} · in turn",

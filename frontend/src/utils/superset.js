@@ -184,6 +184,14 @@ export function sposta(esercizi, idx, direzione) {
 }
 
 /**
+ * Whether a plan exercise has a rest to show: missing, empty or 0 means
+ * none, so the screens say "no rest" instead of an empty number.
+ */
+export function haRecupero(secondi) {
+  return secondi != null && secondi !== '' && Number(secondi) > 0;
+}
+
+/**
  * A rest typed in the editor: a whole number from 0, so 0 stays 0;
  * empty or not a number gives `vuoto`.
  */

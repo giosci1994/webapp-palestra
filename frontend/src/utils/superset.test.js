@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import {
   normalizzaGruppi, eCardioOriscaldamento, letteraGruppo, gruppiDi, blocchiDi, puoUnire,
   unisci, separa, impostaGiri, giriDi, ultimoDelGruppo, sposta, leggiSecondi,
-  passoDopoSerie, giroDi, membroDiTurno, RECUPERO_PREDEFINITO, blocchiStorico
+  passoDopoSerie, giroDi, membroDiTurno, RECUPERO_PREDEFINITO, blocchiStorico, haRecupero
 } from './superset.js';
 
 const voce = (esercizioId, gruppo, altro = {}) => ({ esercizioId, gruppo, ...altro });
@@ -399,5 +399,14 @@ describe('blocchiStorico (a past workout in the history)', () => {
   it('members without sets keep the order of the list', () => {
     const esercizi = [fatto(1, 1), fatto(2, 1)];
     expect(vista(blocchiStorico(esercizi))).toEqual([['A', 'superset', ['A1:1', 'A2:2']]]);
+  });
+});
+
+describe('haRecupero', () => {
+  it('a missing, empty or zero rest is no rest', () => {
+    for (const v of [null, undefined, '', 0, '0', -5, 'abc']) expect(haRecupero(v)).toBe(false);
+  });
+  it('a positive rest is a rest, also as text', () => {
+    for (const v of [90, '90', 15]) expect(haRecupero(v)).toBe(true);
   });
 });
