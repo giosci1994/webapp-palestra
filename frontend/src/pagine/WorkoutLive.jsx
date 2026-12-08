@@ -18,9 +18,9 @@ import { usePreferiti } from '../hooks/usePreferiti.js';
 import { useBilancieri } from '../hooks/useBilancieri.js';
 import { useAPezzi } from '../hooks/useAPezzi.js';
 import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA, formDaProgressiSalvati } from '../utils/ripresa.js';
-import { propostaCarico, propostaAggiustamentoSessione, incrementoPer, aggiornaAggiustamentiPerEsercizio } from '../utils/progressione.js';
+import { propostaCarico, propostaAggiustamentoSessione, incrementoPer, aggiornaAggiustamentiPerEsercizio, regolaDellaVoce } from '../utils/progressione.js';
 import { diLavoro, contaDiLavoro, volumeDi, ordinaSerie, rampaRiscaldamento, pesoDrop } from '../utils/tipiSerie.js';
-import { SECONDI_MAX, forbiceSecondi, statoCronometro, richiestaDellaVoce, testoSerieATempo, formattaRecord } from '../utils/serieATempo.js';
+import { SECONDI_MAX, forbiceSecondi, forbiceDelCronometro, statoCronometro, richiestaDellaVoce, testoSerieATempo, formattaRecord, formattaSecondi, zavorraDi } from '../utils/serieATempo.js';
 import { usePushNotifiche } from '../hooks/usePushNotifiche.js';
 import { bilanciereDi, dischiPerLato, descriviDischi } from '../utils/dischi.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
@@ -567,7 +567,6 @@ export default function WorkoutLive() {
   const isCardio = eCardioEsercizio(esercizioAttuale?.esercizio);
   // A timed exercise (plank): a clock instead of the reps, and the weight is optional
   const aTempo = !isCardio && esercizioAttuale?.misura === 'TEMPO';
-  const forbiceTempo = aTempo ? forbiceSecondi(esercizioAttuale) : null;
   const esercizioCorrenteObj = esercizioAttuale?.esercizio;
   const tipoCaricoCorrente = esercizioCorrenteObj?.tipoCarico ?? 'NORMALE';
   const conSegno = !isCardio && supportaCaricoConSegno(esercizioCorrenteObj);
@@ -622,20 +621,43 @@ export default function WorkoutLive() {
     ? dischiPerLato(conSegno ? (pesoFormCorrente > 0 ? String(pesoFormCorrente) : '') : form.peso, bilanciere.peso)
     : null;
 
-  // Today's weight from double progression over the last times (utils/progressione.js)
+  // Today's weight (and sets, or time) from the exercise's progression rule over
+  // the last times: the double one when it has none (utils/progressione.js).
+  // A timed exercise has a proposal only with the timed rule.
   const incremento = incrementoPer(esercizioAttuale?.esercizio);
-  const proposta = isCardio || aTempo ? null : propostaCarico({
+  const regolaProgressione = isCardio ? null : regolaDellaVoce(esercizioAttuale);
+  const proposta = isCardio || (aTempo && regolaProgressione !== 'TEMPO') ? null : propostaCarico({
     storico: caricoPrecedente?.storico ?? [],
     serieTarget: esercizioAttuale?.serieTarget,
     repTarget: esercizioAttuale?.repTarget,
     incremento,
-    scalaSforzo
+    scalaSforzo,
+    regola: regolaProgressione,
+    serieMax: esercizioAttuale?.serieMax,
+    secondiTarget: esercizioAttuale?.secondiTarget
   });
-  const usaProposta = () => setForm(p => ({
-    ...p,
-    modalitaCarico: conSegno ? modalitaDaPeso(proposta.peso, tipoCaricoCorrente) : p.modalitaCarico,
-    peso: String(conSegno ? Math.abs(proposta.peso) : proposta.peso)
-  }));
+  // The countdown of a timed set goes to the shortest time of the target; with the
+  // timed rule, to the seconds the progression proposes today (the longest stays
+  // the target's). Without a proposal, or without the rule, it is the target's.
+  const forbiceObiettivo = aTempo ? forbiceSecondi(esercizioAttuale) : null;
+  const forbiceTempo = forbiceDelCronometro(forbiceObiettivo, proposta);
+  // What the card says to do: the weight and reps, with the sets of the triple
+  // rule, or the time of the timed one with its ballast
+  const testoProposta = !proposta ? '' : proposta.secondi != null
+    ? [formattaSecondi(proposta.secondi), zavorraDi(proposta.peso)].filter(Boolean).join(' · ')
+    : `${conSegno ? formattaCarico(proposta.peso, tipoCaricoCorrente, t) : `${kg(proposta.peso)} kg`} × ${proposta.ripetizioni.min === proposta.ripetizioni.max
+      ? proposta.ripetizioni.min
+      : `${proposta.ripetizioni.min}-${proposta.ripetizioni.max}`}${proposta.serie != null ? ` · ${t('progressione.proposta.serie', { n: proposta.serie })}` : ''}`;
+  const usaProposta = () => {
+    setForm(p => ({
+      ...p,
+      modalitaCarico: conSegno ? modalitaDaPeso(proposta.peso, tipoCaricoCorrente) : p.modalitaCarico,
+      // A timed exercise without ballast leaves the weight empty
+      peso: proposta.secondi != null && proposta.peso === 0 ? '' : String(conSegno ? Math.abs(proposta.peso) : proposta.peso)
+    }));
+    // One more set today: only this workout changes, as with the + under the sets
+    if (proposta.serie != null && proposta.serie !== serieDiOggi(esercizioAttuale)) cambiaSerieOggi(esercizioIdx, proposta.serie);
+  };
   const applicaAggiustamento = () => {
     if (!aggiustamentoSessione) return;
     const nuovoPeso = aggiustamentoSessione.peso;
@@ -1958,9 +1980,7 @@ export default function WorkoutLive() {
                     {t(STILE_PROPOSTA[proposta.esito].etichetta)}
                   </span>
                   <span className="block text-base font-bold tabular-nums">
-                    {conSegno ? formattaCarico(proposta.peso, tipoCaricoCorrente, t) : `${kg(proposta.peso)} kg`} × {proposta.ripetizioni.min === proposta.ripetizioni.max
-                      ? proposta.ripetizioni.min
-                      : `${proposta.ripetizioni.min}-${proposta.ripetizioni.max}`}
+                    {testoProposta}
                   </span>
                   <span className="block text-[11px] leading-snug text-[var(--testo-secondario)] mt-0.5">{proposta.motivo}</span>
                 </span>

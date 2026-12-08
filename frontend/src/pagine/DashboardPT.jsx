@@ -27,6 +27,8 @@ import {
 import ComposizioneCorporea from '../componenti/specifici/ComposizioneCorporea.jsx';
 import { RiquadroGruppo, PulsanteUnisci, PulsanteSepara } from '../componenti/specifici/SupersetEditor.jsx';
 import SelettoreRiserve from '../componenti/specifici/SelettoreRiserve.jsx';
+import SelettoreProgressione from '../componenti/specifici/SelettoreProgressione.jsx';
+import { conRegola, conMisura, applicaRegolaATutte, campiRegolaPerInvio } from '../utils/progressione.js';
 import { eCardioEsercizio } from '../utils/riserva.js';
 import { OPZIONI_RIR, formattaRir, rirInRpe, scalaDi, valoreSelectSforzo, formattaObiettivoSforzo, formattaMediaSforzo } from '../utils/sforzo.js';
 import {
@@ -213,6 +215,7 @@ export default function DashboardPT() {
           misura: e.misura === 'TEMPO' ? 'TEMPO' : 'RIPETIZIONI',
           secondiTarget: e.misura === 'TEMPO' ? (String(e.secondiTarget ?? '').trim() || null) : null,
           perLato: Boolean(e.perLato),
+          ...(eCardioEsercizio(e.esercizio ?? e) ? {} : campiRegolaPerInvio(e)),
           recuperoSecondi: e.recuperoSecondi,
           rpeTarget: eCardioOriscaldamento(e) || eCardioEsercizio(e.esercizio ?? e) ? null : (e.rpeTarget ?? null),
           gruppo: e.gruppo ?? null,
@@ -242,6 +245,8 @@ export default function DashboardPT() {
         secondiTarget: '',
         // A unilateral exercise counts its reps per side, unless you say otherwise
         perLato: es.laterality === 'Unilateral',
+        regolaProgressione: null,
+        serieMax: null,
         recuperoSecondi: 90,
         rpeTarget: null,
         alternative: []
@@ -257,6 +262,19 @@ export default function DashboardPT() {
   // Plan form: one field of one exercise, and the supersets (utils/superset.js)
   const aggiornaEsercizioPT = (idx, campo, valore) => {
     setFormScheda(prev => ({ ...prev, esercizi: prev.esercizi.map((e, i) => (i === idx ? { ...e, [campo]: valore } : e)) }));
+  };
+  // The measure changes with it the progression rules the exercise can follow
+  const cambiaMisuraPT = (idx, misura) => {
+    setFormScheda(prev => ({ ...prev, esercizi: prev.esercizi.map((e, i) => (i === idx ? conMisura(e, misura) : e)) }));
+  };
+  const cambiaRegolaPT = (idx, regola, serieMax) => {
+    setFormScheda(prev => ({ ...prev, esercizi: prev.esercizi.map((e, i) => (i === idx ? conRegola(e, regola, serieMax) : e)) }));
+  };
+  const applicaRegolaATuttiPT = (regola, serieMax) => {
+    setFormScheda(prev => ({
+      ...prev,
+      esercizi: applicaRegolaATutte(prev.esercizi, regola, serieMax, e => eCardioOriscaldamento(e) || eCardioEsercizio(e.esercizio ?? e))
+    }));
   };
   const cambiaGruppiPT = cambia => setFormScheda(prev => ({ ...prev, esercizi: cambia(prev.esercizi) }));
 
@@ -276,7 +294,7 @@ export default function DashboardPT() {
             className="campo-input !w-14 text-center text-xs !py-1 !px-1" title={t('dashboardPT.serie')} aria-label={t('dashboardPT.serie')} min="1" />
           <span className="text-[10px] text-[var(--testo-terziario)]">x</span>
           {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
-            <select value={es.misura ?? 'RIPETIZIONI'} onChange={e => aggiornaEsercizioPT(idx, 'misura', e.target.value)}
+            <select value={es.misura ?? 'RIPETIZIONI'} onChange={e => cambiaMisuraPT(idx, e.target.value)}
               title={t('serieATempo.misura')} aria-label={t('serieATempo.misura')} className="campo-input !w-24 text-xs !py-1 !px-1">
               <option value="RIPETIZIONI">{t('serieATempo.ripetizioni')}</option>
               <option value="TEMPO">{t('serieATempo.tempo')}</option>
@@ -330,6 +348,13 @@ export default function DashboardPT() {
           className="min-w-11 min-h-11 flex items-center justify-center text-[var(--pericolo)] text-xs opacity-60 hover:opacity-100"><X size={15} aria-hidden="true" /></button>
         {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
           <div className="basis-full">
+            <SelettoreProgressione
+              voce={es}
+              id={`pt-progressione-${idx}`}
+              compatto
+              onCambia={(regola, serieMax) => cambiaRegolaPT(idx, regola, serieMax)}
+              onApplicaATutti={formScheda.esercizi.length > 1 ? applicaRegolaATuttiPT : null}
+            />
             <SelettoreRiserve
               esercizioId={es.esercizioId}
               esercizioNome={es.nome}

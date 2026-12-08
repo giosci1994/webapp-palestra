@@ -21,6 +21,8 @@ export function modelloSchedaPubblica(dati) {
       misura: e.misura,
       secondiTarget: e.secondiTarget,
       perLato: e.perLato,
+      regolaProgressione: e.regolaProgressione,
+      serieMax: e.serieMax,
       ordineEsecuzione: e.ordineEsecuzione,
       note: e.note,
       esercizio: { nome: e.esercizio.nome, nomeIt: e.esercizio.nomeIt }

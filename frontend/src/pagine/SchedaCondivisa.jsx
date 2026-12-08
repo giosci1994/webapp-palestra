@@ -8,6 +8,7 @@ import { localeCorrente } from '../i18n/index.js';
 import { nomeEsercizio } from '../utils/formattatori.js';
 import { modelloSchedaPubblica } from '../utils/condivisioneScheda.js';
 import { richiestaDellaVoce } from '../utils/serieATempo.js';
+import { testoRegola } from '../utils/progressione.js';
 
 export default function SchedaCondivisa() {
   const { token } = useParams();
@@ -65,6 +66,7 @@ export default function SchedaCondivisa() {
                       ? t('schedaCondivisa.serieTempo', { serie: e.serieTarget, tempo: richiestaDellaVoce(e) })
                       : t(e.perLato ? 'schedaCondivisa.serieRipetizioniPerLato' : 'schedaCondivisa.serieRipetizioni', { serie: e.serieTarget, ripetizioni: e.repTarget })}
                   </p>
+                  {testoRegola(e) && <p className="text-xs text-[var(--testo-terziario)] mt-0.5">{testoRegola(e)}</p>}
                   {e.note && <p className="text-xs text-[var(--testo-secondario)] mt-1">{e.note}</p>}
                 </li>
               ))}

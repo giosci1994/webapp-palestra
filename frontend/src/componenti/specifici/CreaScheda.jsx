@@ -22,6 +22,8 @@ import {
 } from '../../utils/superset.js';
 import { RiquadroGruppo, PulsanteUnisci, PulsanteSepara } from './SupersetEditor.jsx';
 import SelettoreRiserve from './SelettoreRiserve.jsx';
+import SelettoreProgressione from './SelettoreProgressione.jsx';
+import { conRegola, conMisura, applicaRegolaATutte, campiRegolaPerInvio } from '../../utils/progressione.js';
 import { eCardioEsercizio } from '../../utils/riserva.js';
 import { OPZIONI_RIR, formattaRir, rirInRpe, scalaDi, valoreSelectSforzo } from '../../utils/sforzo.js';
 
@@ -50,6 +52,9 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
           misura: es.misura ?? 'RIPETIZIONI',
           secondiTarget: es.secondiTarget ?? '',
           perLato: Boolean(es.perLato),
+          // Progression rule (utils/progressione.js): empty = double progression
+          regolaProgressione: es.regolaProgressione ?? null,
+          serieMax: es.serieMax ?? null,
           recuperoSecondi: es.recuperoSecondi,
           rpeTarget: es.rpeTarget ?? null,
           note: es.note || '',
@@ -105,6 +110,8 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
         secondiTarget: '',
         // A unilateral exercise counts its reps per side, unless you say otherwise
         perLato: esercizio.laterality === 'Unilateral',
+        regolaProgressione: null,
+        serieMax: null,
         recuperoSecondi: 90,
         rpeTarget: null,
         note: '',
@@ -117,6 +124,18 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
     setEserciziSelezionati(prev => prev.map((e, i) =>
       i === idx ? { ...e, [campo]: valore } : e
     ));
+  };
+
+  // The measure changes with it the rules the exercise can follow
+  const cambiaMisura = (idx, misura) => {
+    setEserciziSelezionati(prev => prev.map((e, i) => (i === idx ? conMisura(e, misura) : e)));
+  };
+  const cambiaRegola = (idx, regola, serieMax) => {
+    setEserciziSelezionati(prev => prev.map((e, i) => (i === idx ? conRegola(e, regola, serieMax) : e)));
+  };
+  const senzaProgressione = e => eCardioOriscaldamento(e) || eCardioEsercizio(e.esercizio ?? e);
+  const applicaRegolaATutti = (regola, serieMax) => {
+    setEserciziSelezionati(prev => applicaRegolaATutte(prev, regola, serieMax, senzaProgressione));
   };
 
   // Move an exercise up or down in the list: away from the other members
@@ -176,7 +195,7 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
               <select
                 id={`crea-scheda-misura-${idx}`}
                 value={es.misura ?? 'RIPETIZIONI'}
-                onChange={e => aggiornaPianoEsercizio(idx, 'misura', e.target.value)}
+                onChange={e => cambiaMisura(idx, e.target.value)}
                 className="esercizio-param-input"
                 style={{ width: '92px' }}
               >
@@ -240,6 +259,14 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
             placeholder={t('creaScheda.notaTecnica')}
             className="w-full mt-2 px-3 py-2 rounded-[var(--raggio-sm)] text-xs bg-[var(--bg-terziario)] text-[var(--testo-primario)] border border-[var(--bordo-light)] focus:border-[var(--accent)] focus:outline-none"
           />
+          {!senzaProgressione(es) && (
+            <SelettoreProgressione
+              voce={es}
+              id={`crea-scheda-progressione-${idx}`}
+              onCambia={(regola, serieMax) => cambiaRegola(idx, regola, serieMax)}
+              onApplicaATutti={eserciziSelezionati.length > 1 ? applicaRegolaATutti : null}
+            />
+          )}
           {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
             <label className="flex items-center gap-2 mt-2 text-xs text-[var(--testo-secondario)] cursor-pointer">
               <input type="checkbox" checked={Boolean(es.perLato)} onChange={e => aggiornaPianoEsercizio(idx, 'perLato', e.target.checked)} />
@@ -292,6 +319,7 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
             misura: e.misura === 'TEMPO' ? 'TEMPO' : 'RIPETIZIONI',
             secondiTarget: e.misura === 'TEMPO' ? (String(e.secondiTarget ?? '').trim() || null) : null,
             perLato: Boolean(e.perLato),
+            ...(eCardioEsercizio(e.esercizio ?? e) ? {} : campiRegolaPerInvio(e)),
             // 0 is a valid rest (no pause before the next member)
             recuperoSecondi: leggiSecondi(e.recuperoSecondi),
             rpeTarget: eCardioEsercizio(e.esercizio ?? e) ? null : (e.rpeTarget ?? null),

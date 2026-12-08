@@ -4,7 +4,16 @@
     "restaSottoForbice": "Stesso peso (l'ultima volta {fatte} ripetizioni a {peso} kg): punta ad almeno {min} ripetizioni in ogni serie",
     "restaUnaInPiu": "Stesso peso, una ripetizione in piu' (l'ultima volta {fatte} ripetizioni a {peso} kg): quando tutte arrivano a {max} si sale",
     "aggiustamentoDuro": "Serie più dura dell'obiettivo ({fatto} vs {obiettivo})",
-    "aggiustamentoLeggero": "Serie più facile dell'obiettivo ({fatto} vs {obiettivo})"
+    "aggiustamentoLeggero": "Serie più facile dell'obiettivo ({fatto} vs {obiettivo})",
+    "saliLineare": "Tutte le serie fatte con {min} ripetizioni (l'ultima volta {fatte} ripetizioni a {peso} kg): si sale di {incremento} kg",
+    "saliSerie": "Tutte le serie in cima alla forbice (l'ultima volta {fatte} ripetizioni a {peso} kg): stesso peso e una serie in più, {serie} in tutto",
+    "saliTripla": "Tutte le serie in cima alla forbice, anche l'ultima in più (l'ultima volta {fatte} ripetizioni a {peso} kg): si sale di {incremento} kg e si riparte da {serie} serie",
+    "tempoResta": "Stesso carico (l'ultima volta {fatte}{carico}): punta ad almeno {min} s in ogni serie",
+    "tempoSali": "Tempo raggiunto (l'ultima volta {fatte}{carico}): oggi punta a {secondi}, {passo} s in più",
+    "tempoZavorra": "Massimo di {max} s raggiunto (l'ultima volta {fatte}{carico}): si aggiungono {incremento} kg e si riparte da {min} s",
+    "conZavorra": "con {peso} kg",
+    "tempoScarico": "Oggi usa {peso} kg di zavorra e punta a {min} s. Perché: {volte} volte di fila sotto i {min} s con {zavorra} kg.",
+    "tempoScaricoSenzaZavorra": "Oggi senza zavorra e punta a {min} s. Perché: {volte} volte di fila sotto i {min} s con {zavorra} kg."
   },
   "scarico": {
     "oggi": "Oggi usa {peso} kg e fai {ripetizioni} ripetizioni.",
@@ -13,5 +22,31 @@
     "perche": "Perché: {volte} volte di fila sotto le {min} ripetizioni a {peso} kg.",
     "percheDerivaSforzo": "Perché: {volte} sedute di fila a {peso} kg senza progredire, con sforzo in aumento ({sforzi}).",
     "percheSforzoLimite": "Perché: {volte} sedute di fila a {peso} kg senza progredire, con sforzo al limite ({sforzi})."
+  },
+  "regola": {
+    "titolo": "Progressione",
+    "aiuto": "Come decide il carico la volta dopo",
+    "doppia": "Doppia (predefinita)",
+    "lineare": "Lineare",
+    "tripla": "Tripla",
+    "tempo": "A tempo",
+    "descrizione": {
+      "doppia": "Ripetizioni fino in cima alla forbice, poi il peso sale",
+      "lineare": "Ripetizioni fisse (il minimo della forbice): quando le fai tutte, il peso sale",
+      "tripla": "Ripetizioni fino in cima, poi una serie in più fino al massimo, poi il peso sale",
+      "tempo": "Raggiunto il tempo, la volta dopo +5 s fino al massimo; poi si aggiunge peso e si riparte dal minimo"
+    },
+    "serieMax": "Serie massime",
+    "applicaATutti": "Applica a tutti gli esercizi della scheda",
+    "serieMaxAiuto": "Deve essere maggiore delle serie previste",
+    "riga": "Progressione: {regola}",
+    "dettaglio": {
+      "lineare": "lineare",
+      "tripla": "tripla, fino a {serieMax} serie",
+      "tempo": "a tempo"
+    }
+  },
+  "proposta": {
+    "serie": "{n} serie"
   }
 }

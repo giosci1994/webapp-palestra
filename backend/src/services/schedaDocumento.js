@@ -8,6 +8,7 @@
 import { t, linguaCorrente, localeDi } from '../i18n/index.js';
 import { fusoCorrente } from '../utils/date.js';
 import { gruppiDi } from '../utils/superset.js';
+import { campiRegolaProgressione } from '../utils/regolaProgressione.js';
 
 /** The muscle group in the current language; a name with no translation stays as it is. */
 function nomeGruppo(nome) {
@@ -113,6 +114,14 @@ function note(voce, notaDelGruppo = null) {
   if (notaDelGruppo) parti.push(notaDelGruppo);
 
   if (voce.riscaldamento) parti.push(t('schedaDocxService.riscaldamento'));
+
+  // The progression rule, when it is not the default double progression
+  const regola = campiRegolaProgressione(voce);
+  if (regola.regolaProgressione) {
+    parti.push(t('schedaDocxService.progressione', {
+      regola: t(`schedaDocxService.regole.${regola.regolaProgressione}`, { serieMax: regola.serieMax })
+    }));
+  }
 
   const cardio = [];
   if (voce.velocitaKmh) cardio.push(`${voce.velocitaKmh} km/h`);

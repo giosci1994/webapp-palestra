@@ -9,6 +9,7 @@ import { ErroreValidazione } from '../utils/errori.js';
 import { t } from '../i18n/index.js';
 import { SELEZIONE_CARDIO } from '../utils/macchineCardio.js';
 import { eCardio } from './esercizi.service.js';
+import { campiRegolaProgressione } from '../utils/regolaProgressione.js';
 
 /** Reusable Prisma include for a plan exercise's ordered backup exercises */
 export const INCLUDI_ALTERNATIVE = {
@@ -137,6 +138,7 @@ export function mappaEsercizioScheda(e, ordine) {
     // A timed exercise has seconds, not reps
     repTarget: e.repTarget !== undefined ? e.repTarget : (e.misura === 'TEMPO' ? null : '8-12'),
     ...campiMisura(e),
+    ...campiRegolaProgressione(e),
     recuperoSecondi: e.recuperoSecondi != null ? e.recuperoSecondi : 90,
     rpeTarget: e.rpeTarget != null ? e.rpeTarget : null,
     ordineEsecuzione: ordine,

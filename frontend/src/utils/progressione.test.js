@@ -3,6 +3,13 @@ import {
   leggiForbice,
   incrementoPer,
   propostaCarico,
+  regolaDellaVoce,
+  regolePerMisura,
+  conRegola,
+  conMisura,
+  applicaRegolaATutte,
+  campiRegolaPerInvio,
+  testoRegola,
   propostaAggiustamentoSessione,
   aggiornaAggiustamentiPerEsercizio,
   FALLIMENTI_PRIMA_DELLO_SCARICO
@@ -271,5 +278,326 @@ describe('propostaAggiustamentoSessione', () => {
     expect(propostaAggiustamentoSessione({
       peso: 80, rpeFatto: 6, rpeTarget: 8, incremento: 2.5, scalaSforzo: 'rpe'
     })?.motivo).toBe('Set easier than target (RPE 6 vs RPE 8)');
+  });
+});
+
+describe('regolaDellaVoce', () => {
+  it('la regola della voce, o niente (doppia) se la voce non può seguirla', () => {
+    expect(regolaDellaVoce({})).toBeNull();
+    expect(regolaDellaVoce({ regolaProgressione: null })).toBeNull();
+    expect(regolaDellaVoce({ regolaProgressione: 'DOPPIA' })).toBeNull();
+    expect(regolaDellaVoce({ regolaProgressione: 'LINEARE', misura: 'RIPETIZIONI' })).toBe('LINEARE');
+    expect(regolaDellaVoce({ regolaProgressione: 'TRIPLA', serieTarget: 3, serieMax: 5 })).toBe('TRIPLA');
+    expect(regolaDellaVoce({ regolaProgressione: 'TEMPO', misura: 'TEMPO' })).toBe('TEMPO');
+  });
+
+  it('una regola che la voce non può seguire torna alla doppia', () => {
+    expect(regolaDellaVoce({ regolaProgressione: 'TRIPLA', serieTarget: 3, serieMax: 3 })).toBeNull();
+    expect(regolaDellaVoce({ regolaProgressione: 'TRIPLA', serieTarget: 3 })).toBeNull();
+    expect(regolaDellaVoce({ regolaProgressione: 'TEMPO', misura: 'RIPETIZIONI' })).toBeNull();
+    expect(regolaDellaVoce({ regolaProgressione: 'LINEARE', misura: 'TEMPO' })).toBeNull();
+  });
+});
+
+describe('doppia progressione con una regola vuota', () => {
+  const storici = [
+    [seduta([60, 12], [60, 12], [60, 12])],
+    [seduta([60, 12], [60, 11], [60, 9])],
+    [seduta([60, 7], [60, 6], [60, 6]), seduta([60, 7], [60, 7], [60, 6]), seduta([60, 8], [60, 7], [60, 6])],
+    [seduta([60, 12], [60, 12])]
+  ];
+
+  it('regola null, DOPPIA o assente danno la stessa proposta di prima', () => {
+    for (const storico of storici) {
+      const base = proposta(storico);
+      expect(proposta(storico, { regola: null })).toEqual(base);
+      expect(proposta(storico, { regola: 'DOPPIA', serieMax: 6 })).toEqual(base);
+      expect(base).not.toHaveProperty('serie');
+      expect(base).not.toHaveProperty('secondi');
+    }
+  });
+});
+
+describe('progressione lineare', () => {
+  const lineare = (storico, altro = {}) => proposta(storico, { repTarget: '5', regola: 'LINEARE', ...altro });
+
+  it('tutte le serie fatte con le ripetizioni fisse: si sale di un gradino', () => {
+    expect(lineare([seduta([80, 5], [80, 5], [80, 5])])).toEqual({
+      peso: 82.5, ripetizioni: { min: 5, max: 5 }, esito: 'sali',
+      motivo: "Tutte le serie fatte con 5 ripetizioni (l'ultima volta 5-5-5 ripetizioni a 80 kg): si sale di 2,5 kg"
+    });
+  });
+
+  it('le ripetizioni fisse sono il minimo della forbice, anche se la scheda ne ha una', () => {
+    expect(lineare([seduta([80, 6], [80, 6], [80, 6])], { repTarget: '5-8' })).toMatchObject({
+      peso: 82.5, esito: 'sali', ripetizioni: { min: 5, max: 5 }
+    });
+  });
+
+  it('una serie sotto le ripetizioni: stesso peso', () => {
+    expect(lineare([seduta([80, 5], [80, 5], [80, 4])])).toMatchObject({
+      peso: 80, esito: 'resta', ripetizioni: { min: 5, max: 5 },
+      motivo: "Stesso peso (l'ultima volta 5-5-4 ripetizioni a 80 kg): punta ad almeno 5 ripetizioni in ogni serie"
+    });
+  });
+
+  it('meno serie del previsto non basta per salire', () => {
+    expect(lineare([seduta([80, 5], [80, 5])])).toMatchObject({ peso: 80, esito: 'resta' });
+  });
+
+  it('tre volte sotto: scarico del 10% come nella doppia', () => {
+    const sotto = seduta([80, 5], [80, 4], [80, 4]);
+    const p = lineare([sotto, sotto, sotto]);
+    expect(p).toMatchObject({ peso: 70, esito: 'scarico', ripetizioni: { min: 5, max: 5 } });
+    expect(p.motivo).toContain('Oggi usa 70 kg e fai 5 ripetizioni.');
+    expect(p.motivo).toContain('Perché: 3 volte di fila sotto le 5 ripetizioni a 80 kg.');
+    expect(p).not.toHaveProperty('serie');
+  });
+
+  it('il carico fermo con sforzo al limite scarica come nella doppia (7B)', () => {
+    const limite = data => sedutaSforzo(9.5, [5, 5, 5], 80, data);
+    const p = lineare([limite('2026-12-06'), limite('2026-12-04'), limite('2026-12-02')]);
+    expect(p).toMatchObject({ peso: 70, esito: 'scarico' });
+    expect(p.motivo).toContain('sforzo al limite');
+  });
+
+  it('in inglese', () => {
+    scegli('en');
+    expect(lineare([seduta([80, 5], [80, 5], [80, 5])]).motivo)
+      .toBe('Every set done with 5 reps (last time 5-5-5 reps at 80 kg): go up 2.5 kg');
+  });
+});
+
+describe('progressione tripla', () => {
+  const tripla = (storico, altro = {}) => proposta(storico, { regola: 'TRIPLA', serieMax: 5, ...altro });
+
+  it('dentro la forbice: stesso peso e stesse serie', () => {
+    expect(tripla([seduta([60, 12], [60, 11], [60, 9])])).toMatchObject({
+      peso: 60, esito: 'resta', serie: 3, ripetizioni: { min: 8, max: 12 }
+    });
+  });
+
+  it('tutte in cima: una serie in più, stesso peso', () => {
+    expect(tripla([seduta([60, 12], [60, 12], [60, 12])])).toEqual({
+      peso: 60, ripetizioni: { min: 8, max: 12 }, serie: 4, esito: 'sali',
+      motivo: "Tutte le serie in cima alla forbice (l'ultima volta 12-12-12 ripetizioni a 60 kg): stesso peso e una serie in più, 4 in tutto"
+    });
+  });
+
+  it('con 4 serie fatte la proposta guarda tutte e quattro', () => {
+    const quattro = (ultima) => seduta([60, 12], [60, 12], [60, 12], [60, ultima]);
+    expect(tripla([quattro(10)])).toMatchObject({ peso: 60, esito: 'resta', serie: 4 });
+    expect(tripla([quattro(12)])).toMatchObject({ peso: 60, esito: 'sali', serie: 5 });
+  });
+
+  it('alle serie massime e tutte in cima: sale il peso e si riparte dalle serie previste', () => {
+    const p = tripla([seduta([60, 12], [60, 12], [60, 12], [60, 12], [60, 12])]);
+    expect(p).toEqual({
+      peso: 62.5, ripetizioni: { min: 8, max: 12 }, serie: 3, esito: 'sali',
+      motivo: "Tutte le serie in cima alla forbice, anche l'ultima in più (l'ultima volta 12-12-12-12-12 ripetizioni a 60 kg): si sale di 2,5 kg e si riparte da 3 serie"
+    });
+  });
+
+  it('più serie del massimo fatte a mano: il tetto resta serieMax', () => {
+    const sei = seduta(...Array.from({ length: 6 }, () => [60, 12]));
+    expect(tripla([sei])).toMatchObject({ peso: 62.5, serie: 3, esito: 'sali' });
+  });
+
+  it('una serie in meno del previsto: sotto la forbice, stesso peso e stesse serie', () => {
+    expect(tripla([seduta([60, 12], [60, 12])])).toMatchObject({ peso: 60, esito: 'resta', serie: 3 });
+  });
+
+  it('tre volte sotto il minimo: scarico, e si riparte dalle serie previste', () => {
+    const sotto = seduta([60, 7], [60, 7], [60, 6], [60, 6]);
+    const p = tripla([sotto, sotto, sotto]);
+    expect(p).toMatchObject({ peso: 52.5, esito: 'scarico', serie: 3 });
+  });
+
+  it('senza serieMax sopra le serie previste torna alla doppia, senza serie', () => {
+    const storico = [seduta([60, 12], [60, 12], [60, 12])];
+    for (const serieMax of [null, 3, 2]) {
+      const p = tripla(storico, { serieMax });
+      expect(p).toMatchObject({ peso: 62.5, esito: 'sali' });
+      expect(p).not.toHaveProperty('serie');
+    }
+  });
+
+  it('in inglese', () => {
+    scegli('en');
+    expect(tripla([seduta([60, 12], [60, 12], [60, 12])]).motivo)
+      .toBe('Every set at the top of the range (last time 12-12-12 reps at 60 kg): same weight and one more set, 4 in all');
+  });
+});
+
+describe('progressione a tempo', () => {
+  /** A timed session: the seconds of each set, with the ballast */
+  const tenuta = (peso, ...secondi) => ({
+    data: '2026-12-01',
+    serie: secondi.map(secondiEffettivi => ({ pesoEffettivo: peso, repEffettive: 0, secondiEffettivi }))
+  });
+  const tempo = (storico, altro = {}) =>
+    propostaCarico({ storico, serieTarget: 3, secondiTarget: '30-60', incremento: 2.5, regola: 'TEMPO', ...altro });
+
+  it('raggiunto il tempo: la volta dopo 5 secondi in più', () => {
+    expect(tempo([tenuta(0, 30, 30, 30)])).toEqual({
+      peso: 0, ripetizioni: null, secondi: 35, esito: 'sali',
+      motivo: "Tempo raggiunto (l'ultima volta 30 s / 30 s / 30 s): oggi punta a 35 s, 5 s in più"
+    });
+    expect(tempo([tenuta(0, 45, 45, 45)])).toMatchObject({ peso: 0, secondi: 50, esito: 'sali' });
+  });
+
+  it('parte dalla serie più corta: tutte devono aver tenuto il tempo', () => {
+    expect(tempo([tenuta(0, 45, 45, 38)])).toMatchObject({ secondi: 43, esito: 'sali' });
+  });
+
+  it('il tempo non supera il massimo della forbice', () => {
+    expect(tempo([tenuta(0, 57, 58, 58)])).toMatchObject({ peso: 0, secondi: 60, esito: 'sali' });
+  });
+
+  it('raggiunto il massimo: un gradino di zavorra e si riparte dal minimo', () => {
+    expect(tempo([tenuta(0, 60, 60, 60)])).toEqual({
+      peso: 2.5, ripetizioni: null, secondi: 30, esito: 'sali',
+      motivo: "Massimo di 60 s raggiunto (l'ultima volta 60 s / 60 s / 60 s): si aggiungono 2,5 kg e si riparte da 30 s"
+    });
+    expect(tempo([tenuta(5, 61, 60, 62)], { incremento: 2 })).toMatchObject({ peso: 7, secondi: 30 });
+  });
+
+  it('con la zavorra il motivo la nomina', () => {
+    expect(tempo([tenuta(5, 30, 31, 30)]).motivo)
+      .toBe("Tempo raggiunto (l'ultima volta 30 s / 31 s / 30 s con 5 kg): oggi punta a 35 s, 5 s in più");
+    scegli('en');
+    expect(tempo([tenuta(5, 60, 60, 60)]).motivo)
+      .toBe('Longest time of 60 s reached (last time 60 s / 60 s / 60 s with 5 kg): add 2.5 kg and start again from 30 s');
+  });
+
+  it('con la zavorra la progressione riparte dal suo carico', () => {
+    expect(tempo([tenuta(2.5, 30, 31, 30), tenuta(0, 60, 60, 60)])).toMatchObject({ peso: 2.5, secondi: 35 });
+  });
+
+  it('sotto il minimo o con meno serie del previsto: stesso carico, punta al minimo', () => {
+    expect(tempo([tenuta(0, 30, 30, 22)])).toMatchObject({ peso: 0, secondi: 30, esito: 'resta' });
+    expect(tempo([tenuta(0, 40, 40)])).toMatchObject({ peso: 0, secondi: 30, esito: 'resta' });
+  });
+
+  it('tre volte di fila sotto il minimo con zavorra: scarico del 10% e si riparte dal minimo', () => {
+    const sotto = tenuta(20, 25, 28, 22);
+    const p = tempo([sotto, sotto, sotto], { incremento: 2.5 });
+    expect(p).toEqual({
+      peso: 17.5, ripetizioni: null, secondi: 30, esito: 'scarico',
+      motivo: 'Oggi usa 17,5 kg di zavorra e punta a 30 s. Perché: 3 volte di fila sotto i 30 s con 20 kg.'
+    });
+    // Also with fewer sets than planned, and the streak must be at the same ballast
+    expect(tempo([tenuta(20, 40, 40), tenuta(20, 40, 40), tenuta(20, 40, 40)])).toMatchObject({ esito: 'scarico' });
+    scegli('en');
+    expect(tempo([sotto, sotto, sotto]).motivo).toBe('Today use 17.5 kg of ballast and aim for 30 s. Why: 3 times in a row under 30 s with 20 kg.');
+  });
+
+  it('con un solo gradino di zavorra lo scarico scende a zero, solo per la regola a tempo', () => {
+    const sotto = tenuta(2.5, 25, 28, 22);
+    const p = tempo([sotto, sotto, sotto], { incremento: 2.5 });
+    expect(p).toMatchObject({ peso: 0, secondi: 30, esito: 'scarico', ripetizioni: null });
+    expect(p.motivo).toBe('Oggi senza zavorra e punta a 30 s. Perché: 3 volte di fila sotto i 30 s con 2,5 kg.');
+    expect(tempo([tenuta(5, 25, 25, 25), tenuta(5, 25, 25, 25), tenuta(5, 25, 25, 25)])).toMatchObject({ peso: 2.5, esito: 'scarico' });
+    scegli('en');
+    expect(tempo([sotto, sotto, sotto]).motivo).toBe('Today no ballast, aim for 30 s. Why: 3 times in a row under 30 s with 2.5 kg.');
+    // The reps' deload keeps its floor of one step
+    scegli('it');
+    const sottoReps = seduta([2.5, 4], [2.5, 4], [2.5, 4]);
+    expect(proposta([sottoReps, sottoReps, sottoReps])).toMatchObject({ peso: 2.5, esito: 'scarico' });
+  });
+
+  it('meno di tre volte, o con un altro carico in mezzo: ancora nessuno scarico', () => {
+    const sotto = tenuta(20, 25, 28, 22);
+    expect(tempo([sotto, sotto])).toMatchObject({ esito: 'resta', peso: 20, secondi: 30 });
+    expect(tempo([sotto, sotto, tenuta(15, 25, 25, 25), sotto])).toMatchObject({ esito: 'resta', peso: 20 });
+    expect(tempo([sotto, sotto, tenuta(20, 40, 40, 40)])).toMatchObject({ esito: 'resta' });
+  });
+
+  it('senza zavorra non c\'è nulla da togliere: resta e punta al minimo', () => {
+    const sotto = tenuta(0, 25, 28, 22);
+    expect(tempo([sotto, sotto, sotto, sotto])).toMatchObject({ peso: 0, secondi: 30, esito: 'resta' });
+  });
+
+  it('un tempo fisso ("45") passa subito al gradino di zavorra', () => {
+    expect(tempo([tenuta(0, 45, 46, 45)], { secondiTarget: '45' })).toMatchObject({ peso: 2.5, secondi: 45, esito: 'sali' });
+  });
+
+  it('niente da proporre la prima volta, con sedute a ripetizioni o senza tempo previsto', () => {
+    expect(tempo([])).toBeNull();
+    expect(tempo([seduta([60, 10], [60, 10], [60, 10])])).toBeNull();
+    expect(tempo([tenuta(0, 40, 40, 40)], { secondiTarget: null })).toBeNull();
+    expect(tempo([tenuta(0, 40, 40, 40)], { secondiTarget: 'a vista' })).toBeNull();
+  });
+
+  it('in inglese', () => {
+    scegli('en');
+    expect(tempo([tenuta(0, 30, 30, 30)]).motivo)
+      .toBe('Time reached (last time 30 s / 30 s / 30 s): today aim for 35 s, 5 s more');
+  });
+});
+
+describe('le regole nell\'editor della scheda', () => {
+  const panca = { serieTarget: 3, misura: 'RIPETIZIONI', regolaProgressione: null, serieMax: null };
+  const plank = { serieTarget: 3, misura: 'TEMPO', regolaProgressione: null, serieMax: null };
+
+  it('quali regole offre ogni misura: la regola a tempo solo agli esercizi a tempo', () => {
+    expect(regolePerMisura('RIPETIZIONI')).toEqual(['DOPPIA', 'LINEARE', 'TRIPLA']);
+    expect(regolePerMisura('TEMPO')).toEqual(['DOPPIA', 'TEMPO']);
+    expect(regolePerMisura(undefined)).toEqual(['DOPPIA', 'LINEARE', 'TRIPLA']);
+  });
+
+  it('conRegola: la tripla parte con due serie in più, DOPPIA toglie la regola e le serie massime', () => {
+    expect(conRegola(panca, 'LINEARE')).toMatchObject({ regolaProgressione: 'LINEARE', serieMax: null });
+    expect(conRegola(panca, 'TRIPLA')).toMatchObject({ regolaProgressione: 'TRIPLA', serieMax: 5 });
+    expect(conRegola(panca, 'TRIPLA', 6)).toMatchObject({ serieMax: 6 });
+    const tripla = conRegola(panca, 'TRIPLA', 6);
+    expect(conRegola(tripla, 'LINEARE')).toMatchObject({ regolaProgressione: 'LINEARE', serieMax: null });
+    expect(conRegola(tripla, 'DOPPIA')).toMatchObject({ regolaProgressione: null, serieMax: null });
+    expect(conRegola(tripla, '')).toMatchObject({ regolaProgressione: null, serieMax: null });
+  });
+
+  it('conRegola: una regola che la misura non può seguire lascia la voce com\'era', () => {
+    expect(conRegola(panca, 'TEMPO')).toBe(panca);
+    expect(conRegola(plank, 'TRIPLA')).toBe(plank);
+    expect(conRegola(plank, 'TEMPO')).toMatchObject({ regolaProgressione: 'TEMPO' });
+  });
+
+  it('conMisura: cambiare misura toglie la regola che non vale più', () => {
+    expect(conMisura(conRegola(panca, 'TRIPLA'), 'TEMPO')).toMatchObject({ misura: 'TEMPO', regolaProgressione: null, serieMax: null });
+    expect(conMisura(conRegola(plank, 'TEMPO'), 'RIPETIZIONI')).toMatchObject({ misura: 'RIPETIZIONI', regolaProgressione: null });
+    expect(conMisura(conRegola(panca, 'LINEARE'), 'RIPETIZIONI')).toMatchObject({ regolaProgressione: 'LINEARE' });
+    expect(conMisura(panca, 'TEMPO')).toMatchObject({ misura: 'TEMPO', regolaProgressione: null });
+  });
+
+  it('applica a tutti: la regola va a chi può seguirla, il cardio resta fuori', () => {
+    const cardio = { serieTarget: 1, misura: 'RIPETIZIONI', cardio: true };
+    const voci = [panca, plank, { ...panca, serieTarget: 5 }, cardio];
+    const esclusa = v => v.cardio === true;
+
+    expect(applicaRegolaATutte(voci, 'LINEARE', undefined, esclusa).map(v => v.regolaProgressione)).toEqual(['LINEARE', null, 'LINEARE', undefined]);
+    expect(applicaRegolaATutte(voci, 'TEMPO', undefined, esclusa).map(v => v.regolaProgressione)).toEqual([null, 'TEMPO', null, undefined]);
+    // The triple rule: the chosen maximum, or one above the exercise's own sets
+    expect(applicaRegolaATutte(voci, 'TRIPLA', 4, esclusa).map(v => v.serieMax)).toEqual([4, null, 6, undefined]);
+    // Back to double for everyone
+    const tutte = applicaRegolaATutte(voci, 'LINEARE', undefined, esclusa);
+    expect(applicaRegolaATutte(tutte, 'DOPPIA', undefined, esclusa).map(v => v.regolaProgressione)).toEqual([null, null, null, undefined]);
+  });
+
+  it('campiRegolaPerInvio: null per la doppia, le serie massime solo per la tripla, niente regole che la misura non segue', () => {
+    expect(campiRegolaPerInvio(panca)).toEqual({ regolaProgressione: null, serieMax: null });
+    expect(campiRegolaPerInvio({ ...panca, regolaProgressione: 'DOPPIA', serieMax: 5 })).toEqual({ regolaProgressione: null, serieMax: null });
+    expect(campiRegolaPerInvio({ ...panca, regolaProgressione: 'LINEARE', serieMax: 5 })).toEqual({ regolaProgressione: 'LINEARE', serieMax: null });
+    expect(campiRegolaPerInvio({ ...panca, regolaProgressione: 'TRIPLA', serieMax: '5' })).toEqual({ regolaProgressione: 'TRIPLA', serieMax: 5 });
+    expect(campiRegolaPerInvio({ ...plank, regolaProgressione: 'TRIPLA', serieMax: 5 })).toEqual({ regolaProgressione: null, serieMax: null });
+    expect(campiRegolaPerInvio({ ...plank, regolaProgressione: 'TEMPO' })).toEqual({ regolaProgressione: 'TEMPO', serieMax: null });
+  });
+
+  it('testoRegola: la riga della scheda, in italiano e in inglese, vuota per la doppia', () => {
+    expect(testoRegola(panca)).toBe('');
+    expect(testoRegola({ ...panca, regolaProgressione: 'LINEARE' })).toBe('Progressione: lineare');
+    expect(testoRegola({ ...panca, regolaProgressione: 'TRIPLA', serieMax: 5 })).toBe('Progressione: tripla, fino a 5 serie');
+    expect(testoRegola({ ...plank, regolaProgressione: 'TEMPO' })).toBe('Progressione: a tempo');
+    scegli('en');
+    expect(testoRegola({ ...panca, regolaProgressione: 'TRIPLA', serieMax: 5 })).toBe('Progression: triple, up to 5 sets');
   });
 });

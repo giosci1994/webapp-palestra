@@ -50,6 +50,18 @@ export function statoCronometro(inizio, adesso, forbice = null) {
   };
 }
 
+/**
+ * The range the countdown of a timed set runs on: the target's, or, when the
+ * timed progression proposes today's seconds, those as the time to reach
+ * (the longest stays the target's, or the proposal if that is higher).
+ * @param {{ min: number, max: number } | null} forbice - the plan entry's target (forbiceSecondi)
+ * @param {{ secondi?: number } | null} [proposta] - propostaCarico's answer
+ */
+export function forbiceDelCronometro(forbice, proposta = null) {
+  if (!forbice || !(proposta?.secondi > 0)) return forbice;
+  return { min: proposta.secondi, max: Math.max(forbice.max, proposta.secondi) };
+}
+
 /** "45 s" under a minute, "1:05" from a minute up (like the stopwatch) */
 export function formattaSecondi(secondi) {
   const s = Math.max(0, Math.round(secondi));

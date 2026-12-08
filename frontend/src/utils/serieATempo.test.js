@@ -1,7 +1,7 @@
 // Timed exercises and reps per side: the countdown, the texts, the records.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
-  SECONDI_MAX, eATempo, forbiceSecondi, statoCronometro, formattaSecondi, formattaTempoTarget,
+  SECONDI_MAX, eATempo, forbiceSecondi, forbiceDelCronometro, statoCronometro, formattaSecondi, formattaTempoTarget,
   richiestaDellaVoce, zavorraDi, testoSerieATempo, marcaLato, formattaRecord
 } from './serieATempo.js';
 import { modoProgressione } from './carico.js';
@@ -105,5 +105,25 @@ describe('progression chart', () => {
   it('a timed exercise is always in seconds, even with ballast', () => {
     expect(modoProgressione([{ peso: 10, rip: 0, secondi: 45 }], 'NORMALE', true)).toBe('secondi');
     expect(modoProgressione([{ peso: 10, rip: 8, secondi: null }], 'NORMALE', false)).toBe('peso');
+  });
+});
+
+describe('forbiceDelCronometro', () => {
+  const forbice = { min: 30, max: 60 };
+
+  it('with the timed progression the countdown goes to the proposed seconds', () => {
+    expect(forbiceDelCronometro(forbice, { secondi: 45 })).toEqual({ min: 45, max: 60 });
+    expect(forbiceDelCronometro(forbice, { secondi: 60 })).toEqual({ min: 60, max: 60 });
+    // The countdown then ends at 45 s, as the stopwatch says "reached"
+    const stato = statoCronometro(0, 45000, forbiceDelCronometro(forbice, { secondi: 45 }));
+    expect(stato).toMatchObject({ rimasti: 0, raggiuntoMin: true, raggiuntoMax: false });
+    expect(statoCronometro(0, 40000, forbiceDelCronometro(forbice, { secondi: 45 })).rimasti).toBe(5);
+  });
+
+  it('without a proposal, or one without seconds, it stays the target\'s', () => {
+    expect(forbiceDelCronometro(forbice, null)).toBe(forbice);
+    expect(forbiceDelCronometro(forbice)).toBe(forbice);
+    expect(forbiceDelCronometro(forbice, { peso: 50, ripetizioni: { min: 8, max: 12 } })).toBe(forbice);
+    expect(forbiceDelCronometro(null, { secondi: 45 })).toBeNull();
   });
 });

@@ -15,6 +15,7 @@ import {
 } from '../services/schede.service.js';
 import { normalizzaGruppi } from '../utils/superset.js';
 import { tagliaTitolo } from '../validators/schede.schema.js';
+import { campiRegolaProgressione, erroreRegolaProgressione } from '../utils/regolaProgressione.js';
 
 /**
  * Throws a 404 if one of the exercises does not exist: without the check the
@@ -356,6 +357,7 @@ export async function aggiungiEsercizio(req, res, next) {
         misura: aTempo ? 'TEMPO' : 'RIPETIZIONI',
         secondiTarget: aTempo ? (voce.secondiTarget || '30-60') : null,
         perLato: voce.perLato,
+        ...campiRegolaProgressione({ ...req.body, serieTarget: serieTarget || 3, misura: voce.misura }),
         // 0 is a valid rest: no pause
         recuperoSecondi: recuperoSecondi ?? 90,
         rpeTarget: rpeTarget ?? null,
@@ -376,7 +378,7 @@ export async function aggiungiEsercizio(req, res, next) {
 export async function aggiornaEsercizioScheda(req, res, next) {
   try {
     const esId = parseInt(req.params.esercizioSchedaId);
-    const { serieTarget, repTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, alternative, misura, secondiTarget, perLato } = req.body;
+    const { serieTarget, repTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, alternative, misura, secondiTarget, perLato, regolaProgressione, serieMax } = req.body;
 
     // Check ownership through the parent plan
     const es = await prisma.esercizioScheda.findUnique({
@@ -395,6 +397,21 @@ export async function aggiornaEsercizioScheda(req, res, next) {
       await verificaAlternativeScheda([{ esercizioId: es.esercizioId, alternative }]);
     }
 
+    // The rule the entry will have: what was sent, else what it has. Changing
+    // the measure without a rule drops the old one (as it does the target time);
+    // a rule sent together with a measure or sets it cannot follow is refused
+    const dopo = {
+      misura: misura ?? es.misura,
+      serieTarget: serieTarget === undefined ? es.serieTarget : serieTarget,
+      regolaProgressione: regolaProgressione === undefined ? es.regolaProgressione : regolaProgressione,
+      serieMax: serieMax === undefined ? es.serieMax : serieMax
+    };
+    if (regolaProgressione === undefined && misura !== undefined && misura !== es.misura) dopo.regolaProgressione = null;
+    const erroreRegola = regolaProgressione !== undefined || serieMax !== undefined ? erroreRegolaProgressione(dopo) : null;
+    if (erroreRegola) throw new ErroreValidazione(t(erroreRegola));
+    // Sets that change under a stored triple rule: it is dropped, not left broken
+    const regola = campiRegolaProgressione(dopo);
+
     const aggiornato = await prisma.$transaction(async (tx) => {
       if (alternative !== undefined) {
         await tx.alternativaEsercizioScheda.deleteMany({ where: { esercizioSchedaId: esId } });
@@ -407,7 +424,7 @@ export async function aggiornaEsercizioScheda(req, res, next) {
       return tx.esercizioScheda.update({
         where: { id: esId },
         data: {
-          serieTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, misura, perLato,
+          serieTarget, recuperoSecondi, rpeTarget, ordineEsecuzione, misura, perLato, ...regola,
           // To time: the target reps go. Back to reps: the target time goes, and
           // the reps get the usual default if none are given
           repTarget: misura === 'TEMPO'

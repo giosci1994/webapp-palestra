@@ -12,6 +12,7 @@
 import { z } from 'zod';
 import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 import { leggiSecondiTarget } from '../utils/misuraSerie.js';
+import { REGOLE_PROGRESSIONE, SERIE_MAX_PROGRESSIONE, erroreRegolaProgressione } from '../utils/regolaProgressione.js';
 
 /**
  * A number that may arrive as a number or as a numeric string ("5"). Anything
@@ -121,6 +122,34 @@ export const perLatoFacoltativo = () => z.preprocess(
   z.boolean({ error: 'schedeSchema.perLatoNonValido' }).optional()
 );
 
+/** The progression rule of an exercise in a plan: one of REGOLE_PROGRESSIONE, or none (the double one) */
+export const regolaProgressioneFacoltativa = () => z.preprocess(
+  v => (v === null || v === '' ? undefined : v),
+  z.enum(REGOLE_PROGRESSIONE, { error: 'schedeSchema.regolaProgressioneNonValida' }).optional()
+);
+
+/**
+ * The same for the update of a single exercise, where null means "back to the
+ * double progression" and a missing field "leave it as it is"
+ */
+export const regolaProgressioneAggiornabile = () => z.preprocess(
+  v => (v === '' ? undefined : v),
+  z.enum(REGOLE_PROGRESSIONE, { error: 'schedeSchema.regolaProgressioneNonValida' }).nullable().optional()
+);
+
+/** The most sets of the triple progression */
+export const serieMaxFacoltative = () =>
+  numero('schedeSchema.serieMaxNonValide', { min: 1, max: SERIE_MAX_PROGRESSIONE, vuoto: 'nullo' }).nullable().optional();
+
+/**
+ * Rejects a rule the entry cannot follow: timed only for a timed exercise,
+ * the others only for one by reps, triple with `serieMax` above its sets
+ */
+export function controllaRegolaProgressione(valore, ctx) {
+  const errore = erroreRegolaProgressione(valore);
+  if (errore) ctx.addIssue({ code: 'custom', path: ['regolaProgressione'], message: errore });
+}
+
 /** The body itself is not an object (a list, for example) */
 const CORPO_NON_VALIDO = { error: 'schedeSchema.corpoNonValido' };
 
@@ -172,6 +201,8 @@ export const schemaEsercizioInScheda = z.object({
   misura: misuraFacoltativa(),
   secondiTarget: secondiTargetFacoltativi(),
   perLato: perLatoFacoltativo(),
+  regolaProgressione: regolaProgressioneFacoltativa(),
+  serieMax: serieMaxFacoltative(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
   rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),
   note: z.string({ error: 'schedeSchema.noteNonValide' })
@@ -188,7 +219,7 @@ export const schemaEsercizioInScheda = z.object({
   inclinazione: numeroFacoltativo('schedeSchema.inclinazioneNonValida', { min: -100, max: 100, intero: false }),
   livelloResistenza: numeroFacoltativo('schedeSchema.livelloResistenzaNonValido', { max: 1000 }),
   distanzaKm: numeroFacoltativo('schedeSchema.distanzaKmNonValida', { max: 10000, intero: false })
-}, { error: 'schedeSchema.esercizioNonValido' }).superRefine(controllaAlternativaDiversa);
+}, { error: 'schedeSchema.esercizioNonValido' }).superRefine(controllaAlternativaDiversa).superRefine(controllaRegolaProgressione);
 
 const elencoEsercizi = z
   .array(schemaEsercizioInScheda, { error: 'schedeSchema.eserciziNonValidi' })
@@ -226,10 +257,12 @@ export const schemaAggiungiEsercizio = z.object({
   misura: misuraFacoltativa(),
   secondiTarget: secondiTargetFacoltativi(),
   perLato: perLatoFacoltativo(),
+  regolaProgressione: regolaProgressioneFacoltativa(),
+  serieMax: serieMaxFacoltative(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
   rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),
   alternative: alternativeFacoltative
-}, CORPO_NON_VALIDO).superRefine(controllaAlternativaDiversa);
+}, CORPO_NON_VALIDO).superRefine(controllaAlternativaDiversa).superRefine(controllaRegolaProgressione);
 
 /** Schema for PUT /schede/:id/esercizi/:esercizioSchedaId */
 export const schemaAggiornaEsercizioScheda = z.object({
@@ -238,6 +271,8 @@ export const schemaAggiornaEsercizioScheda = z.object({
   misura: misuraFacoltativa(),
   secondiTarget: secondiTargetFacoltativi(),
   perLato: perLatoFacoltativo(),
+  regolaProgressione: regolaProgressioneAggiornabile(),
+  serieMax: serieMaxFacoltative(),
   recuperoSecondi: numeroFacoltativo('schedeSchema.recuperoSecondiNonValido', { max: 86400 }),
   rpeTarget: numeroFacoltativo('schedeSchema.rpeTargetNonValido', { min: 1, max: 10 }),
   // The column cannot be empty: no null here

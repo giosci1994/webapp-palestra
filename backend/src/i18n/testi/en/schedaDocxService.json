@@ -40,5 +40,11 @@
   "obiettivoRpe": "RPE {valore}",
   "obiettivoRir": "RIR {valore}",
   "secondi": "{valore} s",
-  "perLato": "per side"
+  "perLato": "per side",
+  "progressione": "Progression: {regola}",
+  "regole": {
+    "LINEARE": "linear",
+    "TRIPLA": "triple, up to {serieMax} sets",
+    "TEMPO": "timed"
+  }
 }

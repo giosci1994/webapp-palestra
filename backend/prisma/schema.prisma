@@ -106,6 +106,18 @@ enum MisuraSerie {
   TEMPO
 }
 
+// How the load of an exercise in a plan is worked out from the last times
+// (frontend utils/progressione.js): double progression (the default, also when
+// the plan entry has none), linear (fixed reps), triple (reps, then one more
+// set up to serieMax, then the weight) or timed (seconds up to the longest,
+// then ballast; only for a timed exercise)
+enum RegolaProgressione {
+  DOPPIA
+  LINEARE
+  TRIPLA
+  TEMPO
+}
+
 // How load is entered and counted: normal weights (>= 0), bodyweight with optional
 // added belt load or assistance (0, +n, -n), or assisted (defaults to negative)
 enum TipoCarico {
@@ -551,6 +563,11 @@ model EsercizioScheda {
   // The reps are counted for each side (lunges, one-arm rows): the volume
   // counts them twice
   perLato          Boolean @default(false) @map("per_lato")
+
+  // The progression rule (empty = double progression, as before) and, for the
+  // triple one, the most sets (above serieTarget)
+  regolaProgressione RegolaProgressione? @map("regola_progressione")
+  serieMax           Int?                @map("serie_max")
 
   // Exercises next to each other with the same number are done in turn
   // (superset, or circuit with three or more): see utils/superset.js. Empty

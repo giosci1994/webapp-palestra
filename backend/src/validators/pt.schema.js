@@ -15,7 +15,8 @@
 import { z } from 'zod';
 import { ID_MASSIMO, TESTO_LIBERO_MASSIMO } from '../middleware/validazione.js';
 import {
-  RIPETIZIONI_MASSIME, TITOLO_MASSIMO, alternativeFacoltative, misuraFacoltativa, secondiTargetFacoltativi, perLatoFacoltativo
+  RIPETIZIONI_MASSIME, TITOLO_MASSIMO, alternativeFacoltative, misuraFacoltativa, secondiTargetFacoltativi, perLatoFacoltativo,
+  regolaProgressioneFacoltativa, serieMaxFacoltative, controllaRegolaProgressione
 } from './schede.schema.js';
 
 // Appointments are instants; PostgreSQL (through Prisma) takes four-digit years
@@ -131,6 +132,9 @@ const schemaEsercizioScheda = z.object({
   misura: misuraFacoltativa(),
   secondiTarget: secondiTargetFacoltativi(),
   perLato: perLatoFacoltativo(),
+  // Progression rule (see utils/regolaProgressione.js)
+  regolaProgressione: regolaProgressioneFacoltativa(),
+  serieMax: serieMaxFacoltative(),
   // 0: no pause, between the members of a superset
   recuperoSecondi: z.custom(valore => eIntero(valore, 0, RECUPERO_MASSIMO_SECONDI), 'ptSchema.recuperoNonValido').nullish(),
   rpeTarget: z.custom(valore => valore === '' || eIntero(valore, 1, 10), 'ptSchema.rpeTargetNonValido').nullish(),
@@ -142,6 +146,7 @@ const schemaEsercizioScheda = z.object({
   if (valore.alternative?.includes(esercizioId)) {
     ctx.addIssue({ code: 'custom', path: ['alternative'], message: 'schedeSchema.alternativaUguale' });
   }
+  controllaRegolaProgressione(valore, ctx);
 });
 
 /**

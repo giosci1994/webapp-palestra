@@ -34,6 +34,17 @@ describe('shared workout plan frontend', () => {
     expect(modello.scadeIl).toBe('2026-12-31T00:00:00.000Z');
   });
 
+  it('carries the progression rule of each exercise, with its maximum sets', () => {
+    const modello = modelloSchedaPubblica({
+      titolo: 'Shared', descrizione: null, livello: 'BASE', scadeIl: '2026-12-31T00:00:00.000Z',
+      esercizi: [
+        { serieTarget: 3, repTarget: '8-12', regolaProgressione: 'TRIPLA', serieMax: 5, ordineEsecuzione: 1, esercizio: { nome: 'Bench Press' } },
+        { serieTarget: 3, repTarget: '8-12', regolaProgressione: null, serieMax: null, ordineEsecuzione: 2, esercizio: { nome: 'Row' } }
+      ]
+    });
+    expect(modello.esercizi.map(e => [e.regolaProgressione, e.serieMax])).toEqual([['TRIPLA', 5], [null, null]]);
+  });
+
   it('keeps the imported view independent from later source edits', () => {
     const sorgente = { titolo: 'Original', descrizione: null, livello: 'BASE', esercizi: [] };
     const modello = modelloSchedaPubblica(sorgente);

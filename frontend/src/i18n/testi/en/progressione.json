@@ -4,7 +4,16 @@
     "restaSottoForbice": "Same weight (last time {fatte} reps at {peso} kg): aim for at least {min} reps on every set",
     "restaUnaInPiu": "Same weight, one more rep (last time {fatte} reps at {peso} kg): once every set reaches {max}, go up",
     "aggiustamentoDuro": "Set harder than target ({fatto} vs {obiettivo})",
-    "aggiustamentoLeggero": "Set easier than target ({fatto} vs {obiettivo})"
+    "aggiustamentoLeggero": "Set easier than target ({fatto} vs {obiettivo})",
+    "saliLineare": "Every set done with {min} reps (last time {fatte} reps at {peso} kg): go up {incremento} kg",
+    "saliSerie": "Every set at the top of the range (last time {fatte} reps at {peso} kg): same weight and one more set, {serie} in all",
+    "saliTripla": "Every set at the top of the range, the extra one too (last time {fatte} reps at {peso} kg): go up {incremento} kg and start again from {serie} sets",
+    "tempoResta": "Same load (last time {fatte}{carico}): aim for at least {min} s on every set",
+    "tempoSali": "Time reached (last time {fatte}{carico}): today aim for {secondi}, {passo} s more",
+    "tempoZavorra": "Longest time of {max} s reached (last time {fatte}{carico}): add {incremento} kg and start again from {min} s",
+    "conZavorra": "with {peso} kg",
+    "tempoScarico": "Today use {peso} kg of ballast and aim for {min} s. Why: {volte} times in a row under {min} s with {zavorra} kg.",
+    "tempoScaricoSenzaZavorra": "Today no ballast, aim for {min} s. Why: {volte} times in a row under {min} s with {zavorra} kg."
   },
   "scarico": {
     "oggi": "Today use {peso} kg for {ripetizioni} reps.",
@@ -13,5 +22,31 @@
     "perche": "Why: {volte} times in a row under {min} reps at {peso} kg.",
     "percheDerivaSforzo": "Why: {volte} sessions in a row at {peso} kg with no progress and rising effort ({sforzi}).",
     "percheSforzoLimite": "Why: {volte} sessions in a row at {peso} kg with no progress and limit effort ({sforzi})."
+  },
+  "regola": {
+    "titolo": "Progression",
+    "aiuto": "How the load is decided next time",
+    "doppia": "Double (default)",
+    "lineare": "Linear",
+    "tripla": "Triple",
+    "tempo": "Timed",
+    "descrizione": {
+      "doppia": "Reps up to the top of the range, then the weight goes up",
+      "lineare": "Fixed reps (the bottom of the range): when you do them all, the weight goes up",
+      "tripla": "Reps up to the top, then one more set up to the maximum, then the weight goes up",
+      "tempo": "Once the time is reached, +5 s next time up to the longest; then add weight and start again from the shortest"
+    },
+    "serieMax": "Maximum sets",
+    "applicaATutti": "Apply to all exercises of the plan",
+    "serieMaxAiuto": "Must be more than the planned sets",
+    "riga": "Progression: {regola}",
+    "dettaglio": {
+      "lineare": "linear",
+      "tripla": "triple, up to {serieMax} sets",
+      "tempo": "timed"
+    }
+  },
+  "proposta": {
+    "serie": "{n} sets"
   }
 }

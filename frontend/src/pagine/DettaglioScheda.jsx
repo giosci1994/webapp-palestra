@@ -22,6 +22,7 @@ import { gruppiDi, eCardioOriscaldamento, haRecupero } from '../utils/superset.j
 import { scalaDi, formattaObiettivoSforzo } from '../utils/sforzo.js';
 import { puoCondividereScheda } from '../utils/condivisioneScheda.js';
 import { richiestaDellaVoce } from '../utils/serieATempo.js';
+import { testoRegola } from '../utils/progressione.js';
 
 export default function DettaglioScheda() {
   const { t } = useLingua();
@@ -288,6 +289,7 @@ export default function DettaglioScheda() {
                       })()}
                     </div>
                     <p className="text-xs text-[var(--testo-terziario)]">{testoRecupero}</p>
+                    {testoRegola(es) && <p className="text-xs text-[var(--testo-terziario)]">{testoRegola(es)}</p>}
                   </>
                 )}
               </div>
