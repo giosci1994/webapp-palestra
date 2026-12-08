@@ -11,7 +11,8 @@
     "tempoResta": "Stesso carico (l'ultima volta {fatte}{carico}): punta ad almeno {min} s in ogni serie",
     "tempoSali": "Tempo raggiunto (l'ultima volta {fatte}{carico}): oggi punta a {secondi}, {passo} s in più",
     "tempoZavorra": "Massimo di {max} s raggiunto (l'ultima volta {fatte}{carico}): si aggiungono {incremento} kg e si riparte da {min} s",
-    "conZavorra": "con {peso} kg"
+    "conZavorra": "con {peso} kg",
+    "tempoScarico": "Oggi usa {peso} kg di zavorra e punta a {min} s. Perché: {volte} volte di fila sotto i {min} s con {zavorra} kg."
   },
   "scarico": {
     "oggi": "Oggi usa {peso} kg e fai {ripetizioni} ripetizioni.",

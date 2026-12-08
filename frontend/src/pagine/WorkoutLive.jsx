@@ -20,7 +20,7 @@ import { useAPezzi } from '../hooks/useAPezzi.js';
 import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA, formDaProgressiSalvati } from '../utils/ripresa.js';
 import { propostaCarico, propostaAggiustamentoSessione, incrementoPer, aggiornaAggiustamentiPerEsercizio, regolaDellaVoce } from '../utils/progressione.js';
 import { diLavoro, contaDiLavoro, volumeDi, ordinaSerie, rampaRiscaldamento, pesoDrop } from '../utils/tipiSerie.js';
-import { SECONDI_MAX, forbiceSecondi, statoCronometro, richiestaDellaVoce, testoSerieATempo, formattaRecord, formattaSecondi, zavorraDi } from '../utils/serieATempo.js';
+import { SECONDI_MAX, forbiceSecondi, forbiceDelCronometro, statoCronometro, richiestaDellaVoce, testoSerieATempo, formattaRecord, formattaSecondi, zavorraDi } from '../utils/serieATempo.js';
 import { usePushNotifiche } from '../hooks/usePushNotifiche.js';
 import { bilanciereDi, dischiPerLato, descriviDischi } from '../utils/dischi.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
@@ -567,7 +567,6 @@ export default function WorkoutLive() {
   const isCardio = eCardioEsercizio(esercizioAttuale?.esercizio);
   // A timed exercise (plank): a clock instead of the reps, and the weight is optional
   const aTempo = !isCardio && esercizioAttuale?.misura === 'TEMPO';
-  const forbiceTempo = aTempo ? forbiceSecondi(esercizioAttuale) : null;
   const esercizioCorrenteObj = esercizioAttuale?.esercizio;
   const tipoCaricoCorrente = esercizioCorrenteObj?.tipoCarico ?? 'NORMALE';
   const conSegno = !isCardio && supportaCaricoConSegno(esercizioCorrenteObj);
@@ -637,6 +636,11 @@ export default function WorkoutLive() {
     serieMax: esercizioAttuale?.serieMax,
     secondiTarget: esercizioAttuale?.secondiTarget
   });
+  // The countdown of a timed set goes to the shortest time of the target; with the
+  // timed rule, to the seconds the progression proposes today (the longest stays
+  // the target's). Without a proposal, or without the rule, it is the target's.
+  const forbiceObiettivo = aTempo ? forbiceSecondi(esercizioAttuale) : null;
+  const forbiceTempo = forbiceDelCronometro(forbiceObiettivo, proposta);
   // What the card says to do: the weight and reps, with the sets of the triple
   // rule, or the time of the timed one with its ballast
   const testoProposta = !proposta ? '' : proposta.secondi != null

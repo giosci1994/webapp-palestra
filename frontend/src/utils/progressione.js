@@ -219,7 +219,10 @@ const testoSecondi = n => traduci('serieATempo.secondi', { n });
  * Timed rule: the shortest set of the last time is what was reached on every
  * set. Below the shortest time of the range: same load, aim for it. Otherwise
  * +PASSO_SECONDI on it, up to the longest time. Once the longest is reached:
- * one more step of ballast and back to the shortest.
+ * one more step of ballast and back to the shortest. Three times in a row
+ * below the shortest time with ballast: deload of the ballast (10%, to the
+ * equipment step) and back to the shortest; with no ballast there is nothing
+ * to take off, so it stays and aims for the shortest.
  */
 function propostaTempo({ storico, serieTarget, secondiTarget, incremento }) {
   const forbice = leggiForbice(secondiTarget);
@@ -236,6 +239,20 @@ function propostaTempo({ storico, serieTarget, secondiTarget, incremento }) {
   const base = { ripetizioni: null };
 
   if (fatte.length < serieTarget || piuCorta < forbice.min) {
+    // The times in a row below the shortest time, with the same ballast
+    const sotto = s => s.secondi.slice(0, serieTarget).length < serieTarget || Math.min(...s.secondi.slice(0, serieTarget)) < forbice.min;
+    let difficili = 0;
+    for (const seduta of sedute) {
+      if (seduta.peso !== ultima.peso || !sotto(seduta)) break;
+      difficili++;
+    }
+    if (difficili >= FALLIMENTI_PRIMA_DELLO_SCARICO && ultima.peso > 0) {
+      const scaricato = pesoDiScarico(ultima.peso, incremento);
+      return {
+        ...base, peso: scaricato, secondi: forbice.min, esito: 'scarico',
+        motivo: traduci('progressione.motivo.tempoScarico', { peso: kg(scaricato), min: forbice.min, volte: difficili, zavorra: kg(ultima.peso) })
+      };
+    }
     return {
       ...base, peso: ultima.peso, secondi: forbice.min, esito: 'resta',
       motivo: traduci('progressione.motivo.tempoResta', { ...ultimaVolta, min: forbice.min })

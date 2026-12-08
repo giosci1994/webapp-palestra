@@ -479,6 +479,31 @@ describe('progressione a tempo', () => {
     expect(tempo([tenuta(0, 40, 40)])).toMatchObject({ peso: 0, secondi: 30, esito: 'resta' });
   });
 
+  it('tre volte di fila sotto il minimo con zavorra: scarico del 10% e si riparte dal minimo', () => {
+    const sotto = tenuta(20, 25, 28, 22);
+    const p = tempo([sotto, sotto, sotto], { incremento: 2.5 });
+    expect(p).toEqual({
+      peso: 17.5, ripetizioni: null, secondi: 30, esito: 'scarico',
+      motivo: 'Oggi usa 17,5 kg di zavorra e punta a 30 s. Perché: 3 volte di fila sotto i 30 s con 20 kg.'
+    });
+    // Also with fewer sets than planned, and the streak must be at the same ballast
+    expect(tempo([tenuta(20, 40, 40), tenuta(20, 40, 40), tenuta(20, 40, 40)])).toMatchObject({ esito: 'scarico' });
+    scegli('en');
+    expect(tempo([sotto, sotto, sotto]).motivo).toBe('Today use 17.5 kg of ballast and aim for 30 s. Why: 3 times in a row under 30 s with 20 kg.');
+  });
+
+  it('meno di tre volte, o con un altro carico in mezzo: ancora nessuno scarico', () => {
+    const sotto = tenuta(20, 25, 28, 22);
+    expect(tempo([sotto, sotto])).toMatchObject({ esito: 'resta', peso: 20, secondi: 30 });
+    expect(tempo([sotto, sotto, tenuta(15, 25, 25, 25), sotto])).toMatchObject({ esito: 'resta', peso: 20 });
+    expect(tempo([sotto, sotto, tenuta(20, 40, 40, 40)])).toMatchObject({ esito: 'resta' });
+  });
+
+  it('senza zavorra non c\'è nulla da togliere: resta e punta al minimo', () => {
+    const sotto = tenuta(0, 25, 28, 22);
+    expect(tempo([sotto, sotto, sotto, sotto])).toMatchObject({ peso: 0, secondi: 30, esito: 'resta' });
+  });
+
   it('un tempo fisso ("45") passa subito al gradino di zavorra', () => {
     expect(tempo([tenuta(0, 45, 46, 45)], { secondiTarget: '45' })).toMatchObject({ peso: 2.5, secondi: 45, esito: 'sali' });
   });
