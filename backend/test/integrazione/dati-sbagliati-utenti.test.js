@@ -171,6 +171,7 @@ describe('the profile', () => {
       obiettivoFitness: [{ x: 1 }, -5, ['a']],
       preferenzeVisibilita: ['abc', '[]', 'null', { x: 1 }, -5, ['a']],
       gamificationAttiva: ['abc', { x: 1 }, -5, ['a'], null],
+      moduliSpenti: ['abc', '{}', { x: 1 }, -5, ['a'], '["sconosciuto"]'],
       palestraId: ['abc', { x: 1 }, -5, ['a'], 1.5]
     };
     for (const [campo, valori] of Object.entries(sbagliati)) {

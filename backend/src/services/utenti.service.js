@@ -13,6 +13,7 @@ import { revocaTuttiITokenPersonali } from './tokenPersonali.service.js';
 import { leggiLingua } from '../utils/lingue.js';
 import { leggiTema } from '../utils/temi.js';
 import { leggiScalaSforzo } from '../utils/scalaSforzo.js';
+import { allineaModuliEGamification, moduliSpentiAllineati } from '../utils/moduli.js';
 import { eliminaAccount } from './eliminazioneAccount.service.js';
 import { scollegaSessioni } from '../socket/sessioni.js';
 import { BIO_MASSIMA } from '../validators/utenti.schema.js';
@@ -153,6 +154,7 @@ export async function ottieniProfilo(utenteId) {
       preferenzeVisibilita: true,
       profiloCompletato: true,
       gamificationAttiva: true,
+      moduliSpenti: true,
       ruoloRichiesto: true,
       lingua: true,
       tema: true,
@@ -162,7 +164,7 @@ export async function ottieniProfilo(utenteId) {
   });
 
   if (!utente) throw new ErroreNonTrovato(t('utentiService.utenteNonTrovato'));
-  return utente;
+  return { ...utente, moduliSpenti: moduliSpentiAllineati(utente) };
 }
 
 /** Longest chat retention that can be chosen, in days */
@@ -188,14 +190,17 @@ export async function aggiornaProfilo(utenteId, dati) {
   const campiConsentiti = [
     'nome', 'immagineProfilo', 'dataNascita', 'pesoKg', 'altezzaCm',
     'genere', 'bio', 'obiettivoFitness', 'preferenzeVisibilita',
-    'gamificationAttiva', 'palestraId', 'lingua', 'tema', 'scalaSforzo', 'chatRetentionGiorni'
+    'gamificationAttiva', 'moduliSpenti', 'palestraId', 'lingua', 'tema', 'scalaSforzo', 'chatRetentionGiorni'
   ];
 
   const datiAggiornamento = {};
 
   for (const campo of campiConsentiti) {
     if (dati[campo] !== undefined) {
-      if (campo === 'dataNascita' && dati[campo]) {
+      if (campo === 'gamificationAttiva' || campo === 'moduliSpenti') {
+        // Handled together below so "classifiche" and gamificationAttiva stay aligned
+        continue;
+      } else if (campo === 'dataNascita' && dati[campo]) {
         datiAggiornamento[campo] = new Date(dati[campo]);
       } else if (campo === 'pesoKg' && dati[campo] !== null) {
         datiAggiornamento[campo] = parseFloat(dati[campo]);
@@ -215,6 +220,25 @@ export async function aggiornaProfilo(utenteId, dati) {
         datiAggiornamento[campo] = dati[campo];
       }
     }
+  }
+
+  if (dati.moduliSpenti !== undefined || dati.gamificationAttiva !== undefined) {
+    let attuale = null;
+    if (dati.moduliSpenti === undefined) {
+      attuale = await prisma.utente.findUnique({
+        where: { id: utenteId },
+        select: { moduliSpenti: true, gamificationAttiva: true }
+      });
+      if (!attuale) throw new ErroreNonTrovato(t('utentiService.utenteNonTrovato'));
+    }
+    const allineati = allineaModuliEGamification({
+      moduliSpenti: dati.moduliSpenti,
+      gamificationAttiva: dati.gamificationAttiva,
+      moduliSpentiAttuali: attuale?.moduliSpenti ?? null,
+      gamificationAttivaAttuale: attuale?.gamificationAttiva ?? true
+    });
+    datiAggiornamento.moduliSpenti = allineati.moduliSpenti;
+    datiAggiornamento.gamificationAttiva = allineati.gamificationAttiva;
   }
 
   // The gym must exist: an id that does not would fail on the foreign key
@@ -254,6 +278,7 @@ export async function aggiornaProfilo(utenteId, dati) {
       obiettivoFitness: true,
       preferenzeVisibilita: true,
       gamificationAttiva: true,
+      moduliSpenti: true,
       lingua: true,
       tema: true,
       scalaSforzo: true,
@@ -262,7 +287,7 @@ export async function aggiornaProfilo(utenteId, dati) {
   });
 
   logger.info({ utenteId }, 'Profilo aggiornato');
-  return utenteAggiornato;
+  return { ...utenteAggiornato, moduliSpenti: moduliSpentiAllineati(utenteAggiornato) };
 }
 
 /**

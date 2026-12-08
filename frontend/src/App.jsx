@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contesti/AuthContesto.jsx';
 import { SocketProvider } from './contesti/SocketContesto.jsx';
 import LayoutAutenticato from './componenti/layout/LayoutAutenticato.jsx';
+import RottaModulo from './componenti/comuni/RottaModulo.jsx';
 import { useRottaPersistente, ottieniUltimaRotta } from './hooks/useRottaPersistente.js';
 import { useAperturaDaNotifica } from './hooks/useAperturaDaNotifica.js';
 import CookieBanner from './componenti/comuni/CookieBanner.jsx';
@@ -135,11 +136,11 @@ export default function App() {
               <Route path="/schede" element={<SchedeAllenamento />} />
               <Route path="/schede/:id" element={<DettaglioScheda />} />
               <Route path="/statistiche" element={<Statistiche />} />
-              <Route path="/chat" element={<Chat />} />
-              <Route path="/chat/:id" element={<Conversazione />} />
-              <Route path="/assistente" element={<Assistente />} />
+              <Route path="/chat" element={<RottaModulo modulo="chat"><Chat /></RottaModulo>} />
+              <Route path="/chat/:id" element={<RottaModulo modulo="chat"><Conversazione /></RottaModulo>} />
+              <Route path="/assistente" element={<RottaModulo modulo="assistente"><Assistente /></RottaModulo>} />
               <Route path="/profilo" element={<Profilo />} />
-              <Route path="/gamification" element={<Gamification />} />
+              <Route path="/gamification" element={<RottaModulo modulo="classifiche"><Gamification /></RottaModulo>} />
               <Route path="/admin/utenti" element={<AdminUtenti />} />
               <Route path="/admin/palestre" element={<AdminPalestre />} />
               <Route path="/admin/esercizi" element={<AdminEsercizi />} />
@@ -149,10 +150,10 @@ export default function App() {
               <Route path="/storico" element={<StoricoAllenamenti />} />
               <Route path="/catalogo" element={<CatalogoEsercizi />} />
               <Route path="/pt" element={<DashboardPT />} />
-              <Route path="/trainer/:id" element={<TrainerProfilo />} />
-              <Route path="/trova-pt" element={<TrovaPT />} />
-              <Route path="/composizione" element={<Composizione />} />
-              <Route path="/pianificazione" element={<Pianificazione />} />
+              <Route path="/trainer/:id" element={<RottaModulo modulo="pt"><TrainerProfilo /></RottaModulo>} />
+              <Route path="/trova-pt" element={<RottaModulo modulo="pt"><TrovaPT /></RottaModulo>} />
+              <Route path="/composizione" element={<RottaModulo modulo="composizione"><Composizione /></RottaModulo>} />
+              <Route path="/pianificazione" element={<RottaModulo modulo="pianificazione"><Pianificazione /></RottaModulo>} />
               {/* Live workout: inside the layout (auth gating) but made immersive by the layout */}
               <Route path="/allenamento/:id" element={<WorkoutLive />} />
             </Route>

@@ -4,13 +4,16 @@
 // ============================================
 
 import { useState, useEffect, useCallback, Suspense } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useAllenamentoInCorso } from '../contesti/AllenamentoInCorsoContesto.jsx';
 import { api } from '../config/api.js';
 import { formattaData, formattaDataRelativa, aStringaData, lunediDi, titoloAllenamento } from '../utils/formattatori.js';
 import { dataDatiFermi, datiFermi, datiRecenti, testoFonte, testoLiveFonte } from '../utils/affluenza.js';
 import { marcatoriCalendario, COLORI_CALENDARIO } from '../utils/marcatoriCalendario.js';
+import {
+  moduloAttivo, moduloPerChiave, filtraScorciatoieHome, filtraSlideHome
+} from '../utils/moduli.js';
 import { motion, AnimatePresence, MotionConfig, useMotionValue } from 'framer-motion';
 import { 
   MessageCircle, ChevronRight, ClipboardList, History, 
@@ -45,6 +48,33 @@ export default function Dashboard() {
   const { t } = useLingua();
   const { utente, isAdmin } = useAuth();
   const { avvia } = useAllenamentoInCorso();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const affluenzaAttiva = moduloAttivo('affluenza', utente);
+  const chatAttiva = moduloAttivo('chat', utente);
+  const ptAttivo = moduloAttivo('pt', utente);
+  const pianificazioneAttiva = moduloAttivo('pianificazione', utente);
+
+  const moduloDaStato = location.state?.moduloSpento || null;
+  const haModuloSpentoInStato = Boolean(moduloDaStato);
+  const [chiaveAvvisoChiuso, setChiaveAvvisoChiuso] = useState(null);
+  const avvisoModulo = moduloDaStato && chiaveAvvisoChiuso !== location.key
+    ? moduloPerChiave(moduloDaStato)
+    : null;
+
+  const chiudiAvvisoModulo = useCallback(() => {
+    setChiaveAvvisoChiuso(location.key);
+    if (haModuloSpentoInStato) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.key, location.pathname, haModuloSpentoInStato, navigate]);
+
+  useEffect(() => {
+    if (!avvisoModulo) return;
+    const timer = setTimeout(chiudiAvvisoModulo, 6000);
+    return () => clearTimeout(timer);
+  }, [avvisoModulo, chiudiAvvisoModulo]);
   
   const [tabAttivo, setTabAttivo] = useState('attività');
   // Fractional tab position, shared by the island and the swipeable panel
@@ -86,6 +116,7 @@ export default function Dashboard() {
   // Reload when the period shown changes: the calendar must stay up to date
   // even when scrolling back and forth between months.
   useEffect(() => {
+    if (!pianificazioneAttiva) return;
     let da, a;
     if (modoCalendario === 'mese') {
       da = new Date(dataCalendario.getFullYear(), dataCalendario.getMonth(), 1);
@@ -99,7 +130,7 @@ export default function Dashboard() {
       .then(r => { if (!annullato) setPianificati(r.dati || []); })
       .catch(() => { if (!annullato) setPianificati([]); });
     return () => { annullato = true; };
-  }, [dataCalendario, modoCalendario]);
+  }, [dataCalendario, modoCalendario, pianificazioneAttiva]);
 
   const palestraId = utente?.palestraId || utente?.palestra?.id;
 
@@ -121,19 +152,22 @@ export default function Dashboard() {
     api.get('/statistiche/consiglio').catch(() => ({ dati: null }))
   ])
     .then(([resSess, resBanner, resConsiglio]) => {
-      // Unread message count (non-blocking)
-      api.get('/chat/non-letti')
-        .then(r => setMessaggiNonLetti(r.dati?.totale || 0))
-        .catch(() => setMessaggiNonLetti(0));
+      if (chatAttiva) {
+        api.get('/chat/non-letti')
+          .then(r => setMessaggiNonLetti(r.dati?.totale || 0))
+          .catch(() => setMessaggiNonLetti(0));
+      }
 
-      // Load the personal trainer info (non-blocking)
-      api.get('/utenti/mio-pt').then(r => {
-        if (r.dati?.stato === 'ATTIVA') setMioPTDash(r.dati);
-        setSenzaPT(!r.dati); // no personal trainer relationship (neither active nor pending)
-      }).catch(() => {});
+      if (ptAttivo) {
+        api.get('/utenti/mio-pt').then(r => {
+          if (r.dati?.stato === 'ATTIVA') setMioPTDash(r.dati);
+          setSenzaPT(!r.dati);
+        }).catch(() => {});
+      }
 
-      // Load the crowd level if the user has a gym
-      caricaAffluenza(palestraId);
+      if (affluenzaAttiva) {
+        caricaAffluenza(palestraId);
+      }
 
       setSessioniRecenti(resSess.dati || []);
       if (resBanner.dati) {
@@ -144,11 +178,18 @@ export default function Dashboard() {
       setConsiglio(resConsiglio.dati || null);
     })
     .catch(err => console.error('Error loading the dashboard:', err))
-    .finally(() => setCaricamento(false)), [palestraId, caricaAffluenza]);
+    .finally(() => setCaricamento(false)), [palestraId, caricaAffluenza, chatAttiva, ptAttivo, affluenzaAttiva, setTempBannerTesto]);
 
   useEffect(() => {
     caricaDati();
   }, [caricaDati]);
+
+  // Poll the crowd level every 5 minutes while the module is active
+  useEffect(() => {
+    if (!palestraId || !affluenzaAttiva) return;
+    const intervallo = setInterval(() => caricaAffluenza(palestraId), 5 * 60 * 1000);
+    return () => clearInterval(intervallo);
+  }, [palestraId, caricaAffluenza, affluenzaAttiva]);
 
   const caricaDatiPT = async () => {
     try {
@@ -158,13 +199,6 @@ export default function Dashboard() {
       console.error('Error loading the personal trainer data:', err);
     }
   };
-
-  // Poll the crowd level every 5 minutes
-  useEffect(() => {
-    if (!palestraId) return;
-    const intervallo = setInterval(() => caricaAffluenza(palestraId), 5 * 60 * 1000);
-    return () => clearInterval(intervallo);
-  }, [palestraId, caricaAffluenza]);
 
   const salvaBanner = async (visibile) => {
     try {
@@ -203,15 +237,16 @@ export default function Dashboard() {
   };
 
   // Calendar dots: green done, violet scheduled, grey skipped (utils/marcatoriCalendario.js)
-  const marcatori = marcatoriCalendario(sessioniRecenti, pianificati);
+  const marcatori = marcatoriCalendario(sessioniRecenti, pianificazioneAttiva ? pianificati : []);
 
 
   const ora = new Date().getHours();
   const saluto = ora < 12 ? t('dashboard.saluto.mattina') : ora < 18 ? t('dashboard.saluto.pomeriggio') : t('dashboard.saluto.sera');
 
-  // The tabs shown, in order (the PT one only with a trainer)
-  const schede = ['attività', 'statistiche', ...(mioPTDash ? ['il mio PT'] : [])];
-  const indiceTab = Math.max(schede.indexOf(tabAttivo), 0);
+  // The tabs shown, in order (the PT one only when the module is on and the user has a trainer)
+  const schede = ['attività', 'statistiche', ...(ptAttivo && mioPTDash ? ['il mio PT'] : [])];
+  const tabCorrente = schede.includes(tabAttivo) ? tabAttivo : 'attività';
+  const indiceTab = Math.max(schede.indexOf(tabCorrente), 0);
   const cambiaTab = (tab) => {
     setTabAttivo(tab);
     if (tab === 'il mio PT' && !ptDashboard) caricaDatiPT();
@@ -254,17 +289,19 @@ export default function Dashboard() {
   // Contextual prompts of the dashboard, gathered in a single sliding banner.
   // Each entry joins the list only when it really makes sense to show it: if
   // none is left, CaroselloAzioni renders nothing.
-  const slideAzioni = [
+  const slideAzioni = filtraSlideHome([
     ...(senzaPT && !isAdmin && utente?.ruolo !== 'PERSONAL_TRAINER' ? [{
       id: 'trova-pt',
+      moduloSlide: 'trova-pt',
       Icona: Dumbbell,
       titolo: t('dashboard.slide.trovaPt.titolo'),
       sottotitolo: t('dashboard.slide.trovaPt.sottotitolo'),
       etichetta: t('dashboard.slide.trovaPt.etichetta'),
       a: '/trova-pt'
     }] : []),
-    ...(messaggiNonLetti > 0 ? [{
+    ...(chatAttiva && messaggiNonLetti > 0 ? [{
       id: 'messaggi',
+      moduloSlide: 'messaggi',
       Icona: MessageCircle,
       titolo: t('dashboard.slide.messaggi.titolo', { count: messaggiNonLetti }),
       sottotitolo: t('dashboard.slide.messaggi.sottotitolo'),
@@ -276,13 +313,14 @@ export default function Dashboard() {
     // the banner does not create an empty workout
     ...(consiglio ? [{
       id: 'consiglio-ai',
+      moduloSlide: consiglio.motivo === 'oggi' ? 'consiglio-oggi' : null,
       Icona: consiglio.motivo === 'oggi' ? CalendarClock : Bot,
       titolo: consiglio.scheda?.titolo || t('dashboard.slide.consiglio.oggiRecupero'),
       sottotitolo: consiglio.testo,
       etichetta: consiglio.scheda ? t('dashboard.slide.consiglio.iniziaScheda') : t('dashboard.slide.consiglio.vediRecupero'),
       a: consiglio.scheda ? `/allenamento?scheda=${consiglio.scheda.id}` : '/statistiche'
     }] : [])
-  ];
+  ], utente);
 
 
   return (
@@ -294,6 +332,37 @@ export default function Dashboard() {
           {saluto} <br className="md:hidden" /><span className="dash-nome">{utente?.nome?.split(' ')[0]}</span>
         </h1>
       </motion.div>
+
+      {/* Brief notice when redirected from a disabled module route */}
+      <AnimatePresence>
+        {avvisoModulo && (
+          <motion.div
+            role="status"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="mb-6 glass-card px-4 py-3 flex items-center justify-between gap-3 border border-[var(--bordo-light)]"
+          >
+            <div className="flex items-center gap-3 min-w-0 text-sm">
+              <Info size={18} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
+              <span className="text-[var(--testo-primario)]">
+                {t('moduli.avvisoRottaSpenta', { modulo: t(avvisoModulo.chiaveTitolo) })}{' '}
+                <Link to="/profilo" className="font-semibold text-[var(--accent)] hover:underline">
+                  {t('moduli.gestisciNelProfilo')}
+                </Link>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={chiudiAvvisoModulo}
+              aria-label={t('comune.chiudi')}
+              className="p-1 text-[var(--testo-terziario)] hover:text-[var(--testo-primario)] rounded transition-colors shrink-0"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Announcements banner */}
       <AnimatePresence>
@@ -363,7 +432,7 @@ export default function Dashboard() {
           idBase="dash-scheda"
           idPannello="dash-pannello"
           label={t('dashboard.schede')}
-          value={tabAttivo}
+          value={tabCorrente}
           onChange={cambiaTab}
           progresso={posizioneSchede}
           items={schede.map((tab) => ({
@@ -378,7 +447,7 @@ export default function Dashboard() {
           the tabs first (PaginaSfogliabile), the panel follows the finger */}
       <motion.div role="tabpanel" id="dash-pannello" aria-labelledby={`dash-scheda-${indiceTab}`} style={{ x: xPannello }}>
       <AnimatePresence mode="wait">
-        {tabAttivo === 'attività' && (
+        {tabCorrente === 'attività' && (
           <motion.div 
             key="attività"
             initial={{ opacity: 0, y: 10 }}
@@ -393,7 +462,7 @@ export default function Dashboard() {
               {/* Train and manage plans */}
               <SezioneCollassabile chiave="allenati" titolo={t('dashboard.allenati.titolo')} Icona={Activity}>
                 <div className="flex flex-col">
-                  {[
+                  {filtraScorciatoieHome([
                     { etichetta: t('dashboard.allenati.gestioneSchede'), icona: ClipboardList, link: '/schede' },
                     // The only way to the calendar from a phone: the mobile navigation
                     // bar has five fixed entries, and the sidebar with the
@@ -402,7 +471,7 @@ export default function Dashboard() {
                     { etichetta: t('dashboard.allenati.catalogoEsercizi'), icona: Library, link: '/catalogo' },
                     { etichetta: t('dashboard.allenati.storicoAllenamenti'), icona: History, link: '/storico' },
                     { etichetta: t('dashboard.allenati.classifiche'), icona: Trophy, link: '/gamification' }
-                  ].map((item, i, arr) => (
+                  ], utente).map((item, i, arr) => (
                     <Link key={i} to={item.link} className={`flex items-center justify-between px-card-inner border-b border-[var(--bordo-light)] last:border-0 hover:bg-[var(--bg-terziario)] transition-colors group py-5 ${i === arr.length - 1 ? 'card-list-ultimo' : ''}`}>
                       <div className="flex items-center gap-4">
                         <item.icona className="text-[var(--testo-secondario)] group-hover:text-[var(--testo-primario)] transition-colors" size={24} />
@@ -460,7 +529,7 @@ export default function Dashboard() {
             <div className="flex flex-col gap-8">
               
               {/* Best times to train (from the crowd level readings) */}
-              <MiglioriOrari palestraId={utente?.palestraId || utente?.palestra?.id} />
+              {affluenzaAttiva && <MiglioriOrari palestraId={utente?.palestraId || utente?.palestra?.id} />}
 
               {/* Calendar: completed and scheduled workouts */}
               <SezioneCollassabile chiave="calendario" titolo={t('dashboard.calendario.titolo')} Icona={CalendarDays}>
@@ -474,20 +543,22 @@ export default function Dashboard() {
                   />
 
                   <div className="flex items-center gap-3 mt-5 pt-4 border-t border-[var(--bordo-light)] text-xs text-[var(--testo-terziario)] flex-wrap">
-                    {['completato', 'inProgramma', 'saltato'].map(tipo => (
+                    {(pianificazioneAttiva ? ['completato', 'inProgramma', 'saltato'] : ['completato']).map(tipo => (
                       <span key={tipo} className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: COLORI_CALENDARIO[tipo] }} /> {t(`dashboard.calendario.${tipo}`)}</span>
                     ))}
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-[var(--bordo-light)] flex items-center justify-between gap-3 text-sm">
-                    <Link to="/pianificazione" className="font-semibold text-[var(--accent)] hover:underline">{t('dashboard.calendario.pianifica')}</Link>
+                    {pianificazioneAttiva ? (
+                      <Link to="/pianificazione" className="font-semibold text-[var(--accent)] hover:underline">{t('dashboard.calendario.pianifica')}</Link>
+                    ) : <span />}
                     <Link to="/storico" className="font-semibold text-[var(--testo-secondario)] hover:text-[var(--testo-primario)] transition-colors">{t('dashboard.calendario.storico')}</Link>
                   </div>
                 </div>
               </SezioneCollassabile>
 
               {/* Gym crowd level widget */}
-              {(utente?.palestraId || utente?.palestra?.id) && (
+              {affluenzaAttiva && (utente?.palestraId || utente?.palestra?.id) && (
                 <div className="glass-card flex flex-col overflow-hidden">
                   <div className="p-card-inner pb-4 flex items-center gap-3">
                     <Building size={22} className="text-[var(--accent)]" />
@@ -633,7 +704,7 @@ export default function Dashboard() {
           </motion.div>
         )}
 
-        {tabAttivo === 'statistiche' && (
+        {tabCorrente === 'statistiche' && (
           <motion.div 
             key="statistiche"
             initial={{ opacity: 0, y: 10 }}
@@ -648,7 +719,7 @@ export default function Dashboard() {
           </motion.div>
         )}
 
-        {tabAttivo === 'il mio PT' && ptDashboard && (
+        {tabCorrente === 'il mio PT' && ptDashboard && (
           <motion.div
             key="il-mio-pt"
             initial={{ opacity: 0, y: 10 }}

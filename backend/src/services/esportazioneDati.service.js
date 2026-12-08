@@ -21,6 +21,7 @@
 
 import prisma from '../config/database.js';
 import { giornoLocale } from '../utils/date.js';
+import { moduliSpentiAllineati } from '../utils/moduli.js';
 import { t } from '../i18n/index.js';
 
 // Changes when the file's structure changes
@@ -30,7 +31,7 @@ const VERSIONE_FORMATO = 1;
 export const CAMPI_PROFILO = [
   'id', 'email', 'nome', 'ruolo', 'stato', 'dataRegistrazione', 'emailVerificata', 'ultimoAccesso',
   'immagineProfilo', 'dataNascita', 'pesoKg', 'altezzaCm', 'genere', 'bio', 'obiettivoFitness',
-  'preferenzeVisibilita', 'lingua', 'tema', 'scalaSforzo', 'linguaApp', 'fusoOrario', 'profiloCompletato', 'gamificationAttiva', 'puntiEsperienza',
+  'preferenzeVisibilita', 'lingua', 'tema', 'scalaSforzo', 'linguaApp', 'fusoOrario', 'profiloCompletato', 'gamificationAttiva', 'moduliSpenti', 'puntiEsperienza',
   'ruoloRichiesto', 'accettazioneToS', 'accettazionePrivacy', 'consensoCookie', 'chatRetentionGiorni',
   'specializzazioni', 'anniEsperienza', 'certificazioni', 'contattoPubblico', 'tariffaIndicativa',
   'dataResetStatistiche', 'dataResetGamification'
@@ -47,7 +48,7 @@ export const CAMPI_RISERVATI = {
 };
 
 // Profile fields saved as JSON text: in the file they become objects again
-const CAMPI_JSON = ['preferenzeVisibilita', 'consensoCookie', 'specializzazioni'];
+const CAMPI_JSON = ['preferenzeVisibilita', 'consensoCookie', 'specializzazioni', 'moduliSpenti'];
 
 // How an exercise appears everywhere in the file
 const ESERCIZIO = { select: { nome: true, nomeIt: true, gruppoMuscoloPrimario: true, tipoCarico: true } };
@@ -271,6 +272,7 @@ export async function esportaDatiUtente(utenteId) {
   ]);
 
   const { palestra, collegamentoTelegram, ...campi } = utente;
+  campi.moduliSpenti = moduliSpentiAllineati(campi);
   const profilo = {
     ...campi,
     ...Object.fromEntries(CAMPI_JSON.map(campo => [campo, leggiJson(campi[campo])])),

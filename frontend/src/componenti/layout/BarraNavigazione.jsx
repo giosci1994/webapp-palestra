@@ -7,10 +7,12 @@
 
 import { NavLink, useLocation } from 'react-router-dom';
 import { Home, ClipboardList, Dumbbell, MessageCircle, User } from 'lucide-react';
+import { useAuth } from '../../contesti/AuthContesto.jsx';
 import { useLingua } from '../../hooks/useLingua.js';
 import { useNotifiche } from '../../contesti/NotificheContesto.jsx';
 import { testoContatore } from '../../utils/notifiche.js';
 import { sostituisceStoria } from '../../utils/gestoPagine.js';
+import { filtraVociMenu } from '../../utils/moduli.js';
 
 // `chiave` is a translation key, shown with t() when rendering.
 // The same order as PAGINE_ISOLA (utils/gestoPagine.js): the swipe between pages follows it.
@@ -24,9 +26,12 @@ const TABS = [
 
 export default function BarraNavigazione() {
   const { t } = useLingua();
+  const { utente } = useAuth();
   const { pathname } = useLocation();
   const { nonLette, messaggiNonLetti } = useNotifiche();
   const daLeggere = nonLette + messaggiNonLetti;
+  const tabsVisibili = filtraVociMenu(TABS, utente);
+  const percorsiIsola = tabsVisibili.map(tab => tab.percorso);
 
   // The tabs must not pile up in the history: otherwise the "back" swipe
   // walks back through every tab already opened instead of going back to
@@ -36,7 +41,7 @@ export default function BarraNavigazione() {
   // tab is pushed (back -> home); from any other page the tab replaces the
   // current entry; the home always replaces.
   // So the history stays [home] or [home, tab] (the swipe between pages uses the same rule).
-  const sostituisci = (percorso) => sostituisceStoria(pathname, percorso);
+  const sostituisci = (percorso) => sostituisceStoria(pathname, percorso, percorsiIsola);
 
   return (
     <nav className="md:hidden fixed z-50 w-[calc(100%-2rem)] left-4 border border-[var(--vetro-bordo)] rounded-[32px] shadow-[var(--ombra-modale)]"
@@ -47,7 +52,7 @@ export default function BarraNavigazione() {
            WebkitBackdropFilter: 'blur(24px)',
          }}>
       <div className="flex items-center justify-around h-[48px] px-2">
-        {TABS.map((tab) => {
+        {tabsVisibili.map((tab) => {
           const { Icona } = tab;
           return (
             <NavLink

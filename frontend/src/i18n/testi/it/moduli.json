@@ -1,0 +1,35 @@
+{
+  "titolo": "Moduli",
+  "descrizione": "Scegli quali funzioni mostrare nel menu e nella Home. I tuoi dati restano salvati e tornano visibili riattivando il modulo.",
+  "avvisoRottaSpenta": "Il modulo «{modulo}» è disattivato.",
+  "gestisciNelProfilo": "Gestisci nel Profilo",
+  "classifiche": {
+    "titolo": "Classifiche",
+    "descrizione": "Punti esperienza, livelli, badge e classifiche della palestra."
+  },
+  "affluenza": {
+    "titolo": "Affluenza",
+    "descrizione": "Grafico affluenza della palestra, stato in tempo reale e orari migliori."
+  },
+  "assistente": {
+    "titolo": "Coach IA",
+    "descrizione": "Chat con l'assistente IA per domande su allenamento e recupero."
+  },
+  "chat": {
+    "titolo": "Chat",
+    "descrizione": "Messaggi diretti e richieste di contatto con gli altri iscritti."
+  },
+  "pt": {
+    "titolo": "Personal trainer",
+    "descrizione": "Trova un Personal Trainer e vedi la scheda del tuo PT nella Home.",
+    "descrizionePerPt": "Nasconde Trova PT; la tua Dashboard PT resta attiva."
+  },
+  "pianificazione": {
+    "titolo": "Pianificazione",
+    "descrizione": "Calendario degli allenamenti in programma e promemoria giornaliero."
+  },
+  "composizione": {
+    "titolo": "Composizione corporea",
+    "descrizione": "Peso, misure del corpo e grafici della bilancia."
+  }
+}

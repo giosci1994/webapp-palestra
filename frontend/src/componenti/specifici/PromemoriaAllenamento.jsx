@@ -17,7 +17,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CalendarClock, Clock, Play, RotateCcw } from 'lucide-react';
 import { api } from '../../config/api.js';
+import { useAuth } from '../../contesti/AuthContesto.jsx';
 import { useLingua } from '../../hooks/useLingua.js';
+import { moduloAttivo } from '../../utils/moduli.js';
 import { nomeGruppo } from '../../utils/formattatori.js';
 import { promemoriaDaMostrare, rimandaPromemoria } from '../../utils/promemoriaRimandato.js';
 import { chiaveAdessoMeno } from '../../utils/affluenza.js';
@@ -59,6 +61,7 @@ const chiaveAffollamento = (tipo, livello) =>
  */
 export default function PromemoriaAllenamento({ inAttesa }) {
   const { t } = useLingua();
+  const { utente } = useAuth();
   const naviga = useNavigate();
   // "Armed" when the app opens: at the first free moment it asks the server
   // what is planned today, then disarms, whether there is something to show or not
@@ -182,7 +185,7 @@ export default function PromemoriaAllenamento({ inAttesa }) {
               </p>
             )}
 
-            {!inCorso && dati.orario && <QuandoAndare orario={dati.orario} />}
+            {!inCorso && dati.orario && moduloAttivo('affluenza', utente) && <QuandoAndare orario={dati.orario} />}
 
             {errore && <p role="alert" className="text-sm text-[var(--pericolo)] mt-4">{errore}</p>}
 

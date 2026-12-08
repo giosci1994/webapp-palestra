@@ -5,7 +5,9 @@
 
 import { useState, useEffect } from 'react';
 import { api } from '../config/api.js';
+import { useAuth } from '../contesti/AuthContesto.jsx';
 import { useLingua } from '../hooks/useLingua.js';
+import { moduloAttivo } from '../utils/moduli.js';
 import SezioneCorpo from '../componenti/specifici/SezioneCorpo.jsx';
 import SezioneComposizione from '../componenti/specifici/SezioneComposizione.jsx';
 import SeriePerMuscolo from '../componenti/specifici/SeriePerMuscolo.jsx';
@@ -23,6 +25,8 @@ const PERIODI = [
 
 export default function Statistiche() {
   const { t } = useLingua();
+  const { utente } = useAuth();
+  const composizioneAttiva = moduloAttivo('composizione', utente);
   const [riepilogo, setRiepilogo] = useState(null);
   // Two periods of daily data: the current one and the previous one, for the comparison
   const [giorniDoppi, setGiorniDoppi] = useState([]);
@@ -65,6 +69,7 @@ export default function Statistiche() {
   // They do not depend on the period: loaded once, on their own, so a slow or failed
   // request neither holds up nor breaks the rest of the page
   useEffect(() => {
+    if (!composizioneAttiva) return;
     let annullato = false;
     api.get('/statistiche/composizione')
       .then(r => { if (!annullato) setComposizione(r.dati || []); })
@@ -73,7 +78,7 @@ export default function Statistiche() {
         if (!annullato) setComposizione(null);
       });
     return () => { annullato = true; };
-  }, []);
+  }, [composizioneAttiva]);
 
   if (caricamento) {
     return (
@@ -112,9 +117,11 @@ export default function Statistiche() {
       </div>
 
       {/* Body composition: the latest scale reading and every value's trend */}
-      <div className="mb-7">
-        <SezioneComposizione serie={composizione} />
-      </div>
+      {composizioneAttiva && (
+        <div className="mb-7">
+          <SezioneComposizione serie={composizione} />
+        </div>
+      )}
 
       {/* Charts */}
       <div className="grid gap-7 md:grid-cols-2">

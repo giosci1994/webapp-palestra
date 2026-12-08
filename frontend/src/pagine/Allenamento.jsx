@@ -16,6 +16,7 @@ import { Play, Plus, Dumbbell, Star, User, Globe } from 'lucide-react';
 import InProgramma from '../componenti/specifici/InProgramma.jsx';
 import StellaPreferita from '../componenti/comuni/StellaPreferita.jsx';
 import { usePreferiti } from '../hooks/usePreferiti.js';
+import { moduloAttivo } from '../utils/moduli.js';
 
 // The two plan views live outside Allenamento: declared inside it, they would
 // be new components on every render of the page, recreated from scratch
@@ -229,7 +230,7 @@ export default function Allenamento() {
         <p className="text-[var(--testo-secondario)]">{t('allenamento.sottotitolo')}</p>
       </div>
 
-      <InProgramma onApri={apriPianificata} />
+      {moduloAttivo('pianificazione', utente) && <InProgramma onApri={apriPianificata} />}
 
       {/* Without a plan: the exercises are chosen during the workout */}
       <button
