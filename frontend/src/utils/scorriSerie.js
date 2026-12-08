@@ -68,7 +68,7 @@ export function rinumera(serie, idClient) {
 }
 
 /**
- * The set that a swipe to the right logs: the same weight, reps, RPE and
+ * The set that a swipe to the right logs: the same weight, reps (or seconds, and per side), RPE and
  * type (minutes and level for cardio) as the next set of the exercise. A
  * drop set is not copied (null); a warm-up becomes one more warm-up.
  * @param {object} serie - the set swiped
@@ -85,6 +85,8 @@ export function copiaDi(serie, { prossimoNumero, riscaldamenti }) {
     tipo,
     pesoEffettivo: serie.pesoEffettivo ?? 0,
     repEffettive: serie.repEffettive ?? 0,
+    ...(serie.secondiEffettivi != null && { secondiEffettivi: serie.secondiEffettivi }),
+    ...(serie.perLato && { perLato: true }),
     completato: true
   };
   if (tipo === 'RISCALDAMENTO') return { ...base, serieNumero: riscaldamenti + 1 };

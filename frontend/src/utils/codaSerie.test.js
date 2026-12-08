@@ -88,6 +88,15 @@ describe('la coda sul telefono', () => {
     expect(leggiCoda(utente, archivio)).toEqual([]);
   });
 
+  it('a timed set per side travels as it was logged, seconds included', async () => {
+    const tenuta = serie('08:10', { repEffettive: 0, pesoEffettivo: 10, secondiEffettivi: 45, perLato: true });
+    const { chiama, chiamate } = serverFinto();
+    expect(leggiCoda(utente, archivio)[0].dati).toMatchObject({ secondiEffettivi: 45, perLato: true, repEffettive: 0 });
+
+    expect(await inviaCoda(utente, { chiama, archivio })).toEqual({ inviate: 1, rimaste: 0 });
+    expect(chiamate[0].body).toMatchObject({ secondiEffettivi: 45, perLato: true, pesoEffettivo: 10, idClient: tenuta.id });
+  });
+
   it('avvisa chi ascolta quando cambia', () => {
     const avvisa = vi.fn();
     const smetti = ascoltaCoda(avvisa);

@@ -5,5 +5,7 @@
   "importa": "Import a copy into my app",
   "importando": "Importing…",
   "accediPerImportare": "Sign in to import this plan",
-  "creaAccount": "Create an account"
+  "creaAccount": "Create an account",
+  "serieRipetizioniPerLato": "{serie} sets × {ripetizioni} reps per side",
+  "serieTempo": "{serie} sets × {tempo}"
 }

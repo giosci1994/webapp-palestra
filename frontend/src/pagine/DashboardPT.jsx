@@ -13,7 +13,7 @@ import { localeCorrente } from '../i18n/index.js';
 import { indicizzaEsercizi, cerca } from '../utils/ricerca.js';
 import { LIVELLI, GRUPPI_MUSCOLARI, RIPETIZIONI_MASSIME, TITOLO_MASSIMO, TESTO_LIBERO_MASSIMO } from '../utils/costanti.js';
 import { formattaNumero, formattaDurata, formattaDataRelativa, nomeEsercizio, nomeGruppo, titoloAllenamento, istanteDaCampoLocale, giornoLocaleDi } from '../utils/formattatori.js';
-import { formattaCarico } from '../utils/carico.js';
+import { formattaRecord, richiestaDellaVoce } from '../utils/serieATempo.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Plus, Calendar, Megaphone, Link2, Users, Mail,
@@ -208,7 +208,11 @@ export default function DashboardPT() {
         esercizi: formScheda.esercizi.map(e => ({
           esercizioId: e.esercizioId,
           serieTarget: e.serieTarget,
-          repTarget: e.repTarget,
+          // A timed exercise has seconds, not reps; an empty target time gets the default range from the server
+          repTarget: e.misura === 'TEMPO' ? null : e.repTarget,
+          misura: e.misura === 'TEMPO' ? 'TEMPO' : 'RIPETIZIONI',
+          secondiTarget: e.misura === 'TEMPO' ? (String(e.secondiTarget ?? '').trim() || null) : null,
+          perLato: Boolean(e.perLato),
           recuperoSecondi: e.recuperoSecondi,
           rpeTarget: eCardioOriscaldamento(e) || eCardioEsercizio(e.esercizio ?? e) ? null : (e.rpeTarget ?? null),
           gruppo: e.gruppo ?? null,
@@ -234,6 +238,10 @@ export default function DashboardPT() {
         esercizio: es,
         serieTarget: 3,
         repTarget: '8-12',
+        misura: 'RIPETIZIONI',
+        secondiTarget: '',
+        // A unilateral exercise counts its reps per side, unless you say otherwise
+        perLato: es.laterality === 'Unilateral',
         recuperoSecondi: 90,
         rpeTarget: null,
         alternative: []
@@ -267,8 +275,27 @@ export default function DashboardPT() {
           <input type="number" value={es.serieTarget} onChange={e => aggiornaEsercizioPT(idx, 'serieTarget', parseInt(e.target.value) || 3)}
             className="campo-input !w-14 text-center text-xs !py-1 !px-1" title={t('dashboardPT.serie')} aria-label={t('dashboardPT.serie')} min="1" />
           <span className="text-[10px] text-[var(--testo-terziario)]">x</span>
-          <input type="text" value={es.repTarget} onChange={e => aggiornaEsercizioPT(idx, 'repTarget', e.target.value)}
-            maxLength={RIPETIZIONI_MASSIME} className="campo-input !w-16 text-center text-xs !py-1 !px-1" title={t('dashboardPT.ripetizioni')} aria-label={t('dashboardPT.ripetizioni')} />
+          {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
+            <select value={es.misura ?? 'RIPETIZIONI'} onChange={e => aggiornaEsercizioPT(idx, 'misura', e.target.value)}
+              title={t('serieATempo.misura')} aria-label={t('serieATempo.misura')} className="campo-input !w-24 text-xs !py-1 !px-1">
+              <option value="RIPETIZIONI">{t('serieATempo.ripetizioni')}</option>
+              <option value="TEMPO">{t('serieATempo.tempo')}</option>
+            </select>
+          )}
+          {es.misura === 'TEMPO' ? (
+            <input type="text" inputMode="numeric" value={es.secondiTarget ?? ''} onChange={e => aggiornaEsercizioPT(idx, 'secondiTarget', e.target.value)}
+              placeholder={t('serieATempo.secondiTargetPlaceholder')} maxLength={RIPETIZIONI_MASSIME}
+              className="campo-input !w-16 text-center text-xs !py-1 !px-1" title={t('serieATempo.secondiTargetAiuto')} aria-label={t('serieATempo.secondiTarget')} />
+          ) : (
+            <input type="text" value={es.repTarget} onChange={e => aggiornaEsercizioPT(idx, 'repTarget', e.target.value)}
+              maxLength={RIPETIZIONI_MASSIME} className="campo-input !w-16 text-center text-xs !py-1 !px-1" title={t('dashboardPT.ripetizioni')} aria-label={t('dashboardPT.ripetizioni')} />
+          )}
+          {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
+            <label className="flex items-center gap-1 text-[11px] text-[var(--testo-secondario)] cursor-pointer" title={t('serieATempo.perLatoAiuto')}>
+              <input type="checkbox" checked={Boolean(es.perLato)} onChange={e => aggiornaEsercizioPT(idx, 'perLato', e.target.checked)} />
+              {t('serieATempo.perLatoOpzione')}
+            </label>
+          )}
           {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
             <label className="flex items-center gap-1" title={rirAttivo ? t('dashboardPT.obiettivoRir') : t('dashboardPT.obiettivoRpe')}>
               <span className="text-[10px] font-semibold uppercase text-[var(--testo-terziario)]">
@@ -828,7 +855,7 @@ export default function DashboardPT() {
                         <ol className="mt-1 pl-4 list-decimal text-[var(--testo-secondario)]">
                           {s.esercizi?.map(e => {
                             const ob = e.rpeTarget != null ? formattaObiettivoSforzo(e.rpeTarget, scalaSforzo) : null;
-                            return <li key={e.id}>{nomeEsercizio(e.esercizio)} ({e.serieTarget}x{e.repTarget}{ob ? ` @ ${ob}` : ''})</li>;
+                            return <li key={e.id}>{nomeEsercizio(e.esercizio)} ({e.serieTarget}x{richiestaDellaVoce(e) || e.repTarget}{ob ? ` @ ${ob}` : ''})</li>;
                           })}
                         </ol>
                       </details>
@@ -979,7 +1006,7 @@ export default function DashboardPT() {
                     {clienteDettaglio.record.slice(0, 5).map(r => (
                       <div key={r.id} className="flex items-center justify-between text-xs py-1.5 px-2 rounded bg-[var(--bg-terziario)]">
                         <span className="truncate flex-1">{nomeEsercizio(r.esercizio)}</span>
-                        <span className="font-bold text-[var(--accent)] ml-2">{formattaCarico(r.pesoMaxRaggiunto, r.esercizio?.tipoCarico, t)}</span>
+                        <span className="font-bold text-[var(--accent)] ml-2">{formattaRecord(r, t)}</span>
                       </div>
                     ))}
                   </div>

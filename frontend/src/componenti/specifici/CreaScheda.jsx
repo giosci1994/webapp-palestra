@@ -46,6 +46,10 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
           gruppo: es.gruppo ?? null,
           serieTarget: es.serieTarget,
           repTarget: es.repTarget,
+          // Reps or time held (utils/serieATempo.js), and the reps per side
+          misura: es.misura ?? 'RIPETIZIONI',
+          secondiTarget: es.secondiTarget ?? '',
+          perLato: Boolean(es.perLato),
           recuperoSecondi: es.recuperoSecondi,
           rpeTarget: es.rpeTarget ?? null,
           note: es.note || '',
@@ -97,6 +101,10 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
         gruppo: null,
         serieTarget: 3,
         repTarget: '8-12',
+        misura: 'RIPETIZIONI',
+        secondiTarget: '',
+        // A unilateral exercise counts its reps per side, unless you say otherwise
+        perLato: esercizio.laterality === 'Unilateral',
         recuperoSecondi: 90,
         rpeTarget: null,
         note: '',
@@ -162,11 +170,36 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
                    className="esercizio-param-input" style={{ width: '52px' }} min={1} max={10} />
           </div>
           <span className="esercizio-param-sep">×</span>
-          <div className="esercizio-param-gruppo">
-            <label className="esercizio-param-label">{t('creaScheda.rep')}</label>
-            <input type="text" value={es.repTarget ?? ''} onChange={e => aggiornaPianoEsercizio(idx, 'repTarget', e.target.value)}
-                   maxLength={RIPETIZIONI_MASSIME} className="esercizio-param-input" style={{ width: '64px' }} />
-          </div>
+          {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
+            <div className="esercizio-param-gruppo">
+              <label className="esercizio-param-label" htmlFor={`crea-scheda-misura-${idx}`}>{t('serieATempo.misura')}</label>
+              <select
+                id={`crea-scheda-misura-${idx}`}
+                value={es.misura ?? 'RIPETIZIONI'}
+                onChange={e => aggiornaPianoEsercizio(idx, 'misura', e.target.value)}
+                className="esercizio-param-input"
+                style={{ width: '92px' }}
+              >
+                <option value="RIPETIZIONI">{t('serieATempo.ripetizioni')}</option>
+                <option value="TEMPO">{t('serieATempo.tempo')}</option>
+              </select>
+            </div>
+          )}
+          {es.misura === 'TEMPO' ? (
+            <div className="esercizio-param-gruppo">
+              <label className="esercizio-param-label" htmlFor={`crea-scheda-secondi-${idx}`}>{t('serieATempo.secondiTarget')}</label>
+              <input id={`crea-scheda-secondi-${idx}`} type="text" inputMode="numeric" value={es.secondiTarget ?? ''}
+                     onChange={e => aggiornaPianoEsercizio(idx, 'secondiTarget', e.target.value)}
+                     placeholder={t('serieATempo.secondiTargetPlaceholder')} title={t('serieATempo.secondiTargetAiuto')}
+                     maxLength={RIPETIZIONI_MASSIME} className="esercizio-param-input" style={{ width: '72px' }} />
+            </div>
+          ) : (
+            <div className="esercizio-param-gruppo">
+              <label className="esercizio-param-label">{t('creaScheda.rep')}</label>
+              <input type="text" value={es.repTarget ?? ''} onChange={e => aggiornaPianoEsercizio(idx, 'repTarget', e.target.value)}
+                     maxLength={RIPETIZIONI_MASSIME} className="esercizio-param-input" style={{ width: '64px' }} />
+            </div>
+          )}
           {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
             <div className="esercizio-param-gruppo">
               <label className="esercizio-param-label" htmlFor={`crea-scheda-sforzo-${idx}`}>
@@ -208,6 +241,13 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
             className="w-full mt-2 px-3 py-2 rounded-[var(--raggio-sm)] text-xs bg-[var(--bg-terziario)] text-[var(--testo-primario)] border border-[var(--bordo-light)] focus:border-[var(--accent)] focus:outline-none"
           />
           {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
+            <label className="flex items-center gap-2 mt-2 text-xs text-[var(--testo-secondario)] cursor-pointer">
+              <input type="checkbox" checked={Boolean(es.perLato)} onChange={e => aggiornaPianoEsercizio(idx, 'perLato', e.target.checked)} />
+              <span>{t('serieATempo.perLatoOpzione')}</span>
+              <span className="text-[var(--testo-terziario)]">· {t('serieATempo.perLatoAiuto')}</span>
+            </label>
+          )}
+          {!eCardioOriscaldamento(es) && !eCardioEsercizio(es.esercizio ?? es) && (
             <SelettoreRiserve
               esercizioId={es.esercizioId}
               esercizioNome={es.nome}
@@ -247,7 +287,11 @@ export default function CreaScheda({ onChiudi, onCreata, schedaEsistente = null 
           return {
             esercizioId: e.esercizioId,
             serieTarget: parseInt(e.serieTarget),
-            repTarget: e.repTarget,
+            // A timed exercise has seconds, not reps; an empty target time gets the default range from the server
+            repTarget: e.misura === 'TEMPO' ? null : e.repTarget,
+            misura: e.misura === 'TEMPO' ? 'TEMPO' : 'RIPETIZIONI',
+            secondiTarget: e.misura === 'TEMPO' ? (String(e.secondiTarget ?? '').trim() || null) : null,
+            perLato: Boolean(e.perLato),
             // 0 is a valid rest (no pause before the next member)
             recuperoSecondi: leggiSecondi(e.recuperoSecondi),
             rpeTarget: eCardioEsercizio(e.esercizio ?? e) ? null : (e.rpeTarget ?? null),

@@ -1,0 +1,28 @@
+{
+  "secondi": "{n} s",
+  "perLato": "per lato",
+  "perLatoMarca": "× lato",
+  "misura": "Misura",
+  "ripetizioni": "Ripetizioni",
+  "tempo": "Tempo",
+  "perLatoOpzione": "Per lato",
+  "perLatoAiuto": "Le ripetizioni valgono per ogni lato: il volume le conta due volte",
+  "secondiTarget": "Tempo (s)",
+  "secondiTargetPlaceholder": "30-60",
+  "secondiTargetAiuto": "Secondi, oppure una forbice come 30-60",
+  "cronometro": {
+    "avvia": "Avvia",
+    "fatto": "Fatto",
+    "fattoConSecondi": "Fatto · {tempo}",
+    "obiettivo": "Obiettivo {tempo}",
+    "oltre": "+{n} s oltre",
+    "raggiunto": "Minimo raggiunto",
+    "massimoRaggiunto": "Massimo raggiunto",
+    "annulla": "Azzera",
+    "oppureManuale": "oppure scrivi i secondi",
+    "secondiFatti": "Secondi tenuti",
+    "ultimaVolta": "Ultima volta {tempo}",
+    "zavorra": "Peso aggiunto (kg), se c'è",
+    "inCorso": "Cronometro in corso"
+  }
+}

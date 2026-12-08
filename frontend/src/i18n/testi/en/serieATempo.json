@@ -1,0 +1,28 @@
+{
+  "secondi": "{n} s",
+  "perLato": "per side",
+  "perLatoMarca": "× side",
+  "misura": "Measure",
+  "ripetizioni": "Reps",
+  "tempo": "Time",
+  "perLatoOpzione": "Per side",
+  "perLatoAiuto": "The reps count for each side: the volume counts them twice",
+  "secondiTarget": "Time (s)",
+  "secondiTargetPlaceholder": "30-60",
+  "secondiTargetAiuto": "Seconds, or a range like 30-60",
+  "cronometro": {
+    "avvia": "Start",
+    "fatto": "Done",
+    "fattoConSecondi": "Done · {tempo}",
+    "obiettivo": "Target {tempo}",
+    "oltre": "+{n} s over",
+    "raggiunto": "Minimum reached",
+    "massimoRaggiunto": "Maximum reached",
+    "annulla": "Reset",
+    "oppureManuale": "or enter the seconds",
+    "secondiFatti": "Seconds held",
+    "ultimaVolta": "Last time {tempo}",
+    "zavorra": "Added weight (kg), if any",
+    "inCorso": "Timer running"
+  }
+}

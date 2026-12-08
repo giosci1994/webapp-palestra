@@ -122,6 +122,29 @@ describe('modelloCartolina', () => {
   });
 });
 
+describe('timed and per-side exercises on the card', () => {
+  it('the best set of a plank is the longest time with its ballast; lunges say per side', () => {
+    scegli('it');
+    const modello = modelloCartolina({
+      esercizi: [
+        { esercizio: { nome: 'Plank', nomeIt: 'Plank', tipoCarico: 'NORMALE' },
+          serie: [
+            { tipo: 'LAVORO', pesoEffettivo: 0, repEffettive: 0, secondiEffettivi: 45 },
+            { tipo: 'LAVORO', pesoEffettivo: 10, repEffettive: 0, secondiEffettivi: 30 },
+            { tipo: 'LAVORO', pesoEffettivo: 0, repEffettive: 0, secondiEffettivi: 65 }
+          ] },
+        { esercizio: { nome: 'Lunges', nomeIt: 'Affondi', tipoCarico: 'NORMALE' },
+          serie: [{ tipo: 'LAVORO', pesoEffettivo: 12, repEffettive: 10, perLato: true }] }
+      ],
+      record: [{ esercizio: { nome: 'Plank', nomeIt: 'Plank' }, pesoMaxRaggiunto: 0, secondiMax: 65 }]
+    });
+    expect(modello.esercizi[0]).toMatchObject({ secondi: 65, peso: 0 });
+    const righe = righeCartolina(modello, ['esercizi', 'record'], t, { indirizzo: 'palestra.example' });
+    expect(righe.liste[0].voci).toEqual([{ nome: 'Plank', valore: '1:05' }, { nome: 'Affondi', valore: '12 kg × 10 per lato' }]);
+    expect(righe.liste[1].voci).toEqual([{ nome: 'Plank', valore: '1:05' }]);
+  });
+});
+
 describe('dettagliDisponibili', () => {
   it('all of them for a complete workout', () => {
     expect(dettagliDisponibili(modelloCartolina(datiCompleti()))).toEqual(DETTAGLI);

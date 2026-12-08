@@ -8,7 +8,7 @@ import { api } from '../config/api.js';
 import { useAuth } from '../contesti/AuthContesto.jsx';
 import { RUOLI, GRUPPI_MUSCOLARI } from '../utils/costanti.js';
 import { formattaData, formattaDurata, formattaNumero, nomeEsercizio, nomeGruppo } from '../utils/formattatori.js';
-import { formattaCarico } from '../utils/carico.js';
+import { formattaRecord } from '../utils/serieATempo.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Building, Star, Flame, Check, Trophy, Medal, Award,
@@ -267,7 +267,7 @@ export default function Gamification() {
                         <span className={`text-sm flex-1 truncate ${isMio ? 'font-bold text-[var(--accent)]' : ''}`}>
                           {riga.utente.nome} {isMio ? t('gamification.tu') : ''}
                         </span>
-                        <span className="text-sm font-bold text-[var(--successo)]">{formattaCarico(riga.pesoMax, item.esercizio?.tipoCarico, t)}</span>
+                        <span className="text-sm font-bold text-[var(--successo)]">{formattaRecord({ pesoMaxRaggiunto: riga.pesoMax, secondiMax: riga.secondiMax, esercizio: item.esercizio }, t)}</span>
                       </div>
                     );
                   })}
@@ -410,7 +410,7 @@ export default function Gamification() {
                                 <IconaSimbolo nome={GRUPPI_MUSCOLARI[r.esercizio?.gruppoMuscoloPrimario]?.icona} fallback="Dumbbell" size={14} />
                               </span>
                               <span className="text-sm flex-1 truncate">{nomeEsercizio(r.esercizio)}</span>
-                              <span className="text-sm font-bold text-[var(--successo)]">{formattaCarico(r.pesoMaxRaggiunto, r.esercizio?.tipoCarico, t)}</span>
+                              <span className="text-sm font-bold text-[var(--successo)]">{formattaRecord(r, t)}</span>
                             </div>
                           ))}
                         </div>

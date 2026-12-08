@@ -18,10 +18,13 @@ export const contaDiLavoro = serie => serie.filter(diLavoro).length;
 
 import { pesoPerVolume } from './carico.js';
 
+/** The reps of a set that count in the volume: those per side count twice (as the server does) */
+export const ripetizioniPerVolume = s => (s.repEffettive || 0) * (s.perLato ? 2 : 1);
+
 /** The volume (kg × reps) of the sets, warm-up excluded */
 export const volumeDi = (serie, pesoCorporeoUtente = null) => serie
   .filter(s => s.tipo !== 'RISCALDAMENTO')
-  .reduce((somma, s) => somma + pesoPerVolume(s, pesoCorporeoUtente) * (s.repEffettive || 0), 0);
+  .reduce((somma, s) => somma + pesoPerVolume(s, pesoCorporeoUtente) * ripetizioniPerVolume(s), 0);
 
 const posto = s => (s.tipo === 'RISCALDAMENTO' ? [0, s.serieNumero ?? 0, 0] : [1, s.serieNumero ?? 0, s.tipo === 'DROP' ? 1 : 0]);
 

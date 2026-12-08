@@ -11,6 +11,7 @@
   "massimaleValore": "Massimale: <b>{valore}</b>",
   "ripetizioni": "Ripetizioni: <b>{valore}</b>",
   "durata": "Durata: <b>{valore}</b>",
+  "tempoTenuto": "Tempo tenuto: <b>{valore}</b>",
   "riserva": "Come riserva",
   "comeRiserva": "Fatta come riserva",
   "comeRiservaConNome": "Come riserva (al posto di {nome})",

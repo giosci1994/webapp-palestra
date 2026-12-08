@@ -18,6 +18,14 @@ describe('formDaProgressiSalvati', () => {
 });
 
 describe('statoDaSessione', () => {
+  it('an exercise added during the workout is resumed as timed and per side if its sets were', () => {
+    const tenuta = { id: 501, esercizioId: 9, completato: true, tipo: 'LAVORO', secondiEffettivi: 45, perLato: true, esercizio: { id: 9, nome: 'Side plank' } };
+    const extra = statoDaSessione(sessione(tenuta)).eserciziLive.find(e => e.esercizioId === 9);
+    expect(extra).toMatchObject({ misura: 'TEMPO', perLato: true });
+    const normale = statoDaSessione(sessione(serie(9))).eserciziLive.find(e => e.esercizioId === 9);
+    expect(normale).not.toHaveProperty('misura');
+  });
+
   it('senza serie: primo esercizio, prima serie, cronometro dall\'inizio vero', () => {
     expect(statoDaSessione(sessione())).toEqual({
       eserciziLive: [PANCA, SQUAT], serieCompletate: [], esercizioIdx: 0, serieCorrente: 1,

@@ -14,6 +14,7 @@ import { diLavoro } from '../../utils/tipiSerie.js';
 import { DURATA_SOSPETTA_MINUTI, TESTO_LIBERO_MASSIMO } from '../../utils/costanti.js';
 import { DURATA_MAX, numero, campo, gruppiDaSessione, impronta, erroreSerie, serieDaInviare } from '../../utils/modificaAllenamento.js';
 import { supportaCaricoConSegno } from '../../utils/carico.js';
+import { marcaLato } from '../../utils/serieATempo.js';
 import { OPZIONI_RIR, formattaRir, rirInRpe, valoreSelectSforzo } from '../../utils/sforzo.js';
 
 // The type of a set (utils/tipiSerie.js) changes by tapping its number:
@@ -148,13 +149,15 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, sca
         ? {
             peso: ultima.peso,
             rep: ultima.rep,
+            secondi: ultima.secondi,
+            perLato: ultima.perLato,
             rpe: ultima.rpe,
             minuti: ultima.minuti,
             livello: ultima.livello,
             esercizioPrevistoId: ultima.esercizioPrevistoId ?? null,
             esercizioPrevisto: ultima.esercizioPrevisto ?? null
           }
-        : { peso: '', rep: '', rpe: '', minuti: '', livello: '', esercizioPrevistoId: null, esercizioPrevisto: null };
+        : { peso: '', rep: '', secondi: '', perLato: false, rpe: '', minuti: '', livello: '', esercizioPrevistoId: null, esercizioPrevisto: null };
       return { ...g, serie: [...g.serie, { chiave, id: null, tipo: 'LAVORO', ...valori }] };
     });
   };
@@ -241,6 +244,7 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, sca
             {gruppi.map((g, gi) => {
               const conSegno = !g.cardio && supportaCaricoConSegno(g.esercizio);
               const colonne = g.cardio ? 'grid-cols-[1.5rem_1fr_1fr_2.25rem]' : 'grid-cols-[2.5rem_1fr_1fr_1fr_2.25rem]';
+              const campoReps = g.aTempo ? 'secondi' : 'rep';
               const previstiUnici = [];
               const vistiPrevisti = new Set();
               for (const s of g.serie) {
@@ -255,7 +259,10 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, sca
               return (
                 <div key={g.esercizio.id} className="rounded-[var(--raggio-md)] border border-[var(--bordo-light)] p-3">
                   <div className="mb-2">
-                    <p className="font-semibold text-sm truncate">{nomeEsercizio(g.esercizio)}</p>
+                    <p className="font-semibold text-sm truncate">
+                      {nomeEsercizio(g.esercizio)}
+                      {g.serie.some(s => s.perLato) && <span className="ml-1.5 text-[11px] font-medium text-[var(--testo-terziario)]">{marcaLato({ perLato: true })}</span>}
+                    </p>
                     {previstoComune && (
                       <p className="text-[11px] font-medium text-[var(--accent)] flex items-center gap-1 truncate mt-0.5">
                         <Shuffle size={11} className="shrink-0" aria-hidden="true" />
@@ -271,7 +278,7 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, sca
                   {g.serie.length > 0 && (
                     <div className={`grid ${colonne} gap-2 mb-1 text-[10px] font-semibold uppercase text-[var(--testo-terziario)] text-center`}>
                       <span>{t('modificaAllenamento.colonne.numero')}</span>
-                      {g.cardio ? (<><span>{t('modificaAllenamento.colonne.minuti')}</span><span>{t('modificaAllenamento.colonne.livello')}</span></>) : (<><span>Kg</span><span>{t('modificaAllenamento.colonne.rip')}</span><span>{rirAttivo ? t('modificaAllenamento.colonne.rir') : t('modificaAllenamento.colonne.rpe')}</span></>)}
+                      {g.cardio ? (<><span>{t('modificaAllenamento.colonne.minuti')}</span><span>{t('modificaAllenamento.colonne.livello')}</span></>) : (<><span>Kg</span><span>{g.aTempo ? t('modificaAllenamento.colonne.secondi') : t('modificaAllenamento.colonne.rip')}</span><span>{rirAttivo ? t('modificaAllenamento.colonne.rir') : t('modificaAllenamento.colonne.rpe')}</span></>)}
                       <span />
                     </div>
                   )}
@@ -315,9 +322,9 @@ export default function ModificaAllenamento({ sessione, onChiudi, onSalvato, sca
                             <input type="number" min={conSegno ? '-500' : '0'} max="1000" step="0.5" inputMode="decimal" value={s.peso} placeholder={conSegno ? '±0' : '0'}
                                    onChange={e => aggiornaSerie(gi, s.chiave, 'peso', e.target.value)}
                                    aria-label={t('modificaAllenamento.aria.peso', { numero: i + 1 })} className={CAMPO_SERIE} />
-                            <input type="number" min="0" inputMode="numeric" value={s.rep}
-                                   onChange={e => aggiornaSerie(gi, s.chiave, 'rep', e.target.value)}
-                                   aria-label={t('modificaAllenamento.aria.rip', { numero: i + 1 })} className={CAMPO_SERIE} />
+                            <input type="number" min="0" inputMode="numeric" value={s[campoReps]}
+                                   onChange={e => aggiornaSerie(gi, s.chiave, campoReps, e.target.value)}
+                                   aria-label={g.aTempo ? t('modificaAllenamento.aria.secondi', { numero: i + 1 }) : t('modificaAllenamento.aria.rip', { numero: i + 1 })} className={CAMPO_SERIE} />
                             <select value={valoreSelectSforzo(s.rpe, scalaSforzo)} onChange={e => aggiornaSerie(gi, s.chiave, 'rpe', e.target.value)}
                                     aria-label={rirAttivo ? t('modificaAllenamento.aria.rir', { numero: i + 1 }) : t('modificaAllenamento.aria.rpe', { numero: i + 1 })} className={CAMPO_SERIE}>
                               <option value="">—</option>
