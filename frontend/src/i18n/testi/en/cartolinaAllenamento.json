@@ -1,0 +1,50 @@
+{
+  "titolo": "Share your workout",
+  "spiegazione": "This is the picture that will be shared. Pick the format, add a photo if you like, and untick what you want to keep to yourself.",
+  "dettagliTitolo": "Details on the card",
+  "dettagli": {
+    "titolo": "Workout name",
+    "data": "Date",
+    "durata": "Duration",
+    "volume": "Volume",
+    "serie": "Working sets",
+    "esercizi": "Loads per exercise",
+    "record": "New records"
+  },
+  "anteprima": "Preview of the workout card",
+  "preparo": "Preparing the picture…",
+  "condividi": "Share",
+  "scarica": "Download picture",
+  "chiudi": "Close",
+  "condivisa": "Shared.",
+  "scaricata": "Picture saved in your downloads.",
+  "errore": "The picture could not be prepared. Try again.",
+  "nonSupportato": "This browser can neither share nor save the picture.",
+  "testoCondivisione": "My workout on GymMaster",
+  "nomeFile": "gymmaster-workout",
+  "cartolina": {
+    "durata": "duration",
+    "volume": "volume",
+    "serie_one": "set",
+    "serie_other": "sets",
+    "nuoviRecord": "New records",
+    "altriRecord_one": "+{count} more record",
+    "altriRecord_other": "+{count} more records",
+    "esercizi": "Exercises",
+    "altriEsercizi_one": "+{count} more exercise",
+    "altriEsercizi_other": "+{count} more exercises",
+    "invito": "Scan and train with GymMaster"
+  },
+  "formato": "Format",
+  "formati": {
+    "storia": "Story 9:16",
+    "quadrato": "Post 1:1"
+  },
+  "sfondo": {
+    "aggiungi": "Background photo",
+    "cambia": "Change photo",
+    "togli": "Remove",
+    "nota": "Only the picture you share includes the photo: the original is never sent anywhere.",
+    "errore": "This photo could not be opened. Try another one."
+  }
+}
