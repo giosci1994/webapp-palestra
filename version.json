@@ -1,7 +1,29 @@
 {
-  "versione": "1.7.8",
-  "build": "2026-12-08",
+  "versione": "1.7.9",
+  "build": "2026-12-12",
   "changelog": [
+    {
+      "versione": "1.7.9",
+      "data": "2026-12-12",
+      "modifiche": [
+        "Finita la scheda, l'allenamento continua: «Aggiungi un esercizio» oppure «Accoda una scheda», scegliendo la scheda e togliendo gli esercizi che non vuoi; quelli accodati tengono serie, ripetizioni, recupero e progressione della loro scheda. Si può fare anche da «Cambia Esercizio» e nell'allenamento libero",
+        "Esercizi a tempo, con conto alla rovescia e zavorra facoltativa, e ripetizioni per lato, che il volume conta due volte: si impostano nella scheda e valgono anche in storico, statistiche e record",
+        "Una regola di progressione per ogni esercizio della scheda: doppia (come finora), lineare, tripla o a tempo; il carico proposto in allenamento segue la regola scelta",
+        "Il tipo di bilanciere per ogni esercizio (olimpico da 20 kg, femminile da 15, tecnico da 10, EZ da 10, trap bar da 25 o un altro peso): dischi per lato e riscaldamento lo seguono. Si sceglie in allenamento toccando il bilanciere sotto il peso",
+        "Moduli da accendere e spegnere nel Profilo (classifiche, affluenza, coach IA, chat, personal trainer, pianificazione, composizione corporea): spariscono da menu e Home, i dati restano salvati",
+        "La cartolina dell'allenamento da condividere come storia o post quadrato, a fine allenamento o dallo storico, con una foto di sfondo facoltativa e i dettagli che scegli tu",
+        "Correzioni: «senza recupero» quando un esercizio non ha recupero, proposta di scarico più chiara (prima il peso di oggi), e le schede globali che usi compaiono nel riepilogo dei dati di allenamento e nell'esportazione"
+      ],
+      "modificheEn": [
+        "When the plan is over the workout goes on: \"Add an exercise\" or \"Append a plan\", picking the plan and unticking the exercises you do not want; appended exercises keep their plan's sets, reps, rest and progression. Also from \"Change exercise\" and in a free workout",
+        "Timed exercises, with a countdown and optional ballast, and reps per side, which the volume counts twice: set them in the plan, and they carry into history, statistics and records",
+        "A progression rule for each exercise of a plan: double (as before), linear, triple or timed; the load proposed during the workout follows the chosen rule",
+        "The barbell type for each exercise (Olympic 20 kg, women's Olympic 15, technique 10, EZ 10, trap bar 25 or another weight): plates per side and the warm-up follow it. Pick it during the workout by tapping the bar under the weight",
+        "Modules to turn on and off in Profile (leaderboards, crowd level, AI coach, chat, personal trainer, schedule, body composition): they leave the menu and Home, your data stays saved",
+        "A workout card to share as a story or a square post, at the end of a workout or from history, with an optional background photo and the details you choose",
+        "Fixes: \"no rest\" when an exercise has no rest time, a clearer deload proposal (today's weight first), and the global plans you train now appear in the workout data summary and in the data export"
+      ]
+    },
     {
       "versione": "1.7.8",
       "data": "2026-12-08",

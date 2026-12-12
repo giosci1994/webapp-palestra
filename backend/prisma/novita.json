@@ -737,5 +737,220 @@
       ],
       "ctaTesto": "Open history"
     }
+  },
+  {
+    "versione": "1.7.9",
+    "titolo": "Continua l'allenamento",
+    "sottotitolo": "Finita la scheda, puoi andare avanti",
+    "icona": "Plus",
+    "punti": [
+      {
+        "icona": "Plus",
+        "testo": "A fine scheda tocca «Aggiungi un esercizio» o «Accoda una scheda»"
+      },
+      {
+        "icona": "CheckCircle2",
+        "testo": "Scegli la scheda e togli gli esercizi che non vuoi fare"
+      },
+      {
+        "icona": "Layers",
+        "testo": "Tengono i valori della loro scheda. C'è anche in «Cambia Esercizio» e nell'allenamento libero"
+      }
+    ],
+    "ctaTesto": "Inizia un allenamento",
+    "ctaRotta": "/allenamento",
+    "coloreInizio": "#10b981",
+    "coloreFine": "#6366f1",
+    "en": {
+      "titolo": "Keep the workout going",
+      "sottotitolo": "The plan is over, you can carry on",
+      "punti": [
+        {
+          "icona": "Plus",
+          "testo": "At the end of the plan tap \"Add an exercise\" or \"Append a plan\""
+        },
+        {
+          "icona": "CheckCircle2",
+          "testo": "Pick the plan and untick the exercises you do not want"
+        },
+        {
+          "icona": "Layers",
+          "testo": "They keep their plan's values. Also in \"Change exercise\" and in a free workout"
+        }
+      ],
+      "ctaTesto": "Start a workout"
+    }
+  },
+  {
+    "versione": "1.7.9",
+    "titolo": "A tempo e per lato",
+    "sottotitolo": "Plank, tenute ed esercizi su un lato",
+    "icona": "Timer",
+    "punti": [
+      {
+        "icona": "Timer",
+        "testo": "Esercizi a tempo: conto alla rovescia e, se vuoi, zavorra"
+      },
+      {
+        "icona": "ArrowLeftRight",
+        "testo": "Ripetizioni per lato: il volume le conta due volte"
+      },
+      {
+        "icona": "SlidersHorizontal",
+        "testo": "Si impostano nella scheda, esercizio per esercizio"
+      }
+    ],
+    "ctaTesto": "Apri le schede",
+    "ctaRotta": "/schede",
+    "coloreInizio": "#f97316",
+    "coloreFine": "#eab308",
+    "en": {
+      "titolo": "Timed and per side",
+      "sottotitolo": "Planks, holds and one-side exercises",
+      "punti": [
+        {
+          "icona": "Timer",
+          "testo": "Timed exercises: a countdown and, if you like, ballast"
+        },
+        {
+          "icona": "ArrowLeftRight",
+          "testo": "Reps per side: the volume counts them twice"
+        },
+        {
+          "icona": "SlidersHorizontal",
+          "testo": "Set them in the plan, exercise by exercise"
+        }
+      ],
+      "ctaTesto": "Open your plans"
+    }
+  },
+  {
+    "versione": "1.7.9",
+    "titolo": "Progredisci a modo tuo",
+    "sottotitolo": "Una regola di progressione per ogni esercizio",
+    "icona": "TrendingUp",
+    "punti": [
+      {
+        "icona": "TrendingUp",
+        "testo": "Doppia, lineare, tripla o a tempo: la scegli nella scheda"
+      },
+      {
+        "icona": "Target",
+        "testo": "In allenamento il carico proposto segue la regola: più peso, una serie o qualche secondo in più"
+      },
+      {
+        "icona": "Repeat",
+        "testo": "Con un tocco la applichi a tutti gli esercizi della scheda"
+      }
+    ],
+    "ctaTesto": "Apri le schede",
+    "ctaRotta": "/schede",
+    "coloreInizio": "#a855f7",
+    "coloreFine": "#f43f5e",
+    "en": {
+      "titolo": "Progress your way",
+      "sottotitolo": "A progression rule for each exercise",
+      "punti": [
+        {
+          "icona": "TrendingUp",
+          "testo": "Double, linear, triple or timed: pick it in the plan"
+        },
+        {
+          "icona": "Target",
+          "testo": "In the workout the proposed load follows the rule: more weight, one more set or a few more seconds"
+        },
+        {
+          "icona": "Repeat",
+          "testo": "One tap applies it to every exercise of the plan"
+        }
+      ],
+      "ctaTesto": "Open your plans"
+    }
+  },
+  {
+    "versione": "1.7.9",
+    "titolo": "Condividi il tuo allenamento",
+    "sottotitolo": "Una cartolina per storie e post",
+    "icona": "Megaphone",
+    "punti": [
+      {
+        "icona": "Smartphone",
+        "testo": "A fine allenamento o dallo storico: storia o post quadrato"
+      },
+      {
+        "icona": "CheckCircle2",
+        "testo": "Aggiungi una foto di sfondo e scegli i dettagli da mostrare"
+      },
+      {
+        "icona": "Shield",
+        "testo": "Note, peso corporeo e dati dell'account non ci finiscono mai"
+      }
+    ],
+    "ctaTesto": "Apri lo storico",
+    "ctaRotta": "/storico",
+    "coloreInizio": "#ec4899",
+    "coloreFine": "#f59e0b",
+    "en": {
+      "titolo": "Share your workout",
+      "sottotitolo": "A card for stories and posts",
+      "punti": [
+        {
+          "icona": "Smartphone",
+          "testo": "At the end of a workout or from history: a story or a square post"
+        },
+        {
+          "icona": "CheckCircle2",
+          "testo": "Add a background photo and pick the details to show"
+        },
+        {
+          "icona": "Shield",
+          "testo": "Notes, body weight and account data never end up on it"
+        }
+      ],
+      "ctaTesto": "Open history"
+    }
+  },
+  {
+    "versione": "1.7.9",
+    "titolo": "L'app come la vuoi tu",
+    "sottotitolo": "Tieni accesi solo i moduli che usi",
+    "icona": "SlidersHorizontal",
+    "punti": [
+      {
+        "icona": "SlidersHorizontal",
+        "testo": "Nel Profilo, sezione Moduli, spegni quello che non ti serve"
+      },
+      {
+        "icona": "Smartphone",
+        "testo": "Classifiche, affluenza, coach IA, chat e altri spariscono da menu e Home"
+      },
+      {
+        "icona": "Shield",
+        "testo": "I tuoi dati restano: riaccendi il modulo e tornano"
+      }
+    ],
+    "ctaTesto": "Apri il profilo",
+    "ctaRotta": "/profilo",
+    "coloreInizio": "#06b6d4",
+    "coloreFine": "#3b82f6",
+    "en": {
+      "titolo": "The app your way",
+      "sottotitolo": "Keep only the modules you use",
+      "punti": [
+        {
+          "icona": "SlidersHorizontal",
+          "testo": "In Profile, Modules section, turn off what you do not need"
+        },
+        {
+          "icona": "Smartphone",
+          "testo": "Leaderboards, crowd level, AI coach, chat and more leave the menu and Home"
+        },
+        {
+          "icona": "Shield",
+          "testo": "Your data stays: turn the module back on and it returns"
+        }
+      ],
+      "ctaTesto": "Open your profile"
+    }
   }
 ]
