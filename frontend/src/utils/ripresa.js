@@ -20,6 +20,47 @@ export const ESERCIZIO_EXTRA = { serieTarget: 3, repTarget: 10, recuperoSecondi:
 // It is intentionally earlier than the shared reliable-effort cutoff for statistics.
 const DATA_RIPRESA_PRE_7A = Date.parse('2026-11-30T16:01:00.000Z');
 
+// --- Progress saved on the phone (localStorage), one entry per workout ---
+// It holds the point where you are and the workout's exercises as they are
+// now (eserciziLive): the extras added and the plans appended come back with
+// their values on reopening, even before any set of theirs. It is cleared when
+// the workout ends or is thrown away.
+
+/** The localStorage key of a workout's saved progress */
+export const chiaveProgressi = id => `gymmaster_workout_${id}`;
+
+/** The saved progress of a workout; false if there is none or it cannot be read */
+export function leggiProgressi(id, archivio = globalThis.localStorage) {
+  try {
+    const raw = archivio?.getItem(chiaveProgressi(id));
+    return raw ? JSON.parse(raw) : false;
+  } catch {
+    return false;
+  }
+}
+
+/** Saves a workout's progress; a full or missing storage is ignored */
+export function scriviProgressi(id, stato, archivio = globalThis.localStorage) {
+  try {
+    archivio?.setItem(chiaveProgressi(id), JSON.stringify(stato));
+  } catch {
+    // localStorage full or unavailable: ignored
+  }
+}
+
+/** Clears a workout's saved progress (finished or thrown away) */
+export function togliProgressi(id, archivio = globalThis.localStorage) {
+  try {
+    archivio?.removeItem(chiaveProgressi(id));
+  } catch {
+    // storage unavailable
+  }
+}
+
+/** The workout's exercises on opening: the saved ones, otherwise the plan's */
+export const eserciziIniziali = (salvati, sessione) =>
+  (salvati?.eserciziLive?.length ? salvati.eserciziLive : [...(sessione?.scheda?.esercizi ?? [])]);
+
 /** Old saved workouts had an automatic RPE 7; real RPE 7 values after PR 7A stay untouched. */
 export function formDaProgressiSalvati(ss) {
   const form = { modalitaCarico: null, alCedimento: false, rpe: null, ...ss?.form };

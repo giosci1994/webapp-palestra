@@ -17,7 +17,8 @@ import { indicizzaEsercizi, cerca, preferitiPrima } from '../utils/ricerca.js';
 import { usePreferiti } from '../hooks/usePreferiti.js';
 import { useBilancieri } from '../hooks/useBilancieri.js';
 import { useAPezzi } from '../hooks/useAPezzi.js';
-import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA, formDaProgressiSalvati } from '../utils/ripresa.js';
+import { statoDaSessione, eserciziIncompleti, completaEsercizi, serieDiOggi, limitaSerieOggi, SERIE_MAX_OGGI, ESERCIZIO_EXTRA, formDaProgressiSalvati, leggiProgressi, scriviProgressi, togliProgressi, eserciziIniziali } from '../utils/ripresa.js';
+import { accodaVoci } from '../utils/accodaScheda.js';
 import { propostaCarico, propostaAggiustamentoSessione, incrementoPer, aggiornaAggiustamentiPerEsercizio, regolaDellaVoce } from '../utils/progressione.js';
 import { diLavoro, contaDiLavoro, volumeDi, ordinaSerie, rampaRiscaldamento, pesoDrop } from '../utils/tipiSerie.js';
 import { SECONDI_MAX, forbiceSecondi, forbiceDelCronometro, statoCronometro, richiestaDellaVoce, testoSerieATempo, formattaRecord, formattaSecondi, zavorraDi } from '../utils/serieATempo.js';
@@ -37,13 +38,14 @@ import { datiDalRiepilogo, gruppiDaSerie } from '../utils/cartolinaAllenamento.j
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Shuffle, RotateCcw, Zap, Flag, Trophy, X, Star, ArrowLeftRight,
-  Plus, Video, Check, SkipForward, CheckCircle2, ChevronDown, Lock, Share2
+  Plus, Video, Check, SkipForward, CheckCircle2, ChevronDown, Lock, Share2, ListPlus
 } from 'lucide-react';
 import FineAllenamento from '../componenti/specifici/FineAllenamento.jsx';
 import CartolinaAllenamento from '../componenti/specifici/CartolinaAllenamento.jsx';
 import RigaSerieScorrevole from '../componenti/specifici/RigaSerieScorrevole.jsx';
 import BannerAffluenza from '../componenti/specifici/BannerAffluenza.jsx';
 import FoglioRiserva from '../componenti/specifici/FoglioRiserva.jsx';
+import FoglioAccodaScheda from '../componenti/specifici/FoglioAccodaScheda.jsx';
 import CronometroSerie from '../componenti/specifici/CronometroSerie.jsx';
 import SceltaBilanciere from '../componenti/specifici/SceltaBilanciere.jsx';
 import {
@@ -137,18 +139,10 @@ export default function WorkoutLive() {
 
   // --- Progress persistence in localStorage ---
   // Unique key per session: survives tab kill / app switch
-  const CHIAVE_PROGRESSO = `gymmaster_workout_${id}`;
   const salvaTimeoutRef = useRef(null);
 
   // Restore the saved state (if any): read only once, on the first render
-  const [ss] = useState(() => {
-    try {
-      const raw = localStorage.getItem(CHIAVE_PROGRESSO);
-      return raw ? JSON.parse(raw) : false;
-    } catch {
-      return false;
-    }
-  });
+  const [ss] = useState(() => leggiProgressi(id));
 
   const [sessione, setSessione] = useState(location.state?.sessione || null);
   // Opened when it was already over: an end-of-rest notification tapped hours
@@ -184,10 +178,10 @@ export default function WorkoutLive() {
   const [saltatePerEsercizio, setSaltatePerEsercizio] = useState(() => ss?.saltatePerEsercizio ?? {});
   const [catalogoEsercizi, setCatalogoEsercizi] = useState([]);
   const [ricercaTesto, setRicercaTesto] = useState('');
-  // The exercises restored from localStorage, otherwise the plan's ones
-  // (if the session already comes from the previous page; if not, on load)
-  const [eserciziLive, setEserciziLive] = useState(() =>
-    ss?.eserciziLive?.length ? ss.eserciziLive : [...(location.state?.sessione?.scheda?.esercizi ?? [])]);
+  // The exercises restored from localStorage (extras and appended plans
+  // included, with their values), otherwise the plan's ones (if the session
+  // already comes from the previous page; if not, on load)
+  const [eserciziLive, setEserciziLive] = useState(() => eserciziIniziali(ss, location.state?.sessione));
   const [caricamento, setCaricamento] = useState(!location.state?.sessione);
   // Rest started by the last set: it is active until the timer reaches zero
   // (timerAttivo, derived from the timer without an effect that turns it off)
@@ -302,13 +296,7 @@ export default function WorkoutLive() {
     segnaSuggerimentoVisto();
   };
 
-  const salvaProgressi = useCallback((stato) => {
-    try {
-      localStorage.setItem(CHIAVE_PROGRESSO, JSON.stringify(stato));
-    } catch {
-      // localStorage full or unavailable — ignore silently
-    }
-  }, [CHIAVE_PROGRESSO]);
+  const salvaProgressi = useCallback(stato => scriviProgressi(id, stato), [id]);
   const statoAttuale = () => ({ esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio });
 
   // --- Save progress in localStorage (500ms debounce) ---
@@ -330,9 +318,9 @@ export default function WorkoutLive() {
 
   /** Clear the saved progress (completion or abandonment) */
   const pulisciProgressi = useCallback(() => {
-    localStorage.removeItem(CHIAVE_PROGRESSO);
+    togliProgressi(id);
     togliRecupero(id);
-  }, [CHIAVE_PROGRESSO, id]);
+  }, [id]);
 
   // Update the clock every second
   useEffect(() => {
@@ -461,14 +449,32 @@ export default function WorkoutLive() {
       // A unilateral exercise counts its reps per side, as in a new plan
       perLato: es.laterality === 'Unilateral'
     };
-    setEserciziLive(prev => {
-      const aggiornati = [...prev, nuovoEsercizio];
-      cambiaEsercizio(aggiornati.length - 1);
-      return aggiornati;
-    });
+    const aggiornati = [...eserciziLive, nuovoEsercizio];
+    allungaAllenamento(aggiornati, aggiornati.length - 1);
     setRicercaTesto('');
     setMostraRicercaEsercizi(false);
   };
+
+  // "Accoda una scheda" (append a plan): the exercises chosen come after the
+  // others with their plan's values, and the workout goes to the first of them
+  // (utils/accodaScheda.js). The appended plan does not count as a workout of it.
+  const [mostraAccoda, setMostraAccoda] = useState(false);
+  const accodaScheda = (voci) => {
+    setMostraAccoda(false);
+    const { eserciziLive: aggiornati, indice } = accodaVoci(eserciziLive, voci);
+    if (indice != null) allungaAllenamento(aggiornati, indice);
+  };
+
+  /**
+   * The workout with exercises added (an extra, an appended plan), then to
+   * `indice`. Saved right away, not after the usual half second: the
+   * exercises added must come back on reopening even before any set of theirs.
+   */
+  function allungaAllenamento(aggiornati, indice) {
+    setEserciziLive(aggiornati);
+    salvaProgressi({ ...statoAttuale(), eserciziLive: aggiornati });
+    cambiaEsercizio(indice);
+  }
 
   const esercizi = eserciziLive;
   const esercizioAttuale = esercizi[esercizioIdx];
@@ -1492,6 +1498,18 @@ export default function WorkoutLive() {
   </AnimatePresence>
   );
 
+  // "Accoda una scheda": at the end of the plan, in the exercise picker and in
+  // an empty free workout (which then starts from the first one appended)
+  const foglioAccoda = (
+    <FoglioAccodaScheda
+      aperto={mostraAccoda}
+      schedaInCorso={sessione?.scheda ?? null}
+      eserciziLive={esercizi}
+      onAccoda={accodaScheda}
+      onChiudi={() => setMostraAccoda(false)}
+    />
+  );
+
   if (!esercizioAttuale) {
     // A free workout starts empty: the exercises are added one by one
     const libero = sessione && !sessione.schedaId;
@@ -1502,6 +1520,10 @@ export default function WorkoutLive() {
           {libero ? (
             <div className="flex flex-col gap-2 mt-4">
               <button onClick={apriRicerca} className="btn-primario">{t('workoutLive.libero.aggiungi')}</button>
+              <button onClick={() => setMostraAccoda(true)} className="btn-secondario">
+                <ListPlus size={16} className="shrink-0" aria-hidden="true" />
+                {t('workoutLive.libero.accoda')}
+              </button>
               <button onClick={() => naviga('/dashboard')} className="btn-secondario">{t('workoutLive.libero.esci')}</button>
             </div>
           ) : (
@@ -1509,6 +1531,7 @@ export default function WorkoutLive() {
           )}
         </div>
         {cassettoRicerca}
+        {foglioAccoda}
       </div>
     );
   }
@@ -2426,9 +2449,22 @@ export default function WorkoutLive() {
                 )}
               </>
             ) : (
-              <button onClick={() => setChiediFine(true)} disabled={chiudendo} className="btn-enorme successo disabled:opacity-60">
-                {chiudendo ? t('workoutLive.unAttimo') : t('workoutLive.azioni.completaAllenamento')}
-              </button>
+              <>
+                {/* The plan is over: the workout can go on with an exercise or another plan */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button onClick={apriRicerca} className="btn-secondario w-full flex items-center justify-center gap-1.5">
+                    <Plus size={16} className="shrink-0" aria-hidden="true" />
+                    <span>{t('workoutLive.fine.aggiungiEsercizio')}</span>
+                  </button>
+                  <button onClick={() => setMostraAccoda(true)} className="btn-secondario w-full flex items-center justify-center gap-1.5">
+                    <ListPlus size={16} className="shrink-0" aria-hidden="true" />
+                    <span>{t('workoutLive.fine.accodaScheda')}</span>
+                  </button>
+                </div>
+                <button onClick={() => setChiediFine(true)} disabled={chiudendo} className="btn-enorme successo disabled:opacity-60">
+                  {chiudendo ? t('workoutLive.unAttimo') : t('workoutLive.azioni.completaAllenamento')}
+                </button>
+              </>
             )}
           </div>
         )}
@@ -2507,12 +2543,20 @@ export default function WorkoutLive() {
                     </button>
                   );
                 })}
-                <button
-                  onClick={apriRicerca}
-                  className="flex items-center justify-center gap-2 p-3 mt-2 rounded-xl border border-dashed border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent-dim)] transition-colors"
-                >
-                  {t('workoutLive.selettore.aggiungiExtra')}
-                </button>
+                <div className="grid grid-cols-2 gap-2 mt-2">
+                  <button
+                    onClick={apriRicerca}
+                    className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent-dim)] transition-colors"
+                  >
+                    {t('workoutLive.selettore.aggiungiExtra')}
+                  </button>
+                  <button
+                    onClick={() => setMostraAccoda(true)}
+                    className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent-dim)] transition-colors"
+                  >
+                    {t('workoutLive.selettore.accodaScheda')}
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>
@@ -2530,6 +2574,8 @@ export default function WorkoutLive() {
         onTornaOriginale={tornaAllOriginale}
         onChiudi={() => setMostraFoglioRiserva(false)}
       />
+
+      {foglioAccoda}
 
       <AnimatePresence>
         {chiediFine && (

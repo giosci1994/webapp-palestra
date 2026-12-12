@@ -154,7 +154,8 @@
     "serieFatte_one": "{fatte}/{count} set done",
     "serieFatte_other": "{fatte}/{count} sets done",
     "cardio": "Cardio",
-    "aggiungiExtra": "Add extra exercise"
+    "aggiungiExtra": "Add extra exercise",
+    "accodaScheda": "Append a plan"
   },
   "ricerca": {
     "titolo": "Add exercise",
@@ -168,7 +169,8 @@
   "libero": {
     "vuoto": "Free workout: add the exercises you want to do, one at a time.",
     "aggiungi": "Add an exercise",
-    "esci": "Leave"
+    "esci": "Leave",
+    "accoda": "Append a plan"
   },
   "scorri": {
     "suggerimento": "Swipe a set: left to delete it, right to copy it",
@@ -222,5 +224,33 @@
     "prova": "Try {carico}",
     "applica": "Apply",
     "ignoraAria": "Dismiss load adjustment"
+  },
+  "fine": {
+    "aggiungiEsercizio": "Add an exercise",
+    "accodaScheda": "Append a plan"
+  },
+  "accoda": {
+    "titolo": "Append a plan",
+    "sottotitolo": "Its exercises carry on this workout",
+    "togliQuelli": "Untick the ones you don't want to do",
+    "indietro": "All plans",
+    "caricamento": "Loading plans...",
+    "senzaRete": "No connection: the plans load when you're back online",
+    "errore": "Could not load the plans.",
+    "riprova": "Retry",
+    "nessuna": "No plans to append.",
+    "esercizi_one": "{count} exercise",
+    "esercizi_other": "{count} exercises",
+    "tipo": {
+      "questa": "Today's plan",
+      "pt": "From your PT",
+      "globale": "Global"
+    },
+    "giaPresente": "already in the workout: the sets are added",
+    "nessunoScelto": "Pick at least one exercise",
+    "conferma_one": "Append {count} exercise",
+    "conferma_other": "Append {count} exercises",
+    "caricamentoEsercizi": "Loading the exercises...",
+    "erroreDettaglio": "Could not load the plan's exercises."
   }
 }
