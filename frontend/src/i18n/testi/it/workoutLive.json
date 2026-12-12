@@ -154,7 +154,8 @@
     "serieFatte_one": "{fatte}/{count} serie fatte",
     "serieFatte_other": "{fatte}/{count} serie fatte",
     "cardio": "Cardio",
-    "aggiungiExtra": "Aggiungi Esercizio Extra"
+    "aggiungiExtra": "Aggiungi Esercizio Extra",
+    "accodaScheda": "Accoda una scheda"
   },
   "ricerca": {
     "titolo": "Aggiungi Esercizio",
@@ -222,5 +223,31 @@
     "prova": "Prova {carico}",
     "applica": "Applica",
     "ignoraAria": "Ignora suggerimento carico"
+  },
+  "fine": {
+    "aggiungiEsercizio": "Aggiungi un esercizio",
+    "accodaScheda": "Accoda una scheda"
+  },
+  "accoda": {
+    "titolo": "Accoda una scheda",
+    "sottotitolo": "I suoi esercizi continuano questo allenamento",
+    "togliQuelli": "Togli quelli che non vuoi fare",
+    "indietro": "Tutte le schede",
+    "caricamento": "Carico le schede...",
+    "senzaRete": "Senza rete: le schede arrivano quando torna la connessione",
+    "errore": "Impossibile caricare le schede.",
+    "riprova": "Riprova",
+    "nessuna": "Nessuna scheda da accodare.",
+    "esercizi_one": "{count} esercizio",
+    "esercizi_other": "{count} esercizi",
+    "tipo": {
+      "questa": "La scheda di oggi",
+      "pt": "Dal PT",
+      "globale": "Globale"
+    },
+    "giaPresente": "già nell'allenamento: si aggiungono le serie",
+    "nessunoScelto": "Scegli almeno un esercizio",
+    "conferma_one": "Accoda {count} esercizio",
+    "conferma_other": "Accoda {count} esercizi"
   }
 }
