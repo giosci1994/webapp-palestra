@@ -6,14 +6,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ListPlus, ChevronLeft, ChevronRight, WifiOff, X, Check } from 'lucide-react';
+import { ListPlus, ChevronLeft, ChevronRight, WifiOff, X, Check, LoaderCircle } from 'lucide-react';
 import { api } from '../../config/api.js';
 import { useAuth } from '../../contesti/AuthContesto.jsx';
 import { useLingua } from '../../hooks/useLingua.js';
 import { nomeEsercizio } from '../../utils/formattatori.js';
 import { richiestaDellaVoce } from '../../utils/serieATempo.js';
 import { gruppiDi, eCardioOriscaldamento } from '../../utils/superset.js';
-import { schedeDaAccodare, indiceNelAllenamento } from '../../utils/accodaScheda.js';
+import { schedeDaAccodare, indiceNelAllenamento, vociDellaScelta } from '../../utils/accodaScheda.js';
 
 /** The device has no network (config/api.js SENZA_RETE, a fetch TypeError, or offline) */
 function eErroreRete(errore) {
@@ -33,6 +33,45 @@ const ETICHETTA_TIPO = {
   pt: 'workoutLive.accoda.tipo.pt',
   globale: 'workoutLive.accoda.tipo.globale'
 };
+
+/**
+ * The foot of the exercise list: the button that appends them, off while the
+ * plan's full entries are on their way (with a spinner) or did not load (with
+ * a message and "Riprova").
+ * @param {object} p
+ * @param {'pronte'|'caricamento'|'errore'} p.stato - from vociDellaScelta
+ * @param {number} p.quante - the entries ticked
+ */
+export function PiedeAccoda({ stato, quante, onConferma, onRiprova }) {
+  const { t } = useLingua();
+  return (
+    <div className="p-4 border-t border-[var(--bordo)] flex flex-col gap-3" style={{ paddingBottom: 'calc(16px + var(--safe-bottom))' }}>
+      {stato === 'errore' && (
+        <div role="alert" className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-[var(--avviso)]/40 bg-[var(--avviso-dim)] text-xs text-[var(--testo-primario)]">
+          <span className="flex items-center gap-2.5">
+            <WifiOff size={15} className="text-[var(--avviso)] shrink-0" aria-hidden="true" />
+            {t('workoutLive.accoda.erroreDettaglio')}
+          </span>
+          <button type="button" onClick={onRiprova} className="shrink-0 font-semibold text-[var(--accent)] hover:underline">
+            {t('workoutLive.accoda.riprova')}
+          </button>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onConferma}
+        disabled={quante === 0 || stato !== 'pronte'}
+        aria-busy={stato === 'caricamento'}
+        className="btn-enorme w-full disabled:opacity-60 flex items-center justify-center gap-2"
+      >
+        {stato === 'caricamento' && <LoaderCircle size={20} className="anima-ruota shrink-0" aria-hidden="true" />}
+        {stato === 'caricamento'
+          ? t('workoutLive.accoda.caricamentoEsercizi')
+          : quante === 0 ? t('workoutLive.accoda.nessunoScelto') : t('workoutLive.accoda.conferma', { count: quante })}
+      </button>
+    </div>
+  );
+}
 
 /**
  * Bottom sheet: the plans the user can train, then the exercises of the one
@@ -84,10 +123,12 @@ export default function FoglioAccodaScheda({ aperto, schedaInCorso = null, eserc
     return () => { annullato = true; };
   }, [chiaveRichiesta, giaCaricato]);
 
-  // The plan picked, its full entries (GET /schede/:id, with the equipment)
-  // and the entries unticked (by plan entry id)
+  // The plan picked, its full entries (GET /schede/:id, with the equipment),
+  // the plans whose full entries did not load, and the entries unticked (by
+  // plan entry id)
   const [sceltaId, setSceltaId] = useState(null);
   const [dettagli, setDettagli] = useState({});
+  const [erroriDettaglio, setErroriDettaglio] = useState(() => new Set());
   const [tolti, setTolti] = useState(() => new Set());
 
   const schede = useMemo(() => schedeDaAccodare({
@@ -95,22 +136,36 @@ export default function FoglioAccodaScheda({ aperto, schedaInCorso = null, eserc
   }), [schedaInCorso, elenco.schede, elenco.daPT, elenco.preferite, utente?.id]);
 
   const scelta = schede.find(v => v.scheda.id === sceltaId) ?? null;
-  // The list's entries are enough to choose (and offline); the full ones replace them when they arrive
-  const voci = useMemo(() => (scelta ? (dettagli[scelta.scheda.id] ?? scelta.scheda.esercizi) : []), [scelta, dettagli]);
+  // The list's entries are shown at once; they are appended only once the
+  // full ones have arrived (utils/accodaScheda.js, vociDellaScelta)
+  const { voci, stato: statoVoci } = useMemo(
+    () => vociDellaScelta(scelta, dettagli, erroriDettaglio), [scelta, dettagli, erroriDettaglio]);
   const etichette = useMemo(() => gruppiDi(voci), [voci]);
   const scelte = voci.filter(v => !tolti.has(v.id));
+
+  /** Reads a plan's full entries (once; again with "Riprova") */
+  const caricaDettaglio = idScheda => {
+    setErroriDettaglio(prima => {
+      const dopo = new Set(prima);
+      dopo.delete(idScheda);
+      return dopo;
+    });
+    const fallito = () => setErroriDettaglio(prima => new Set(prima).add(idScheda));
+    api.get(`/schede/${idScheda}`)
+      .then(r => {
+        const esercizi = r.dati?.esercizi;
+        if (esercizi?.length) setDettagli(prima => ({ ...prima, [idScheda]: esercizi }));
+        else fallito();
+      })
+      .catch(fallito);
+  };
 
   const scegli = ({ scheda, tipo }) => {
     setSceltaId(scheda.id);
     setTolti(new Set());
     // This workout's plan is already complete; the others are read in full once
     if (tipo === 'questa' || dettagli[scheda.id]) return;
-    api.get(`/schede/${scheda.id}`)
-      .then(r => {
-        const esercizi = r.dati?.esercizi;
-        if (esercizi?.length) setDettagli(prima => ({ ...prima, [scheda.id]: esercizi }));
-      })
-      .catch(() => { /* offline: the list's entries are used */ });
+    caricaDettaglio(scheda.id);
   };
 
   const alterna = idVoce => setTolti(prima => {
@@ -132,7 +187,7 @@ export default function FoglioAccodaScheda({ aperto, schedaInCorso = null, eserc
   };
 
   const conferma = () => {
-    if (scelte.length === 0) return;
+    if (scelte.length === 0 || statoVoci !== 'pronte') return;
     azzera();
     onAccoda(scelte);
   };
@@ -288,11 +343,12 @@ export default function FoglioAccodaScheda({ aperto, schedaInCorso = null, eserc
                     );
                   })}
                 </div>
-                <div className="p-4 border-t border-[var(--bordo)]" style={{ paddingBottom: 'calc(16px + var(--safe-bottom))' }}>
-                  <button type="button" onClick={conferma} disabled={scelte.length === 0} className="btn-enorme w-full disabled:opacity-60">
-                    {scelte.length === 0 ? t('workoutLive.accoda.nessunoScelto') : t('workoutLive.accoda.conferma', { count: scelte.length })}
-                  </button>
-                </div>
+                <PiedeAccoda
+                  stato={statoVoci}
+                  quante={scelte.length}
+                  onConferma={conferma}
+                  onRiprova={() => caricaDettaglio(scelta.scheda.id)}
+                />
               </>
             )}
           </motion.div>

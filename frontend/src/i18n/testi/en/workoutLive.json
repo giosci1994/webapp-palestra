@@ -169,7 +169,8 @@
   "libero": {
     "vuoto": "Free workout: add the exercises you want to do, one at a time.",
     "aggiungi": "Add an exercise",
-    "esci": "Leave"
+    "esci": "Leave",
+    "accoda": "Append a plan"
   },
   "scorri": {
     "suggerimento": "Swipe a set: left to delete it, right to copy it",
@@ -248,6 +249,8 @@
     "giaPresente": "already in the workout: the sets are added",
     "nessunoScelto": "Pick at least one exercise",
     "conferma_one": "Append {count} exercise",
-    "conferma_other": "Append {count} exercises"
+    "conferma_other": "Append {count} exercises",
+    "caricamentoEsercizi": "Loading the exercises...",
+    "erroreDettaglio": "Could not load the plan's exercises."
   }
 }

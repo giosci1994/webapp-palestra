@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { voceAccodata, accodaVoci, schedeDaAccodare, indiceNelAllenamento } from './accodaScheda.js';
+import { voceAccodata, accodaVoci, schedeDaAccodare, indiceNelAllenamento, vociDellaScelta } from './accodaScheda.js';
 import { statoDaSessione, leggiProgressi, scriviProgressi, togliProgressi, eserciziIniziali, chiaveProgressi, serieDiOggi } from './ripresa.js';
 import { propostaCarico, regolaDellaVoce } from './progressione.js';
 import { gruppiDi } from './superset.js';
@@ -189,5 +189,62 @@ describe('schedeDaAccodare', () => {
     expect(schedeDaAccodare({ inCorso: SCHEDA_OGGI }).map(v => v.tipo)).toEqual(['questa']);
     expect(schedeDaAccodare({ inCorso: null })).toEqual([]);
     expect(schedeDaAccodare()).toEqual([]);
+  });
+});
+
+describe('vociDellaScelta: another plan is appended only with its full entries', () => {
+  // The list (GET /schede) carries the exercise without its equipment
+  const dallElenco = { ...SCHEDA_BRACCIA, esercizi: SCHEDA_BRACCIA.esercizi.map(v => ({ ...v, esercizio: { id: v.esercizio.id, nome: v.esercizio.nome } })) };
+  const conAttrezzatura = SCHEDA_BRACCIA.esercizi.map(v => ({ ...v, esercizio: { ...v.esercizio, attrezzatura: { nome: 'Bilanciere', categoria: 'PESI_LIBERI' } } }));
+
+  it('this workout\'s plan is ready at once', () => {
+    expect(vociDellaScelta({ scheda: SCHEDA_OGGI, tipo: 'questa' })).toEqual({ voci: SCHEDA_OGGI.esercizi, stato: 'pronte' });
+  });
+
+  it('while GET /schede/:id is on its way: the list entries are shown, but not ready', () => {
+    expect(vociDellaScelta({ scheda: dallElenco, tipo: 'mia' }, {})).toEqual({ voci: dallElenco.esercizi, stato: 'caricamento' });
+  });
+
+  it('when the full entries arrive they are the ones appended', () => {
+    const { voci, stato } = vociDellaScelta({ scheda: dallElenco, tipo: 'mia' }, { 2: conAttrezzatura });
+    expect(stato).toBe('pronte');
+    expect(voci[0].esercizio.attrezzatura).toEqual({ nome: 'Bilanciere', categoria: 'PESI_LIBERI' });
+  });
+
+  it('when they do not load: an error, still not ready', () => {
+    expect(vociDellaScelta({ scheda: dallElenco, tipo: 'pt' }, {}, new Set([2])).stato).toBe('errore');
+  });
+
+  it('nothing picked', () => {
+    expect(vociDellaScelta(null)).toEqual({ voci: [], stato: 'pronte' });
+  });
+});
+
+describe('a free workout that starts from an appended plan', () => {
+  // No plan: schedaId and scheda are null
+  const libera = (...logSerie) => ({ id: 77, schedaId: null, scheda: null, dataInizio: '2026-12-12T09:00:00.000Z', logSerie });
+
+  it('starts from the first exercise appended, with its plan values', () => {
+    const { eserciziLive, indice } = accodaVoci([], [CURL, PLANK]);
+    expect(indice).toBe(0);
+    expect(eserciziLive.map(e => e.esercizioId)).toEqual([5, 6]);
+    expect(eserciziLive[0]).toMatchObject({ serieTarget: 3, repTarget: '8-12', regolaProgressione: 'TRIPLA' });
+    expect(eserciziLive[0]).not.toHaveProperty('schedaId');
+  });
+
+  it('comes back from the phone with the appended exercises, even without sets', () => {
+    const archivio = archivioFinto();
+    scriviProgressi(77, { eserciziLive: accodaVoci([], [CURL, PLANK]).eserciziLive }, archivio);
+    expect(eserciziIniziali(leggiProgressi(77, archivio), libera()).map(e => e.esercizioId)).toEqual([5, 6]);
+    // Nothing saved and no sets: still empty, as today
+    expect(eserciziIniziali(false, libera())).toEqual([]);
+  });
+
+  it('rebuilt from the server, the appended exercises with sets are extras of the free workout', () => {
+    const stato = statoDaSessione(libera(serieDi(5), serieDi(5), serieDi(6, { secondiEffettivi: 40, perLato: true })));
+    expect(stato.eserciziLive.map(e => e.esercizioId)).toEqual([5, 6]);
+    expect(stato.eserciziLive[1]).toMatchObject({ misura: 'TEMPO', perLato: true });
+    // Curl has 2 of its 3 sets: the workout resumes there, at the third
+    expect([stato.esercizioIdx, stato.serieCorrente]).toEqual([0, 3]);
   });
 });

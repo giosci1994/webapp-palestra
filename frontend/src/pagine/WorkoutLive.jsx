@@ -1498,6 +1498,18 @@ export default function WorkoutLive() {
   </AnimatePresence>
   );
 
+  // "Accoda una scheda": at the end of the plan, in the exercise picker and in
+  // an empty free workout (which then starts from the first one appended)
+  const foglioAccoda = (
+    <FoglioAccodaScheda
+      aperto={mostraAccoda}
+      schedaInCorso={sessione?.scheda ?? null}
+      eserciziLive={esercizi}
+      onAccoda={accodaScheda}
+      onChiudi={() => setMostraAccoda(false)}
+    />
+  );
+
   if (!esercizioAttuale) {
     // A free workout starts empty: the exercises are added one by one
     const libero = sessione && !sessione.schedaId;
@@ -1508,6 +1520,10 @@ export default function WorkoutLive() {
           {libero ? (
             <div className="flex flex-col gap-2 mt-4">
               <button onClick={apriRicerca} className="btn-primario">{t('workoutLive.libero.aggiungi')}</button>
+              <button onClick={() => setMostraAccoda(true)} className="btn-secondario">
+                <ListPlus size={16} className="shrink-0" aria-hidden="true" />
+                {t('workoutLive.libero.accoda')}
+              </button>
               <button onClick={() => naviga('/dashboard')} className="btn-secondario">{t('workoutLive.libero.esci')}</button>
             </div>
           ) : (
@@ -1515,6 +1531,7 @@ export default function WorkoutLive() {
           )}
         </div>
         {cassettoRicerca}
+        {foglioAccoda}
       </div>
     );
   }
@@ -2558,13 +2575,7 @@ export default function WorkoutLive() {
         onChiudi={() => setMostraFoglioRiserva(false)}
       />
 
-      <FoglioAccodaScheda
-        aperto={mostraAccoda}
-        schedaInCorso={sessione?.scheda ?? null}
-        eserciziLive={esercizi}
-        onAccoda={accodaScheda}
-        onChiudi={() => setMostraAccoda(false)}
-      />
+      {foglioAccoda}
 
       <AnimatePresence>
         {chiediFine && (

@@ -5,7 +5,7 @@ import { traduci } from '../../i18n/index.js';
 
 vi.mock('../../contesti/AuthContesto.jsx', () => ({ useAuth: () => ({ utente: { id: 7 } }) }));
 
-const { default: FoglioAccodaScheda } = await import('./FoglioAccodaScheda.jsx');
+const { default: FoglioAccodaScheda, PiedeAccoda } = await import('./FoglioAccodaScheda.jsx');
 
 const SCHEDA = {
   id: 1,
@@ -34,5 +34,36 @@ describe('FoglioAccodaScheda', () => {
     const html = foglio({ schedaInCorso: null, eserciziLive: [] });
     expect(html).not.toContain('Push day');
     expect(html).toContain(traduci('workoutLive.accoda.caricamento'));
+  });
+});
+
+describe('PiedeAccoda', () => {
+  const piede = props => renderToStaticMarkup(createElement(PiedeAccoda, { quante: 4, onConferma: () => {}, onRiprova: () => {}, ...props }));
+
+  it('while the plan\'s full entries load the button is off, with a spinner', () => {
+    const html = piede({ stato: 'caricamento' });
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-busy="true"/);
+    expect(html).toContain('anima-ruota');
+    expect(html).toContain(traduci('workoutLive.accoda.caricamentoEsercizi'));
+    expect(html).not.toContain(traduci('workoutLive.accoda.conferma', { count: 4 }));
+  });
+
+  it('when they do not load: a message with Retry, and the button stays off', () => {
+    const html = piede({ stato: 'errore' });
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(traduci('workoutLive.accoda.erroreDettaglio'));
+    expect(html).toContain(traduci('workoutLive.accoda.riprova'));
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-busy="false"/);
+  });
+
+  it('ready: the button appends the exercises ticked', () => {
+    const html = piede({ stato: 'pronte' });
+    expect(html).toContain(traduci('workoutLive.accoda.conferma', { count: 4 }));
+    expect(html).not.toMatch(/<button[^>]*disabled=""/);
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it('ready but nothing ticked: off', () => {
+    expect(piede({ stato: 'pronte', quante: 0 })).toContain(traduci('workoutLive.accoda.nessunoScelto'));
   });
 });

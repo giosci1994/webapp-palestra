@@ -97,3 +97,21 @@ export function schedeDaAccodare({ inCorso = null, schede = [], daPT = [], utent
   // A stable sort: within each group the order of the server (newest first)
   return voci.map((v, i) => ({ v, i })).sort((a, b) => posto(a.v) - posto(b.v) || a.i - b.i).map(x => x.v);
 }
+
+/**
+ * The entries of the plan picked in the sheet, and whether they can be
+ * appended. The list's entries carry the exercise without its equipment
+ * (barbell, load step), so another plan is appended only with its full
+ * entries (GET /schede/:id); this workout's plan is already complete.
+ * @param {{ scheda: object, tipo: string }|null} scelta
+ * @param {Record<number, object[]>} [dettagli] - full entries by plan id
+ * @param {Set<number>} [errori] - plans whose full entries did not load
+ * @returns {{ voci: object[], stato: 'pronte'|'caricamento'|'errore' }}
+ */
+export function vociDellaScelta(scelta, dettagli = {}, errori = new Set()) {
+  if (!scelta) return { voci: [], stato: 'pronte' };
+  const { scheda, tipo } = scelta;
+  if (tipo === 'questa') return { voci: scheda.esercizi, stato: 'pronte' };
+  if (dettagli[scheda.id]) return { voci: dettagli[scheda.id], stato: 'pronte' };
+  return { voci: scheda.esercizi, stato: errori.has(scheda.id) ? 'errore' : 'caricamento' };
+}

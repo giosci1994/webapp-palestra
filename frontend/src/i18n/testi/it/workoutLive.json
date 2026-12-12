@@ -169,7 +169,8 @@
   "libero": {
     "vuoto": "Allenamento libero: aggiungi gli esercizi che vuoi fare, uno alla volta.",
     "aggiungi": "Aggiungi un esercizio",
-    "esci": "Esci"
+    "esci": "Esci",
+    "accoda": "Accoda una scheda"
   },
   "scorri": {
     "suggerimento": "Scorri una serie: a sinistra la elimini, a destra la copi",
@@ -248,6 +249,8 @@
     "giaPresente": "già nell'allenamento: si aggiungono le serie",
     "nessunoScelto": "Scegli almeno un esercizio",
     "conferma_one": "Accoda {count} esercizio",
-    "conferma_other": "Accoda {count} esercizi"
+    "conferma_other": "Accoda {count} esercizi",
+    "caricamentoEsercizi": "Carico gli esercizi...",
+    "erroreDettaglio": "Impossibile caricare gli esercizi della scheda."
   }
 }
