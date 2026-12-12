@@ -12,9 +12,12 @@ const SCHEDA = {
   titolo: 'Push day',
   esercizi: [{ id: 11, esercizioId: 1, esercizio: { id: 1, nome: 'Bench Press' }, serieTarget: 3, repTarget: '8-12' }]
 };
-const foglio = props => renderToStaticMarkup(createElement(FoglioAccodaScheda, {
+// renderToStaticMarkup escapes quotes and apostrophes (the EN text has them): compare the decoded text
+const decodifica = html => html.replaceAll('&#x27;', "'").replaceAll('&quot;', '"');
+
+const foglio = props => decodifica(renderToStaticMarkup(createElement(FoglioAccodaScheda, {
   aperto: true, schedaInCorso: SCHEDA, eserciziLive: SCHEDA.esercizi, onAccoda: () => {}, onChiudi: () => {}, ...props
-}));
+})));
 
 describe('FoglioAccodaScheda', () => {
   it('renders nothing when closed', () => {
@@ -38,7 +41,7 @@ describe('FoglioAccodaScheda', () => {
 });
 
 describe('PiedeAccoda', () => {
-  const piede = props => renderToStaticMarkup(createElement(PiedeAccoda, { quante: 4, onConferma: () => {}, onRiprova: () => {}, ...props }));
+  const piede = props => decodifica(renderToStaticMarkup(createElement(PiedeAccoda, { quante: 4, onConferma: () => {}, onRiprova: () => {}, ...props })));
 
   it('while the plan\'s full entries load the button is off, with a spinner', () => {
     const html = piede({ stato: 'caricamento' });
