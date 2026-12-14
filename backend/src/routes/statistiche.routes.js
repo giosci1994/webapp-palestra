@@ -175,10 +175,10 @@ const unDecimale = (n) => Math.round(n * 10) / 10;
 // GET /api/v1/statistiche/muscoli?giorni=30 — Muscle groups in the period, exercises and loads
 //
 // Per group: sets in the period (primary 1, secondary 0.5: see
-// utils/gruppiMuscolari.js), sets per week and the last time trained, both
-// indirectly (ultimaData) and directly (ultimaDataDiretta). Per exercise, over
-// the whole history: the load of the last time, the max (1-rep sets) and the
-// max estimated from the working sets.
+// utils/gruppiMuscolari.js), sets per week and, over the whole history, the
+// last time trained, both indirectly (ultimaData) and directly
+// (ultimaDataDiretta). Per exercise, over the whole history too: the load of
+// the last time, the max (1-rep sets) and the max estimated from the working sets.
 // The period changes colours and counts, not the exercise details: a max
 // from May stays visible even when looking at the last 30 days.
 router.get('/muscoli', async (req, res, next) => {
@@ -186,9 +186,16 @@ router.get('/muscoli', async (req, res, next) => {
     const giorni = Math.min(Math.max(parseInt(req.query.giorni) || 30, 1), 3650);
     const inizioPeriodo = new Date(Date.now() - giorni * 86400000);
 
+    // Recovery, last time and maxes look at the whole history, from the
+    // statistics reset on; the chosen period is always read in full, even when
+    // it starts before the reset
+    const utenteDb = await prisma.utente.findUnique({ where: { id: req.utente.id }, select: { dataResetStatistiche: true } });
+    const resetDate = utenteDb?.dataResetStatistiche || new Date(0);
+    const inizioStoria = resetDate < inizioPeriodo ? resetDate : inizioPeriodo;
+
     // The working sets: warm-up and drop sets are not sets for the muscle
     const serie = await prisma.logSerie.findMany({
-      where: { completato: true, ...SOLO_LAVORO, sessione: { utenteId: req.utente.id, dataInizio: { gte: inizioPeriodo } } },
+      where: { completato: true, ...SOLO_LAVORO, sessione: { utenteId: req.utente.id, dataInizio: { gte: inizioStoria } } },
       select: {
         sessioneId: true, pesoEffettivo: true, repEffettive: true, secondiEffettivi: true, durataMinuti: true, rpe: true, tipo: true,
         esercizio: { select: { id: true, nome: true, nomeIt: true, gruppoMuscoloPrimario: true, gruppoMuscoloSecondario: true, tipoCarico: true } },

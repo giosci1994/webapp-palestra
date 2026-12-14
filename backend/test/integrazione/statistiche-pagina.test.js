@@ -201,6 +201,34 @@ describe('muscles and exercises', () => {
     assert.equal(gruppi.find(g => g.nome === 'Petto').seriePeriodo, 2);
   });
 
+  it('last time and maxes come from the whole history, sets only from the period', async () => {
+    const polpacci = await creaEsercizio({ nome: 'Calf raise', gruppoMuscoloPrimario: 'Polpacci' });
+    const vecchia = await creaSessione(utente, scheda, { inizio: giorniFa(80), serie: [
+      { esercizio: polpacci, peso: 120, rep: 1 },
+      { esercizio: polpacci, peso: 90, rep: 10 }
+    ] });
+    for (const giorni of [7, 30, 90]) {
+      const { gruppi, esercizi } = (await leggi(`/statistiche/muscoli?giorni=${giorni}`)).corpo.dati;
+      const gruppo = gruppi.find(g => g.nome === 'Polpacci');
+      const quando = vecchia.dataInizio.toISOString();
+      assert.deepEqual([gruppo.ultimaData, gruppo.ultimaDataDiretta], [quando, quando], `${giorni} days`);
+      const attese = giorni === 90 ? 2 : 0;
+      assert.deepEqual([gruppo.seriePeriodo, gruppo.serieDirettePeriodo], [attese, attese], `${giorni} days`);
+      assert.equal(esercizi[polpacci.id].seriePeriodo, attese);
+      assert.deepEqual(esercizi[polpacci.id].massimale, { peso: 120, data: quando });
+    }
+  });
+
+  it('a statistics reset cuts the history, never the chosen period', async () => {
+    const polpacci = await creaEsercizio({ nome: 'Calf raise', gruppoMuscoloPrimario: 'Polpacci' });
+    const vecchia = await creaSessione(utente, scheda, { inizio: giorniFa(80), serie: [{ esercizio: polpacci, peso: 90, rep: 10 }] });
+    await prisma.utente.update({ where: { id: utente.id }, data: { dataResetStatistiche: giorniFa(40) } });
+    const gruppo = async giorni => (await leggi(`/statistiche/muscoli?giorni=${giorni}`)).corpo.dati.gruppi.find(g => g.nome === 'Polpacci');
+    assert.equal((await gruppo(30)).ultimaData, null);
+    const intero = await gruppo(90);
+    assert.deepEqual([intero.seriePeriodo, intero.ultimaData], [1, vecchia.dataInizio.toISOString()]);
+  });
+
   it('the trend of an exercise: one point per day, warm-up and drop sets left out', async () => {
     const risposta = await leggi(`/statistiche/progressione/${panca.id}`);
     assert.equal(risposta.stato, 200);
