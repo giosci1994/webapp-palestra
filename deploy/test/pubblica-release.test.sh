@@ -15,7 +15,7 @@ set -uo pipefail
 QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-export FINTI="$TMP/finti" GIT_AUTHOR_NAME=Prova GIT_AUTHOR_EMAIL=prova@esempio.it GIT_COMMITTER_NAME=Prova GIT_COMMITTER_EMAIL=prova@esempio.it
+export FINTI="$TMP/finti" GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=Prova GIT_AUTHOR_EMAIL=prova@esempio.it GIT_COMMITTER_NAME=Prova GIT_COMMITTER_EMAIL=prova@esempio.it
 mkdir -p "$FINTI" "$TMP/bin"
 
 cat >"$TMP/bin/gh" <<'EOF'
@@ -86,6 +86,10 @@ versione 1.5.6
 echo success >"$FINTI/ci"
 pubblica --prova
 prova "solo prova: controlli superati, note mostrate, niente pubblicato" eval '! pubblicata && dice "controlli superati" && dice "- Novità 1.5.6" && dice "Solo prova"'
+
+pubblica --bozza
+prova "bozza: crea una draft release sul commit di master" eval 'pubblicata && grep -qx v1.5.6 "$FINTI/release" && grep -qx -- --draft "$FINTI/release" && grep -qx "$(git rev-parse HEAD)" "$FINTI/release" && dice "Creata bozza v1.5.6"'
+prova "e scrive la bozza nel riepilogo di GitHub" grep -q "Creata bozza v1.5.6" "$TMP/riepilogo"
 
 pubblica
 prova "pubblica v1.5.6 sul commit di master, con le note in inglese e in italiano" eval 'pubblicata && grep -qx v1.5.6 "$FINTI/release" && grep -qx "$(git rev-parse HEAD)" "$FINTI/release" && grep -qx -- --generate-notes "$FINTI/release" && grep -q "^- New in 1.5.6$" "$FINTI/note" && grep -q "^- Novità 1.5.6$" "$FINTI/note"'

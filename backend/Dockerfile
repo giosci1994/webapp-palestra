@@ -4,7 +4,7 @@
 # ============================================
 
 # --- Stage 1: Build ---
-FROM node:22-slim AS build
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS build
 
 # System dependencies for Prisma (OpenSSL)
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
@@ -22,7 +22,7 @@ COPY backend/ .
 RUN npx prisma generate
 
 # --- Stage 2: Production ---
-FROM node:22-slim AS produzione
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS produzione
 
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 
@@ -40,6 +40,11 @@ COPY version.json ../version.json
 
 # Make sure the binaries are executable
 RUN chmod -R +x node_modules/.bin/
+
+# Remove package managers not needed at runtime (reduces attack surface / Trivy noise)
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 # Non-root user for security
 USER node

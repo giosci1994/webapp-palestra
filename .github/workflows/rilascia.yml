@@ -1,11 +1,10 @@
 # The release button: Actions → Rilascia → Run workflow (branch: master).
-# It publishes the release of the version in version.json on the tip of
-# master, after checking that it is new, has its changelog entry and that the
-# tests of that commit are green (deploy/pubblica-release.sh). The server then
+# It checks that the version in version.json is new, has its changelog entry
+# and that the tests of that commit are green (deploy/pubblica-release.sh),
+# creates a draft release, builds and uploads the Android and Windows apps
+# (app.yml), and publishes the final immutable release. The server then
 # installs it within a couple of minutes (deploy/rilascio.sh).
 # "Solo prova" runs every check and shows the notes, without publishing.
-# After a real release, the app job builds the Android and Windows apps and
-# adds them to it (app.yml): the site does not wait for them.
 name: Rilascia
 
 on:
@@ -16,9 +15,7 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: write   # create the tag and the release
-  actions: read     # read the result of the tests
+permissions: {}
 
 # Two presses close together: the second one waits, then finds the tag already there
 concurrency:
@@ -28,38 +25,56 @@ concurrency:
 jobs:
   rilascia:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the draft release
+      actions: read     # read the result of the tests
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
+      commit: ${{ steps.tag.outputs.commit }}
     steps:
       - name: Si rilascia solo da master
         if: github.ref != 'refs/heads/master'
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          echo "::error::Lancialo dal branch master (scelto: ${{ github.ref_name }})"
+          echo "::error::Lancialo dal branch master (scelto: ${REF_NAME})"
           exit 1
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: master
           fetch-depth: 0
-      - name: Controlli e pubblicazione
+          persist-credentials: false
+      - name: Controlli e creazione bozza
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash deploy/pubblica-release.sh ${{ inputs.prova && '--prova' || '' }}
-      # The tag the script has just published (v + the version in version.json)
-      - name: Tag pubblicato
+          PROVA: ${{ inputs.prova }}
+        run: |
+          if [ "$PROVA" = "true" ]; then
+            bash deploy/pubblica-release.sh --prova
+          else
+            bash deploy/pubblica-release.sh --bozza
+          fi
+      # The tag and commit of the draft release (v + the version in version.json)
+      - name: Tag e commit della bozza
         id: tag
-        run: echo "tag=v$(jq -r '.versione' version.json)" >>"$GITHUB_OUTPUT"
+        run: |
+          echo "tag=v$(jq -r '.versione' version.json)" >>"$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
 
-  # The apps for that release: APK, Windows installer, latest.json, SHA256SUMS.
-  # Only after a real release; if it fails the release stays as it is and
-  # Actions → App → Run workflow (with the tag and "carica") redoes it.
+  # Build and upload the apps to the draft release, then publish it.
+  # If this fails, the release remains a draft and Actions → App → Run workflow
+  # (with the tag, ref, "carica" and "pubblica") completes and publishes it.
   app:
     needs: rilascia
     if: ${{ !inputs.prova }}
     permissions:
-      contents: write   # add the files to the release
+      contents: write   # upload assets to the draft release and publish it
     uses: ./.github/workflows/app.yml
-    # The signing keys are in the "app" environment: a called workflow sees them only if the caller passes its secrets
-    secrets: inherit
+    # Le chiavi di firma stanno nell'environment "app" dello stesso repository:
+    # serve secrets: inherit per consentire al workflow chiamato di leggerle.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
     with:
       tag: ${{ needs.rilascia.outputs.tag }}
+      ref: ${{ needs.rilascia.outputs.commit }}
       carica: true
+      pubblica: true

@@ -1,0 +1,5 @@
+# File sensibili: richiedono attenzione particolare in revisione
+/.github/ @giosci1994
+/deploy/ @giosci1994
+/**/Dockerfile @giosci1994
+/docker-compose.yml @giosci1994

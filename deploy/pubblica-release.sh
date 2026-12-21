@@ -8,6 +8,7 @@
 # installs it (deploy/rilascio.sh). It can run by hand too, with gh logged in.
 #
 #   deploy/pubblica-release.sh          checks, then publishes v<version>
+#   deploy/pubblica-release.sh --bozza  checks, then creates a draft release (published after app upload)
 #   deploy/pubblica-release.sh --prova  checks and shows the notes, publishes nothing
 #
 # Before publishing it checks that the version is well formed and newer than
@@ -20,7 +21,14 @@
 set -euo pipefail
 
 prova=false
-[ "${1:-}" = "--prova" ] && prova=true
+bozza=false
+for argomento in "$@"; do
+  case "$argomento" in
+    --prova) prova=true ;;
+    --bozza) bozza=true ;;
+    *) echo "::error::opzione non riconosciuta: $argomento"; exit 1 ;;
+  esac
+done
 
 errore() {
   echo "::error::$1"
@@ -80,6 +88,13 @@ fi
 if $prova; then
   echo "Solo prova: nessuna release pubblicata."
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "🧪 Solo prova: nessuna release pubblicata." >>"$GITHUB_STEP_SUMMARY"
+  exit 0
+fi
+
+if $bozza; then
+  gh release create "$tag" --draft --target "$commit" --title "$tag" --notes-file "$note" --generate-notes
+  echo "Creata bozza $tag: verrà pubblicata dopo il caricamento degli eseguibili."
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "📝 Creata bozza $tag: in attesa degli eseguibili prima della pubblicazione." >>"$GITHUB_STEP_SUMMARY"
   exit 0
 fi
 

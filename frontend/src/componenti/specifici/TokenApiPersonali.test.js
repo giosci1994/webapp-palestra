@@ -32,7 +32,7 @@ describe('TokenApiPersonali', () => {
       tokenCreatoIniziale: {
         id: 1,
         nome: 'Claude',
-        token: 'gm_ro_11112222abcdef1234567890'
+        token: 'gm_ro_11112222abcdef1234567890' // gitleaks:allow
       }
     });
     expect(html).toContain('Claude');
