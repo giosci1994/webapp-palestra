@@ -2,14 +2,14 @@
 # (a Tauri window with its installer, desktop/). Both only show the site, which
 # keeps updating itself like the PWA.
 #
-# - Called by rilascia.yml after a release is published: builds, signs and
-#   adds the files to that release (gymmaster-android.apk,
-#   gymmaster-windows-setup.exe and its .sig, latest.json for the Windows
-#   updater, SHA256SUMS). The site is already updated by then: if this fails,
-#   nothing else is touched, and it can be run again by hand.
-# - By hand (Actions → App → Run workflow): with a tag and "carica", redoes the
-#   files of that release; without "carica" it only builds, and the files are
-#   the run's artifacts (to try them on a phone and a PC first).
+# - Called by rilascia.yml on a draft release: builds, signs and adds the files
+#   to that draft (gymmaster-android.apk, gymmaster-windows-setup.exe and its
+#   .sig, latest.json for the Windows updater, SHA256SUMS), then publishes the
+#   immutable release. If this fails, the release stays a draft and can be
+#   completed by hand with Actions → App → Run workflow.
+# - By hand (Actions → App → Run workflow): with a tag, ref, "carica" and
+#   "pubblica", completes a draft release; without "carica" it only builds,
+#   and the files are the run's artifacts (to try on a phone and a PC first).
 # - On pull requests that touch the apps: the same build, with throwaway keys
 #   made in the job and no secret, no upload. Those APKs and installers are
 #   for testing only: their signatures are not the real ones.
@@ -26,18 +26,35 @@ on:
         description: 'Tag of the release to add the files to (v + version)'
         type: string
         required: true
+      ref:
+        description: 'Commit SHA or ref to checkout (used while the release is still a draft)'
+        type: string
+        required: false
+        default: ''
       carica:
         description: 'Upload the files to the release'
         type: boolean
         default: true
+      pubblica:
+        description: 'Publish the draft release after uploading the files'
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       tag:
         description: 'Tag della release (es. v1.7.0). Vuoto: il branch scelto, solo artefatti'
         type: string
         default: ''
+      ref:
+        description: 'Commit o branch da cui fare build (opzionale: utile per completare una bozza)'
+        type: string
+        default: ''
       carica:
         description: 'Carica i file nella release del tag (senza: solo artefatti)'
+        type: boolean
+        default: false
+      pubblica:
+        description: 'Pubblica la bozza dopo il caricamento dei file'
         type: boolean
         default: false
   pull_request:
@@ -46,8 +63,7 @@ on:
       - 'desktop/**'
       - '.github/workflows/app.yml'
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: app-${{ inputs.tag || github.ref }}
@@ -60,13 +76,16 @@ env:
 jobs:
   versione:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       versione: ${{ steps.versione.outputs.versione }}
       tag: ${{ steps.versione.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ inputs.ref || inputs.tag }}
+          persist-credentials: false
       - name: Versione da version.json
         id: versione
         env:
@@ -88,17 +107,20 @@ jobs:
   android:
     needs: versione
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     environment: ${{ github.event_name != 'pull_request' && 'app' || '' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ inputs.ref || inputs.tag }}
+          persist-credentials: false
       # Bubblewrap and the Android tools want JDK 17, not newer
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 17
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - name: Il pacchetto è quello di assetlinks.json
@@ -144,7 +166,7 @@ jobs:
       - name: Cancella la chiave
         if: always()
         run: rm -f "$RUNNER_TEMP/android.keystore"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android
           path: uscita/gymmaster-android.apk
@@ -154,16 +176,19 @@ jobs:
   windows:
     needs: versione
     runs-on: windows-latest
+    permissions:
+      contents: read
     environment: ${{ github.event_name != 'pull_request' && 'app' || '' }}
     defaults:
       run:
         shell: bash
         working-directory: desktop
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.tag }}
-      - uses: actions/setup-node@v7
+          ref: ${{ inputs.ref || inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -215,7 +240,7 @@ jobs:
       - name: Cancella la chiave di prova
         if: always()
         run: rm -f "$RUNNER_TEMP/prova.key" "$RUNNER_TEMP/prova.key.pub"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows
           path: uscita/
@@ -228,7 +253,7 @@ jobs:
     needs: [versione, android, windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: uscita
           merge-multiple: true
@@ -237,7 +262,7 @@ jobs:
         run: |
           sha256sum gymmaster-android.apk gymmaster-windows-setup.exe gymmaster-windows-setup.exe.sig latest.json >SHA256SUMS
           cat SHA256SUMS
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: gymmaster-app-${{ needs.versione.outputs.versione }}${{ env.PROVA == 'true' && '-prova' || '' }}
           path: uscita/
@@ -249,9 +274,9 @@ jobs:
     if: inputs.carica
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # add the files to the release
+      contents: write   # add the files to the release and optionally publish it
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: gymmaster-app-${{ needs.versione.outputs.versione }}
           path: uscita
@@ -259,9 +284,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.versione.outputs.tag }}
+          PUBBLICA: ${{ inputs.pubblica }}
         run: |
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null || { echo "::error::la release $TAG non c'è"; exit 1; }
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
             uscita/gymmaster-android.apk uscita/gymmaster-windows-setup.exe \
             uscita/gymmaster-windows-setup.exe.sig uscita/latest.json uscita/SHA256SUMS
-          echo "✅ App caricate in $TAG" >>"$GITHUB_STEP_SUMMARY"
+          if [ "$PUBBLICA" = "true" ]; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false
+            echo "✅ App caricate e release $TAG pubblicata" >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "✅ App caricate in $TAG" >>"$GITHUB_STEP_SUMMARY"
+          fi

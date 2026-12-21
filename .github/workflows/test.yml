@@ -2,8 +2,9 @@
 # Backend: unit and integration tests, with throwaway Postgres and Redis
 # started by Docker Compose as locally (backend/test/esegui.js).
 # Frontend: lint, tests and build.
-# Images: the production Docker images are built and the backend
-# really starts (.github/immagini/docker-compose.yml).
+# Images: the production Docker images are built, the backend really starts
+# (.github/immagini/docker-compose.yml) and Trivy scans the built images.
+# Security: zizmor audits workflows and gitleaks scans for leaked secrets.
 # Release: the script that installs releases on the server (deploy/rilascio.sh).
 name: Test
 
@@ -13,8 +14,7 @@ on:
     branches: [master]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 # A new push to the same branch cancels the previous run
 concurrency:
@@ -24,13 +24,17 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       # Node 22 like the backend image (node:22-slim)
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -41,12 +45,16 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -68,11 +76,15 @@ jobs:
     # as in production; bot and scraper (which need Telegram and the
     # internet) are built and their code must load.
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: .github/immagini
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: docker compose --profile controlli build
       - run: docker compose up -d --wait --wait-timeout 300 backend
       - name: Il backend risponde
@@ -82,19 +94,82 @@ jobs:
         run: docker compose --profile controlli run --rm --no-deps bot sh -c "node --check bot.js && node --input-type=module -e \"await import('./testi.js')\""
       - name: Il codice dello scraper si carica
         run: docker compose --profile controlli run --rm --no-deps --entrypoint node scraper --check scraper-affluenza.js
+      - name: Scansione vulnerabilità immagine backend (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: gymmaster-immagini-backend:latest
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+      - name: Scansione vulnerabilità immagine bot (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: gymmaster-immagini-bot:latest
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+      - name: Scansione vulnerabilità immagine scraper (Trivy, informativa)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: gymmaster-immagini-scraper:latest
+          format: table
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
       - name: Log dei container
         if: failure()
         run: docker compose logs
       - if: always()
         run: docker compose --profile controlli down -v
 
+  sicurezza-workflow:
+    name: Audit workflow GitHub Actions (zizmor)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Esegui zizmor sui workflow
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
+          min-severity: medium
+
+  secret-scanning:
+    name: Secret scanning (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Esegui gitleaks sui file del repository
+        run: |
+          set -euo pipefail
+          VER="8.30.1"
+          SHA256="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          echo "${SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks dir --redact --verbose .
+
   rilascio:
     # The release scripts: the one that installs on the server (unattended in
     # production) and the one behind the "Rilascia" button. shellcheck and
     # their tests, with fake docker, curl, npm, npx and gh on test repositories
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: shellcheck deploy/*.sh deploy/test/*.sh android/*.sh
       - run: bash deploy/test/rilascio.test.sh
       - run: bash deploy/test/pubblica-release.test.sh
