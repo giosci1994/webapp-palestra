@@ -23,7 +23,7 @@ describe('tokenPersonali helpers', () => {
       'curl -H "Authorization: Bearer gm_ro_..." "https://gym.example/api/v1/utenti/dati-allenamento"'
     );
     expect(comandoCurlDatiAllenamento('https://gym.example', 'gm_ro_abc')).toBe(
-      'curl -H "Authorization: Bearer gm_ro_abc" "https://gym.example/api/v1/utenti/dati-allenamento"'
+      'curl -H "Authorization: Bearer gm_ro_abc" "https://gym.example/api/v1/utenti/dati-allenamento"' // gitleaks:allow
     );
   });
 });

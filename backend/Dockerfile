@@ -41,6 +41,11 @@ COPY version.json ../version.json
 # Make sure the binaries are executable
 RUN chmod -R +x node_modules/.bin/
 
+# Remove package managers not needed at runtime (reduces attack surface / Trivy noise)
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 # Non-root user for security
 USER node
 
