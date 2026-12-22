@@ -69,6 +69,33 @@ describe('the next plan', () => {
     assert.equal(await consiglio(), null);
   });
 
+  it('the only plan done is deleted, or taken out: it goes on from there', async () => {
+    const { id } = (await crea()).corpo.dati;
+    await fatta(b, 5);
+    await chiedi('PUT', `/rotazioni/${id}`, { schede: [a.id, c.id] });
+    assert.equal(await prossima(), 'Legs');
+    await chiedi('PUT', `/rotazioni/${id}`, { schede: [a.id, b.id, c.id] });
+    await prisma.rotazione.update({ where: { id }, data: { saltataSchedaId: null, saltataIl: null } });
+    assert.equal(await prossima(), 'Legs');
+    await chiedi('DELETE', `/schede/${b.id}`);
+    assert.equal(await prossima(), 'Legs');
+  });
+
+  it('the first one is deleted after doing it: the second is next', async () => {
+    await crea();
+    await fatta(a, 5);
+    await chiedi('DELETE', `/schede/${a.id}`);
+    assert.equal(await prossima(), 'Pull');
+  });
+
+  it('deleting one that is not the last done moves nothing', async () => {
+    await crea();
+    await fatta(b, 5);
+    await chiedi('DELETE', `/schede/${a.id}`);
+    assert.equal(await prossima(), 'Legs');
+    assert.equal((await prisma.rotazione.findFirst()).saltataSchedaId, null);
+  });
+
   it('a global plan that goes back to personal leaves the rotation', async () => {
     const globale = await creaScheda(altro, [panca], { titolo: 'Globale', visibilita: 'GLOBALE' });
     await crea([a, globale, c]);
@@ -89,6 +116,15 @@ describe('skip this one', () => {
     assert.equal((await salta(id, c)).corpo.dati.prossima.titolo, 'Push');
     await creaSessione(utente, a, { inizio: new Date(Date.now() - 1000), durataMinuti: 1 });
     assert.equal(await prossima(), 'Pull');
+  });
+
+  it('two in a row, then the second is deleted: the first does not come back', async () => {
+    const { id } = (await crea()).corpo.dati;
+    await fatta(a, 5);
+    await salta(id, b);
+    await salta(id, c);
+    await chiedi('DELETE', `/schede/${c.id}`);
+    assert.equal(await prossima(), 'Push');
   });
 
   it('a double tap skips only one', async () => {

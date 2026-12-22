@@ -22,8 +22,9 @@ import RigaRotazione from './RigaRotazione.jsx';
 export default function SezioneRotazioni({ clienteId, versione = 0 }) {
   const { t } = useLingua();
   const base = clienteId ? `/pt/clienti/${clienteId}/rotazioni` : '/rotazioni';
-  // null until loaded: the section shows up only with its data
+  // null until loaded: the section shows up with its data, or if they do not arrive
   const [dati, setDati] = useState(null);
+  const [nonLetto, setNonLetto] = useState(false);
   // The rotation in the editor: null closed, 'nuova' a new one
   const [inModifica, setInModifica] = useState(null);
   const [occupato, setOccupato] = useState(false);
@@ -34,19 +35,25 @@ export default function SezioneRotazioni({ clienteId, versione = 0 }) {
     : Promise.all([api.get(base), api.get(`${base}/schede`)]).then(([r, s]) => ({ rotazioni: r.dati, schede: s.dati }))
   ), [base, clienteId]);
 
+  const arrivati = useCallback(nuovi => { setDati(nuovi); setNonLetto(false); }, []);
+  const nonArrivati = useCallback(err => {
+    console.error('Error loading the rotations:', err);
+    setNonLetto(true);
+  }, []);
+
   useEffect(() => {
     let annullato = false;
     leggi()
-      .then(d => { if (!annullato) setDati(d); })
-      .catch(err => console.error('Error loading the rotations:', err));
+      .then(d => { if (!annullato) arrivati(d); })
+      .catch(err => { if (!annullato) nonArrivati(err); });
     return () => { annullato = true; };
-  }, [leggi, versione]);
+  }, [leggi, versione, arrivati, nonArrivati]);
 
   // Every change can move the others (only one is active): the list is read again
   const cambia = async azione => {
     await azione();
     // Saved: if only the reading fails, sending it again would save it twice
-    await leggi().then(setDati).catch(err => console.error('Error loading the rotations:', err));
+    await leggi().then(arrivati).catch(nonArrivati);
   };
   const cambiaQui = async azione => {
     setOccupato(true);
@@ -55,8 +62,8 @@ export default function SezioneRotazioni({ clienteId, versione = 0 }) {
   };
   const cambiaEChiudi = azione => cambia(azione).then(() => setInModifica(null));
 
-  if (!dati) return null;
-  const { rotazioni, schede } = dati;
+  if (!dati && !nonLetto) return null;
+  const { rotazioni, schede } = dati ?? { rotazioni: [], schede: [] };
   const esistente = inModifica === 'nuova' ? null : inModifica;
 
   return (
@@ -65,14 +72,16 @@ export default function SezioneRotazioni({ clienteId, versione = 0 }) {
         <Repeat size={20} className="text-[var(--accent)] shrink-0" aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <h2 id="titolo-rotazioni" className="text-sm font-bold">{t('rotazione.titolo')}</h2>
-          {rotazioni.length === 0 && (
+          {dati && rotazioni.length === 0 && (
             <p className="text-xs text-[var(--testo-secondario)]">{t(clienteId ? 'rotazione.vuotaCliente' : 'rotazione.vuota')}</p>
           )}
         </div>
-        <button type="button" onClick={() => setInModifica('nuova')}
-          className="text-xs font-semibold px-3 py-2 rounded-lg bg-[var(--accent-dim)] text-[var(--accent)] inline-flex items-center gap-1 shrink-0">
-          <Plus size={14} aria-hidden="true" />{t('rotazione.crea')}
-        </button>
+        {dati && (
+          <button type="button" onClick={() => setInModifica('nuova')}
+            className="text-xs font-semibold px-3 py-2 rounded-lg bg-[var(--accent-dim)] text-[var(--accent)] inline-flex items-center gap-1 shrink-0">
+            <Plus size={14} aria-hidden="true" />{t('rotazione.crea')}
+          </button>
+        )}
       </div>
 
       {rotazioni.length > 0 && (
@@ -95,6 +104,15 @@ export default function SezioneRotazioni({ clienteId, versione = 0 }) {
               </>}
             </RigaRotazione>
           ))}
+        </div>
+      )}
+      {nonLetto && (
+        <div role="alert" className="flex items-center justify-between gap-3 mt-3">
+          <p className="text-xs text-[var(--pericolo)]">{t('comune.erroreCaricamento')}</p>
+          <button type="button" disabled={occupato} onClick={() => cambiaQui(() => {})}
+            className="text-xs font-semibold px-3 py-2 rounded-lg border border-[var(--bordo-light)] text-[var(--testo-secondario)] shrink-0 disabled:opacity-50">
+            {t('comune.riprova')}
+          </button>
         </div>
       )}
       {errore && <p role="alert" className="text-xs text-[var(--pericolo)] mt-2">{errore}</p>}
