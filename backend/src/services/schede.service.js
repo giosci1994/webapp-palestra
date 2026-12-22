@@ -4,6 +4,7 @@
 
 import prisma from '../config/database.js';
 import { chiudiAperta } from './conclusioneSessione.service.js';
+import { togliDalleRotazioni } from './rotazioni.service.js';
 import { normalizzaGruppi } from '../utils/superset.js';
 import { ErroreValidazione } from '../utils/errori.js';
 import { t } from '../i18n/index.js';
@@ -81,7 +82,8 @@ export function mappaAlternative(alternative) {
  * DELETE SET NULL). Before, they went with the plan, and with them the
  * history, statistics and records of whoever had trained with it.
  * Its exercises and calendar entries go with it. Workouts still open on it
- * are closed first: the workout page needs the plan.
+ * are closed first: the workout page needs the plan. The rotations it is in
+ * go on from where they were.
  * @returns {Promise<boolean>} false if the plan does not exist
  */
 export async function eliminaScheda(id) {
@@ -91,10 +93,12 @@ export async function eliminaScheda(id) {
   const aperte = await prisma.sessioneAllenamento.findMany({ where: { schedaId: id, dataFine: null }, select: { id: true } });
   for (const aperta of aperte) await chiudiAperta(aperta.id);
 
-  await prisma.$transaction([
-    prisma.sessioneAllenamento.updateMany({ where: { schedaId: id, titolo: null }, data: { titolo: scheda.titolo } }),
-    prisma.schedaAllenamento.delete({ where: { id } })
-  ]);
+  // The time limit is for a global plan, in the rotations of many users
+  await prisma.$transaction(async tx => {
+    await togliDalleRotazioni(tx, id);
+    await tx.sessioneAllenamento.updateMany({ where: { schedaId: id, titolo: null }, data: { titolo: scheda.titolo } });
+    await tx.schedaAllenamento.delete({ where: { id } });
+  }, { timeout: 30000 });
   return true;
 }
 

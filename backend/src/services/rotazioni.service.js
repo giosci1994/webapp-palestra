@@ -63,6 +63,31 @@ async function ultimaFatta(rotazione, ids, adesso, db) {
 }
 
 /**
+ * What to save when plans leave the rotation: if the one done or skipped last
+ * goes, the plan before it takes its place, so the next one stays the same.
+ */
+async function tieniIlPunto(rotazione, restano, db) {
+  const ids = rotazione.schede.map(v => v.scheda.id);
+  const adesso = new Date();
+  const ultima = await ultimaFatta(rotazione, ids, adesso, db);
+  if (ultima === null || restano.includes(ultima)) return {};
+  const i = ids.indexOf(ultima);
+  const precedente = [...ids.slice(0, i).reverse(), ...ids.slice(i + 1).reverse()].find(id => restano.includes(id));
+  return precedente ? { saltataSchedaId: precedente, saltataIl: adesso } : {};
+}
+
+/** To call in the transaction that deletes a plan, before deleting it */
+export async function togliDalleRotazioni(tx, schedaId) {
+  const rotazioni = await tx.rotazione.findMany({ where: { schede: { some: { schedaId } } }, select: { id: true, utenteId: true } });
+  for (const { id, utenteId } of rotazioni) {
+    const rotazione = await trova(tx, utenteId, id);
+    const restano = rotazione.schede.map(v => v.scheda.id).filter(altra => altra !== schedaId);
+    const data = await tieniIlPunto(rotazione, restano, tx);
+    if (data.saltataSchedaId) await tx.rotazione.update({ where: { id }, data });
+  }
+}
+
+/**
  * The rotation as the app gets it, with the next plan if it is active.
  * Inside a transaction pass its `db`: asking the pool for a second connection
  * while holding the lock leaves many requests waiting for each other.
@@ -147,14 +172,16 @@ export async function creaRotazione(utenteId, { nome, schede, attiva = true }, {
 export async function modificaRotazione(utenteId, id, { nome, schede, attiva }, { trainerId } = {}) {
   const { aggiornata, appenaAttivata } = await inEsclusiva(utenteId, async tx => {
     const prima = await trova(tx, utenteId, id, trainerId);
+    let punto = {};
     if (schede) {
       await verificaSchede(tx, utenteId, schede, trainerId, prima.schede.map(v => v.scheda.id));
+      punto = await tieniIlPunto(prima, schede, tx);
       await tx.rotazioneScheda.deleteMany({ where: { rotazioneId: id } });
     }
     if (attiva) await spegniAltre(tx, utenteId, id);
     const dopo = await tx.rotazione.update({
       where: { id },
-      data: { nome, attiva, ...(schede && { schede: { create: voci(schede) } }) },
+      data: { nome, attiva, ...punto, ...(schede && { schede: { create: voci(schede) } }) },
       include: conSchede(utenteId)
     });
     return { aggiornata: dopo, appenaAttivata: dopo.attiva && !prima.attiva };
