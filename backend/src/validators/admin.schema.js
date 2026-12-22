@@ -37,12 +37,33 @@ const siNo = z.custom(valore => valore === null || typeof valore === 'boolean' |
 
 // --- Gyms ---
 
+/** The most weights in a gym's list, and the heaviest plate and dumbbell, in kg (as in the app) */
+const VOCI_MASSIME = 100;
+const DISCO_MASSIMO = 50;
+const MANUBRIO_MASSIMO = 100;
+
+/**
+ * A list of weights in kg: above 0, at most two decimals. Saved without
+ * duplicates and lightest first; an empty list goes back to the standard ones.
+ */
+const elencoPesi = (massimo, messaggio) => z
+  .custom(valore => Array.isArray(valore) && valore.length <= VOCI_MASSIME && valore.every(peso =>
+    typeof peso === 'number' && peso > 0 && peso <= massimo && Math.round(peso * 100) / 100 === peso), messaggio)
+  .transform(valore => [...new Set(valore)].sort((a, b) => a - b))
+  .optional();
+
+const pesiPalestra = {
+  dischiKg: elencoPesi(DISCO_MASSIMO, 'adminSchema.dischiNonValidi'),
+  manubriKg: elencoPesi(MANUBRIO_MASSIMO, 'adminSchema.manubriNonValidi')
+};
+
 export const schemaCreaPalestra = z.object({
   nomeCatena: testoObbligatorio(200),
   citta: testoObbligatorio(200),
   indirizzo: testoObbligatorio(300),
   nazione: testoFacoltativo(100),
-  googlePlaceId: testoFacoltativo(300)
+  googlePlaceId: testoFacoltativo(300),
+  ...pesiPalestra
 }, corpo);
 
 /** Only the fields sent are changed; the ones the database requires cannot be emptied */
@@ -51,7 +72,8 @@ export const schemaAggiornaPalestra = z.object({
   citta: testoObbligatorio(200).optional(),
   indirizzo: testoObbligatorio(300).optional(),
   nazione: z.string({ error: 'adminSchema.testoNonValido' }).max(100, 'adminSchema.testoTroppoLungo').optional(),
-  googlePlaceId: testoFacoltativo(300)
+  googlePlaceId: testoFacoltativo(300),
+  ...pesiPalestra
 }, corpo);
 
 // --- Equipment ---

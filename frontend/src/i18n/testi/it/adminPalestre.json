@@ -8,5 +8,16 @@
   "nazione": "Nazione",
   "googlePlaceId": "Google Place ID (opzionale — per affluenza)",
   "crea": "Crea",
-  "affluenzaAttiva": "· Affluenza attiva"
+  "affluenzaAttiva": "· Affluenza attiva",
+  "pesi": {
+    "dischi": "Dischi (kg)",
+    "manubri": "Manubri (kg)",
+    "vuotoDischi": "Vuoto: 25, 20, 15, 10, 5, 2,5 e 1,25 kg",
+    "vuotoManubri": "Vuoto: di 2 kg in 2 kg",
+    "aggiungi": "Aggiungi",
+    "esempioDischi": "Es. 20 10 2,5",
+    "esempioManubri": "Es. 12 14 17,5",
+    "togli": "Togli {kg} kg",
+    "nonValido": "Scrivi pesi tra 0 e {massimo} kg, separati da uno spazio (al massimo {voci})"
+  }
 }

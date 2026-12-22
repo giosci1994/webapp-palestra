@@ -392,6 +392,9 @@ model Palestra {
   indirizzo       String
   nazione         String @default("Italia")
   googlePlaceId   String? @map("google_place_id")
+  // Plates and dumbbells in kg, set by the admin; empty: the app's standard ones
+  dischiKg        Float[] @default([]) @map("dischi_kg")
+  manubriKg       Float[] @default([]) @map("manubri_kg")
 
   utenti          Utente[]
   attrezzature    PalestraAttrezzatura[]

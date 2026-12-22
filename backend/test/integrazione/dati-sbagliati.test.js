@@ -29,7 +29,7 @@ const CAMPI = [
   'clienteId', 'schedaId', 'esercizioId', 'destinatarioId', 'trainerId', 'utenteId', 'esercizi', 'serie',
   'ruolo', 'stato', 'tipo', 'punti', 'ordine', 'durataMinuti', 'completato', 'messaggio', 'contenuto', 'testo',
   'gruppoMuscoloPrimario', 'gruppoMuscoloSecondario', 'attrezzaturaRichiestaId', 'attrezzaturaSuggerita',
-  'descrizione', 'linkVideo', 'nomeCatena', 'citta', 'indirizzo', 'nazione', 'googlePlaceId', 'categoria',
+  'descrizione', 'linkVideo', 'nomeCatena', 'citta', 'indirizzo', 'nazione', 'googlePlaceId', 'dischiKg', 'manubriKg', 'categoria',
   'muscoliBersaglio', 'visibile', 'priorita', 'motivoRifiuto', 'livello', 'attiva', 'sottotitolo',
   'dataNascita', 'pesoKg', 'altezzaCm', 'genere', 'bio', 'obiettivoFitness', 'immagineProfilo',
   'preferenzeVisibilita', 'gamificationAttiva', 'moduliSpenti', 'tipoAccount', 'anniEsperienza', 'specializzazioni',

@@ -24,6 +24,7 @@ import { diLavoro, contaDiLavoro, volumeDi, ordinaSerie, rampaRiscaldamento, pes
 import { SECONDI_MAX, forbiceSecondi, forbiceDelCronometro, statoCronometro, richiestaDellaVoce, testoSerieATempo, formattaRecord, formattaSecondi, zavorraDi } from '../utils/serieATempo.js';
 import { usePushNotifiche } from '../hooks/usePushNotifiche.js';
 import { bilanciereDi, dischiPerLato, descriviDischi } from '../utils/dischi.js';
+import { dischiDi, manubriPer } from '../utils/pesiPalestra.js';
 import { useWakeLock } from '../hooks/useWakeLock.js';
 import { useTimer, formattaTempo } from '../hooks/useTimer.js';
 import { leggiRecupero, salvaRecupero, togliRecupero } from '../utils/recupero.js';
@@ -648,19 +649,22 @@ export default function WorkoutLive() {
     && (conSegno ? (pesoFormCorrente >= -500 && pesoFormCorrente <= 1000) : (pesoFormCorrente >= 0 && pesoFormCorrente <= 1000))
   );
   const dischi = bilanciere
-    ? dischiPerLato(conSegno ? (pesoFormCorrente > 0 ? String(pesoFormCorrente) : '') : form.peso, bilanciere.peso)
+    ? dischiPerLato(conSegno ? (pesoFormCorrente > 0 ? String(pesoFormCorrente) : '') : form.peso, bilanciere.peso, dischiDi(utente?.palestra))
     : null;
 
   // Today's weight (and sets, or time) from the exercise's progression rule over
   // the last times: the double one when it has none (utils/progressione.js).
   // A timed exercise has a proposal only with the timed rule.
-  const incremento = incrementoPer(esercizioAttuale?.esercizio);
+  // The steps are those of the user's gym, when the admin has set its plates and dumbbells.
+  const incremento = incrementoPer(esercizioAttuale?.esercizio, utente?.palestra);
+  const manubri = manubriPer(esercizioAttuale?.esercizio, utente?.palestra);
   const regolaProgressione = isCardio ? null : regolaDellaVoce(esercizioAttuale);
   const proposta = isCardio || (aTempo && regolaProgressione !== 'TEMPO') ? null : propostaCarico({
     storico: caricoPrecedente?.storico ?? [],
     serieTarget: esercizioAttuale?.serieTarget,
     repTarget: esercizioAttuale?.repTarget,
     incremento,
+    manubri,
     scalaSforzo,
     regola: regolaProgressione,
     serieMax: esercizioAttuale?.serieMax,
@@ -722,7 +726,7 @@ export default function WorkoutLive() {
   const pesoScaldato = Math.max(0, ...riscaldamenti.map(s => s.pesoEffettivo));
   const rampa = isCardio || aTempo || lavoroIniziato
     ? []
-    : rampaRiscaldamento(pesoDiLavoro, { incremento, minimo: bilanciere?.peso ?? 0 }).filter(p => p.peso > pesoScaldato);
+    : rampaRiscaldamento(pesoDiLavoro, { incremento, minimo: bilanciere?.peso ?? 0, manubri }).filter(p => p.peso > pesoScaldato);
   // The drop sets of the current set: weight/reps rows below the main one
   const drop = form.drop ?? [];
   const dropIncompleto = drop.some(d => (d.peso === '') !== (d.rep === ''));
@@ -744,7 +748,7 @@ export default function WorkoutLive() {
   const aggiungiDrop = () => setForm(p => {
     const righe = p.drop ?? [];
     const base = righe.length ? righe[righe.length - 1].peso : (conSegno ? pesoFormCorrente : p.peso);
-    const proposto = pesoDrop(base, incremento);
+    const proposto = pesoDrop(base, incremento, manubri);
     return { ...p, drop: [...righe, { peso: proposto != null ? String(proposto) : '', rep: '' }] };
   });
   const cambiaDrop = (indice, campo, valore) =>
@@ -841,6 +845,7 @@ export default function WorkoutLive() {
           rpeFatto: datiSerie.rpe,
           rpeTarget: esercizioAttuale?.rpeTarget,
           incremento,
+          manubri,
           tipoCarico: tipoCaricoCorrente,
           scalaSforzo
         })

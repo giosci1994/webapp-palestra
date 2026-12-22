@@ -93,6 +93,28 @@ describe('gyms', () => {
   });
 });
 
+describe("a gym's plates and dumbbells", () => {
+  const valida = { nomeCatena: 'FitClub', citta: 'Roma', indirizzo: 'Via 1' };
+
+  it('a wrong list is a 400 in the right language and the gym stays as it was', async () => {
+    const { dati } = (await comeAdmin('POST', '/admin/palestre', { ...valida, dischiKg: [20], manubriKg: [12] })).corpo;
+    for (const [campo, valore] of [
+      ['dischiKg', [0]], ['dischiKg', [-5]], ['dischiKg', [50.5]], ['dischiKg', ['20']], ['dischiKg', [1.255]], ['dischiKg', 20],
+      ['dischiKg', null], ['dischiKg', [null]], ['manubriKg', [100.5]], ['manubriKg', { x: 1 }],
+      ['manubriKg', Array.from({ length: 101 }, () => 10)]
+    ]) {
+      const nota = `${campo} = ${JSON.stringify(valore).slice(0, 20)}`;
+      assertCampoNonValido(await comeAdmin('PUT', `/admin/palestre/${dati.id}`, { [campo]: valore }), campo, nota);
+      assertCampoNonValido(await comeAdmin('POST', '/admin/palestre', { ...valida, [campo]: valore }), campo, nota);
+    }
+    const inglese = await comeAdmin('PUT', `/admin/palestre/${dati.id}`, { dischiKg: [51] }, 'en');
+    assert.equal(inglese.corpo.messaggio, 'Plates must be a list of weights between 0 and 50 kg, with at most two decimals');
+    const salvata = await prisma.palestra.findUnique({ where: { id: dati.id } });
+    assert.deepEqual([salvata.dischiKg, salvata.manubriKg], [[20], [12]]);
+    assert.equal(await prisma.palestra.count(), 1);
+  });
+});
+
 describe('deleting an exercise', () => {
   it('in a plan: 409 saying so, in both languages, and the exercise stays', async () => {
     const esercizio = await creaEsercizio();

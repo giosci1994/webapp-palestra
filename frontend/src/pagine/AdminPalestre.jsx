@@ -3,6 +3,19 @@ import { Pencil, Trash2, MapPin, Wrench } from 'lucide-react';
 import { api } from '../config/api.js';
 import { useLingua } from '../hooks/useLingua.js';
 import { motion, AnimatePresence } from 'framer-motion';
+import ElencoPesi from '../componenti/specifici/ElencoPesi.jsx';
+import { DISCO_MASSIMO, MANUBRIO_MASSIMO, pesiConScritti } from '../utils/pesiPalestra.js';
+
+/** The form of a new gym, or of the one given */
+const formDi = (p = null) => ({
+  nomeCatena: p?.nomeCatena ?? '',
+  citta: p?.citta ?? '',
+  indirizzo: p?.indirizzo ?? '',
+  nazione: p?.nazione ?? 'Italia',
+  googlePlaceId: p?.googlePlaceId || '',
+  dischi: { pesi: p?.dischiKg ?? [], testo: '' },
+  manubri: { pesi: p?.manubriKg ?? [], testo: '' }
+});
 
 export default function AdminPalestre() {
   const { t } = useLingua();
@@ -10,7 +23,7 @@ export default function AdminPalestre() {
   const [caricamento, setCaricamento] = useState(true);
   const [mostraForm, setMostraForm] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [form, setForm] = useState({ nomeCatena: '', citta: '', indirizzo: '', nazione: 'Italia', googlePlaceId: '' });
+  const [form, setForm] = useState(formDi);
 
   // On first load with the spinner; after an edit the list updates in place
   const caricaPalestre = useCallback(() => api.get('/palestre')
@@ -21,15 +34,23 @@ export default function AdminPalestre() {
   useEffect(() => { caricaPalestre(); }, [caricaPalestre]);
 
   const apriForm = (p = null) => {
-    if (p) { setEditId(p.id); setForm({ nomeCatena: p.nomeCatena, citta: p.citta, indirizzo: p.indirizzo, nazione: p.nazione, googlePlaceId: p.googlePlaceId || '' }); }
-    else { setEditId(null); setForm({ nomeCatena: '', citta: '', indirizzo: '', nazione: 'Italia', googlePlaceId: '' }); }
+    setEditId(p?.id ?? null);
+    setForm(formDi(p));
     setMostraForm(true);
   };
 
   const salva = async () => {
+    const { dischi, manubri, ...campi } = form;
+    const dischiKg = pesiConScritti(dischi, DISCO_MASSIMO);
+    const manubriKg = pesiConScritti(manubri, MANUBRIO_MASSIMO);
+    if (!dischiKg || !manubriKg) {
+      setForm(f => ({ ...f, dischi: { ...f.dischi, errore: !dischiKg }, manubri: { ...f.manubri, errore: !manubriKg } }));
+      return;
+    }
     try {
-      if (editId) await api.put(`/admin/palestre/${editId}`, form);
-      else await api.post('/admin/palestre', form);
+      const corpo = { ...campi, dischiKg, manubriKg };
+      if (editId) await api.put(`/admin/palestre/${editId}`, corpo);
+      else await api.post('/admin/palestre', corpo);
       setMostraForm(false); caricaPalestre();
     } catch (err) { alert(err.message); }
   };
@@ -56,6 +77,10 @@ export default function AdminPalestre() {
                 <input type="text" value={form.nazione} onChange={e => setForm(p => ({...p, nazione: e.target.value}))} className="campo-input" placeholder={t('adminPalestre.nazione')} />
               </div>
               <input type="text" value={form.googlePlaceId} onChange={e => setForm(p => ({...p, googlePlaceId: e.target.value}))} className="campo-input mt-3" placeholder={t('adminPalestre.googlePlaceId')} />
+              <ElencoPesi etichetta={t('adminPalestre.pesi.dischi')} vuoto={t('adminPalestre.pesi.vuotoDischi')} esempio={t('adminPalestre.pesi.esempioDischi')}
+                          valore={form.dischi} massimo={DISCO_MASSIMO} onCambia={dischi => setForm(f => ({ ...f, dischi }))} />
+              <ElencoPesi etichetta={t('adminPalestre.pesi.manubri')} vuoto={t('adminPalestre.pesi.vuotoManubri')} esempio={t('adminPalestre.pesi.esempioManubri')}
+                          valore={form.manubri} massimo={MANUBRIO_MASSIMO} onCambia={manubri => setForm(f => ({ ...f, manubri }))} />
               <div className="flex gap-2 mt-3">
                 <button onClick={salva} disabled={!form.nomeCatena || !form.citta || !form.indirizzo} className="btn-primario">{editId ? t('comune.salva') : t('adminPalestre.crea')}</button>
                 <button onClick={() => setMostraForm(false)} className="btn-secondario">{t('comune.annulla')}</button>

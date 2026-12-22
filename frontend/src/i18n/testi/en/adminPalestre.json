@@ -8,5 +8,16 @@
   "nazione": "Country",
   "googlePlaceId": "Google Place ID (optional — for crowd levels)",
   "crea": "Create",
-  "affluenzaAttiva": "· Crowd tracking on"
+  "affluenzaAttiva": "· Crowd tracking on",
+  "pesi": {
+    "dischi": "Plates (kg)",
+    "manubri": "Dumbbells (kg)",
+    "vuotoDischi": "Empty: 25, 20, 15, 10, 5, 2.5 and 1.25 kg",
+    "vuotoManubri": "Empty: in 2 kg steps",
+    "aggiungi": "Add",
+    "esempioDischi": "E.g. 20 10 2.5",
+    "esempioManubri": "E.g. 12 14 17.5",
+    "togli": "Remove {kg} kg",
+    "nonValido": "Enter weights between 0 and {massimo} kg, separated by a space (at most {voci})"
+  }
 }

@@ -13,7 +13,10 @@
     "tempoZavorra": "Massimo di {max} s raggiunto (l'ultima volta {fatte}{carico}): si aggiungono {incremento} kg e si riparte da {min} s",
     "conZavorra": "con {peso} kg",
     "tempoScarico": "Oggi usa {peso} kg di zavorra e punta a {min} s. Perché: {volte} volte di fila sotto i {min} s con {zavorra} kg.",
-    "tempoScaricoSenzaZavorra": "Oggi senza zavorra e punta a {min} s. Perché: {volte} volte di fila sotto i {min} s con {zavorra} kg."
+    "tempoScaricoSenzaZavorra": "Oggi senza zavorra e punta a {min} s. Perché: {volte} volte di fila sotto i {min} s con {zavorra} kg.",
+    "saliManubrio": "Il manubrio più pesante della tua palestra è {massimo} kg (l'ultima volta {fatte} ripetizioni a {peso} kg): resta lì e punta a più ripetizioni",
+    "tempoManubrio": "Massimo di {max} s raggiunto (l'ultima volta {fatte}{carico}). Il manubrio più pesante della tua palestra è {massimo} kg: resta lì e tieni i {max} s",
+    "manubrioDaUsare": "Nella tua palestra quel peso non c'è: usa il manubrio da {peso} kg."
   },
   "scarico": {
     "oggi": "Oggi usa {peso} kg e fai {ripetizioni} ripetizioni.",
@@ -21,7 +24,8 @@
     "risali": "Quando ne fai {max} in tutte le serie sali di {incremento} kg, fino a tornare a {peso} kg.",
     "perche": "Perché: {volte} volte di fila sotto le {min} ripetizioni a {peso} kg.",
     "percheDerivaSforzo": "Perché: {volte} sedute di fila a {peso} kg senza progredire, con sforzo in aumento ({sforzi}).",
-    "percheSforzoLimite": "Perché: {volte} sedute di fila a {peso} kg senza progredire, con sforzo al limite ({sforzi})."
+    "percheSforzoLimite": "Perché: {volte} sedute di fila a {peso} kg senza progredire, con sforzo al limite ({sforzi}).",
+    "risaliManubrio": "Quando ne fai {max} in tutte le serie passa al manubrio successivo, fino a tornare a {peso} kg."
   },
   "regola": {
     "titolo": "Progressione",

@@ -17,6 +17,7 @@ export const diLavoro = s => ['LAVORO', 'CEDIMENTO'].includes(s?.tipo ?? 'LAVORO
 export const contaDiLavoro = serie => serie.filter(diLavoro).length;
 
 import { pesoPerVolume } from './carico.js';
+import { manubrioSotto, manubrioVicino } from './pesiPalestra.js';
 
 /** The reps of a set that count in the volume: those per side count twice (as the server does) */
 export const ripetizioniPerVolume = s => (s.repEffettive || 0) * (s.perLato ? 2 : 1);
@@ -52,17 +53,18 @@ const arrotondaA = (peso, gradino) => Math.round(Math.round(peso / gradino) * gr
 /**
  * The warm-up ramp towards the working weight: 40%×10, 60%×5, 80%×3,
  * rounded to the equipment's step and never below the minimum (the empty
- * bar). It drops duplicate steps and those that reach the working weight.
+ * bar), or to the gym's closest dumbbell with `manubri` (manubriPer). It
+ * drops duplicate steps and those that reach the working weight.
  * @param {number} pesoLavoro
- * @param {{ incremento?: number, minimo?: number }} [opzioni]
+ * @param {{ incremento?: number, minimo?: number, manubri?: number[]|null }} [opzioni]
  * @returns {{ peso: number, rep: number }[]} empty if the weight is too light to warm up for
  */
-export function rampaRiscaldamento(pesoLavoro, { incremento = 2.5, minimo = 0 } = {}) {
+export function rampaRiscaldamento(pesoLavoro, { incremento = 2.5, minimo = 0, manubri = null } = {}) {
   const lavoro = Number(pesoLavoro);
   if (!(lavoro > 0) || !(incremento > 0)) return [];
   const rampa = [];
   for (const { quota, rep } of RAMPA) {
-    const peso = Math.max(minimo, arrotondaA(lavoro * quota, incremento));
+    const peso = Math.max(minimo, manubri ? manubrioVicino(manubri, lavoro * quota) : arrotondaA(lavoro * quota, incremento));
     if (peso <= 0 || peso >= lavoro || rampa.some(p => p.peso === peso)) continue;
     rampa.push({ peso, rep });
   }
@@ -71,11 +73,16 @@ export function rampaRiscaldamento(pesoLavoro, { incremento = 2.5, minimo = 0 } 
 
 /**
  * The suggested weight for a drop: one fifth less, at the equipment's step
- * (at least one step lower); null if it cannot go lower.
+ * (at least one step lower), or with the gym's dumbbells (manubriPer); null
+ * if it cannot go lower.
  */
-export function pesoDrop(peso, incremento = 2.5) {
+export function pesoDrop(peso, incremento = 2.5, manubri = null) {
   const prima = Number(peso);
   if (!(prima > 0) || !(incremento > 0)) return null;
+  if (manubri) {
+    const vicino = manubrioVicino(manubri, prima * 0.8);
+    return vicino < prima ? vicino : manubrioSotto(manubri, prima);
+  }
   let calato = arrotondaA(prima * 0.8, incremento);
   if (calato >= prima) calato = arrotondaA(prima - incremento, incremento);
   return calato > 0 ? calato : null;
