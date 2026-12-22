@@ -242,6 +242,10 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: 0;
 }
 
+/* With a sheet or a dialog open (they all cover the screen with these two
+   classes) the page behind stays still, and is where it was on closing */
+body:has(.fixed.inset-0) { overflow: hidden; }
+
 #root {
   min-height: 100vh;
   min-height: 100dvh;
