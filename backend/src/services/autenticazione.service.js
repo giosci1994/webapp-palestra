@@ -24,6 +24,7 @@ import { attesaPer, registraErrore, azzeraTentativi } from '../utils/tentativiAc
 import { scollegaSessioni } from '../socket/sessioni.js';
 import { revocaTuttiITokenPersonali } from './tokenPersonali.service.js';
 import { moduliSpentiAllineati } from '../utils/moduli.js';
+import { CAMPI_PALESTRA_UTENTE } from '../utils/palestra.js';
 
 // Argon2id configuration
 const ARGON2_CONFIG = {
@@ -205,6 +206,7 @@ export const CAMPI_ACCESSO = {
   ruolo: true,
   stato: true,
   palestraId: true,
+  palestra: { select: CAMPI_PALESTRA_UTENTE },
   profiloCompletato: true,
   ruoloRichiesto: true,
   emailVerificata: true,
@@ -298,6 +300,7 @@ export async function apriSessione(utente, { ricordaDispositivo = false, disposi
       nome: utente.nome,
       ruolo: utente.ruolo,
       palestraId: utente.palestraId,
+      palestra: utente.palestra ?? null,
       profiloCompletato: utente.profiloCompletato,
       ruoloRichiesto: utente.ruoloRichiesto,
       lingua: utente.lingua ?? null,

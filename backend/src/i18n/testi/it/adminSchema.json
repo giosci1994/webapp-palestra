@@ -9,5 +9,7 @@
   "tipoCaricoNonValido": "Il tipo di carico deve essere uno tra: NORMALE, CORPO_LIBERO, ASSISTITO",
   "statoNonValido": "Lo stato deve essere uno tra: IN_ATTESA, APPROVATO, RIFIUTATO",
   "puntiNonValidi": "I punti devono essere un elenco di voci con un'icona e un testo",
-  "ordineNonValido": "L'ordine deve essere un numero intero"
+  "ordineNonValido": "L'ordine deve essere un numero intero",
+  "dischiNonValidi": "I dischi devono essere un elenco di pesi tra 0 e 50 kg, con al massimo due decimali",
+  "manubriNonValidi": "I manubri devono essere un elenco di pesi tra 0 e 100 kg, con al massimo due decimali"
 }

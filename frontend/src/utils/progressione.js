@@ -22,8 +22,13 @@
 //   time, up to the longest of the range; then one step of ballast and back
 //   to the shortest time.
 // No rule, or DOPPIA: the double progression above, unchanged.
+//
+// At a gym that has set its dumbbells (`manubri`, from manubriPer), a step is
+// the next dumbbell there is, up or down, and every weight proposed is one of
+// them. With the heaviest one already in hand, it stays there.
 
 import { bilanciereDi } from './dischi.js';
+import { dischiDi, manubrioPer, manubrioSopra, manubrioSotto } from './pesiPalestra.js';
 import { localeCorrente, traduci } from '../i18n/index.js';
 import { formattaObiettivoSforzo, isSforzoAffidabile, statoRispettoTarget } from './sforzo.js';
 
@@ -130,11 +135,17 @@ export function campiRegolaPerInvio(voce) {
   };
 }
 
-/** The equipment's weight step: the smallest plates, the dumbbells, the weight stack */
-export function incrementoPer(esercizio) {
+const centesimi = n => Math.round(n * 100) / 100;
+
+/**
+ * The equipment's weight step: the smallest plates (of the user's gym, if it
+ * has set them), the dumbbells, the weight stack. The dumbbells a gym has set
+ * have no fixed step: the functions below take them as `manubri`.
+ */
+export function incrementoPer(esercizio, palestra = null) {
   const attrezzatura = esercizio?.attrezzatura;
   const nome = attrezzatura?.nome || '';
-  if (bilanciereDi(esercizio)) return 2.5;        // two 1.25 plates
+  if (bilanciereDi(esercizio)) return 2 * (dischiDi(palestra)?.at(-1) ?? 1.25); // one plate per side
   if (/manubri/i.test(nome)) return 2;
   if (/kettlebell/i.test(nome)) return 4;
   if (['MACCHINE', 'CAVI'].includes(attrezzatura?.categoria)) return 5;
@@ -170,20 +181,40 @@ function derivaSforzo(sedute) {
   return inSalita || medie.every(rpe => rpe >= 9) ? { medie, inSalita } : null;
 }
 
-const pesoDiScarico = (peso, incremento) =>
-  Math.max(incremento, Math.floor((peso * SCARICO) / incremento) * incremento);
+/** The deload's weight: with the gym's dumbbells, the heaviest up to 90%, or the lightest there is */
+const pesoDiScarico = (peso, incremento, manubri) => (manubri
+  ? manubri.findLast(m => m <= peso * SCARICO) ?? manubri[0]
+  : centesimi(Math.max(incremento, Math.floor((peso * SCARICO) / incremento) * incremento)));
+
+/** With the gym's dumbbells, a deload needs a lighter one */
+const puoScaricare = (peso, manubri) => !manubri || manubrioSotto(manubri, peso) != null;
+
+/**
+ * The same weight as last time, which may have been lifted at another gym:
+ * the dumbbell of this one that does not weigh more, and the reason says so.
+ */
+function colManubrioCheCe(proposta, manubri) {
+  if (!proposta || !manubri || !(proposta.peso > 0)) return proposta;
+  const peso = manubrioPer(manubri, proposta.peso);
+  if (peso === proposta.peso) return proposta;
+  return { ...proposta, peso, motivo: `${proposta.motivo}. ${traduci('progressione.motivo.manubrioDaUsare', { peso: kg(peso) })}` };
+}
 
 /**
  * The deload proposal, worded as what to do: today's weight and reps first,
  * then when the old weight comes back, and the reason last. Leading with the
  * old weight made it read like "keep going at that weight".
  */
-function propostaScarico({ peso, forbice, incremento, perche, parametri }) {
-  const scaricato = pesoDiScarico(peso, incremento);
+function propostaScarico({ peso, forbice, incremento, manubri, perche, parametri }) {
+  const scaricato = pesoDiScarico(peso, incremento, manubri);
   const { min, max } = forbice;
-  const ritorno = scaricato + incremento >= peso
-    ? traduci('progressione.scarico.torna', { peso: kg(peso), max })
-    : traduci('progressione.scarico.risali', { peso: kg(peso), max, incremento: kg(incremento) });
+  // The weight to come back to: with dumbbells, one the gym has and not above
+  // the old one. If that is today's, there is nothing to come back to
+  const meta = manubri ? manubrioPer(manubri, peso) : peso;
+  const passoDopo = manubri ? manubrioSopra(manubri, scaricato) ?? scaricato : scaricato + incremento;
+  const ritorno = meta === scaricato && manubri ? null : passoDopo >= meta
+    ? traduci('progressione.scarico.torna', { peso: kg(meta), max })
+    : traduci(`progressione.scarico.${manubri ? 'risaliManubrio' : 'risali'}`, { peso: kg(meta), max, incremento: kg(incremento) });
   return {
     peso: scaricato,
     ripetizioni: forbice,
@@ -192,7 +223,7 @@ function propostaScarico({ peso, forbice, incremento, perche, parametri }) {
       traduci('progressione.scarico.oggi', { peso: kg(scaricato), ripetizioni: min === max ? min : `${min}-${max}` }),
       ritorno,
       traduci(`progressione.scarico.${perche}`, { peso: kg(peso), ...parametri })
-    ].join(' ')
+    ].filter(Boolean).join(' ')
   };
 }
 
@@ -224,7 +255,7 @@ const testoSecondi = n => traduci('serieATempo.secondi', { n });
  * equipment step) and back to the shortest; with no ballast there is nothing
  * to take off, so it stays and aims for the shortest.
  */
-function propostaTempo({ storico, serieTarget, secondiTarget, incremento }) {
+function propostaTempo({ storico = [], serieTarget = 3, secondiTarget = null, incremento = 2.5, manubri = null }) {
   const forbice = leggiForbice(secondiTarget);
   if (!forbice) return null;
   const sedute = storico.map(serieATempoDiLavoro).filter(Boolean);
@@ -248,7 +279,9 @@ function propostaTempo({ storico, serieTarget, secondiTarget, incremento }) {
     }
     if (difficili >= FALLIMENTI_PRIMA_DELLO_SCARICO && ultima.peso > 0) {
       // Unlike the reps' deload, the ballast can go down to none: one step of ballast goes to 0 kg
-      const scaricato = Math.floor((ultima.peso * SCARICO) / incremento) * incremento;
+      const scaricato = manubri
+        ? manubri.findLast(m => m <= ultima.peso * SCARICO) ?? manubrioSotto(manubri, ultima.peso) ?? 0
+        : centesimi(Math.floor((ultima.peso * SCARICO) / incremento) * incremento);
       return {
         ...base, peso: scaricato, secondi: forbice.min, esito: 'scarico',
         motivo: traduci(scaricato > 0 ? 'progressione.motivo.tempoScarico' : 'progressione.motivo.tempoScaricoSenzaZavorra', { peso: kg(scaricato), min: forbice.min, volte: difficili, zavorra: kg(ultima.peso) })
@@ -260,9 +293,16 @@ function propostaTempo({ storico, serieTarget, secondiTarget, incremento }) {
     };
   }
   if (piuCorta >= forbice.max) {
+    const peso = manubri ? manubrioSopra(manubri, ultima.peso) : centesimi(ultima.peso + incremento);
+    if (peso == null) {
+      return {
+        ...base, peso: manubri.at(-1), secondi: forbice.max, esito: 'resta',
+        motivo: traduci('progressione.motivo.tempoManubrio', { ...ultimaVolta, max: forbice.max, massimo: kg(manubri.at(-1)) })
+      };
+    }
     return {
-      ...base, peso: ultima.peso + incremento, secondi: forbice.min, esito: 'sali',
-      motivo: traduci('progressione.motivo.tempoZavorra', { ...ultimaVolta, max: forbice.max, incremento: kg(incremento), min: forbice.min })
+      ...base, peso, secondi: forbice.min, esito: 'sali',
+      motivo: traduci('progressione.motivo.tempoZavorra', { ...ultimaVolta, max: forbice.max, incremento: kg(centesimi(peso - ultima.peso)), min: forbice.min })
     };
   }
   const secondi = Math.min(forbice.max, piuCorta + PASSO_SECONDI);
@@ -279,6 +319,7 @@ function propostaTempo({ storico, serieTarget, secondiTarget, incremento }) {
  * @param {number} p.serieTarget
  * @param {string|number} p.repTarget
  * @param {number} p.incremento - the weight step (incrementoPer)
+ * @param {number[]|null} [p.manubri] - the gym's dumbbells, for an exercise that uses them (manubriPer)
  * @param {'rpe'|'rir'} [p.scalaSforzo='rpe']
  * @param {'LINEARE'|'TRIPLA'|'TEMPO'|null} [p.regola] - the plan entry's rule (regolaDellaVoce); null: double progression
  * @param {number} [p.serieMax] - the most sets of the triple progression
@@ -289,11 +330,17 @@ function propostaTempo({ storico, serieTarget, secondiTarget, incremento }) {
  *   the timed one (the time to hold today, with `peso` as the ballast and
  *   `ripetizioni` null)
  */
-export function propostaCarico({
-  storico = [], serieTarget = 3, repTarget, incremento = 2.5, scalaSforzo = 'rpe',
-  regola = null, serieMax = null, secondiTarget = null
+export function propostaCarico(opzioni) {
+  const { manubri = null } = opzioni;
+  const proposta = opzioni.regola === 'TEMPO' ? propostaTempo(opzioni) : propostaRipetizioni(opzioni);
+  return colManubrioCheCe(proposta, manubri);
+}
+
+/** The rules by reps: double, linear and triple */
+function propostaRipetizioni({
+  storico = [], serieTarget = 3, repTarget, incremento = 2.5, manubri = null, scalaSforzo = 'rpe',
+  regola = null, serieMax = null
 }) {
-  if (regola === 'TEMPO') return propostaTempo({ storico, serieTarget, secondiTarget, incremento });
   const forbiceTarget = leggiForbice(repTarget);
   if (!forbiceTarget) return null;
   const lineare = regola === 'LINEARE';
@@ -312,10 +359,10 @@ export function propostaCarico({
   const conSerie = (proposta, serie) => (tripla ? { ...proposta, serie } : proposta);
 
   const deriva = derivaSforzo(sedute);
-  if (deriva) {
+  if (deriva && puoScaricare(ultima.peso, manubri)) {
     const sforzi = deriva.medie.map(rpe => mediaSforzoPerMotivo(rpe, scalaSforzo)).join(' → ');
     return conSerie(propostaScarico({
-      peso: ultima.peso, forbice, incremento,
+      peso: ultima.peso, forbice, incremento, manubri,
       perche: deriva.inSalita ? 'percheDerivaSforzo' : 'percheSforzoLimite',
       parametri: { volte: 3, sforzi }
     }), serieTarget);
@@ -332,12 +379,22 @@ export function propostaCarico({
         motivo: traduci('progressione.motivo.saliSerie', { ...ultimaVolta, serie: serieOra + 1 })
       };
     }
+    const peso = manubri ? manubrioSopra(manubri, ultima.peso) : centesimi(ultima.peso + incremento);
+    if (peso == null) {
+      // The gym has nothing heavier: same sets, more reps
+      return conSerie({
+        peso: manubri.at(-1),
+        ripetizioni: forbice,
+        esito: 'resta',
+        motivo: traduci('progressione.motivo.saliManubrio', { ...ultimaVolta, massimo: kg(manubri.at(-1)) })
+      }, serieOra);
+    }
     const chiave = tripla ? 'saliTripla' : lineare ? 'saliLineare' : 'sali';
     return conSerie({
-      peso: ultima.peso + incremento,
+      peso,
       ripetizioni: forbice,
       esito: 'sali',
-      motivo: traduci(`progressione.motivo.${chiave}`, { ...ultimaVolta, incremento: kg(incremento), min: forbice.min, serie: serieTarget })
+      motivo: traduci(`progressione.motivo.${chiave}`, { ...ultimaVolta, incremento: kg(centesimi(peso - ultima.peso)), min: forbice.min, serie: serieTarget })
     }, serieTarget);
   }
 
@@ -348,9 +405,9 @@ export function propostaCarico({
       if (seduta.peso !== ultima.peso || !sottoForbice(seduta, serieTarget, forbice)) break;
       difficili++;
     }
-    if (difficili >= FALLIMENTI_PRIMA_DELLO_SCARICO) {
+    if (difficili >= FALLIMENTI_PRIMA_DELLO_SCARICO && puoScaricare(ultima.peso, manubri)) {
       return conSerie(propostaScarico({
-        peso: ultima.peso, forbice, incremento,
+        peso: ultima.peso, forbice, incremento, manubri,
         perche: 'perche', parametri: { volte: difficili, min: forbice.min }
       }), serieTarget);
     }
@@ -383,13 +440,15 @@ export function aggiornaAggiustamentiPerEsercizio(aggiustamenti = {}, indice, pr
  * target: suggests ±1 equipment step when logged effort differs from the target
  * by at least 2 RPE/RIR points. Never returns a proposal when either effort is
  * missing, weight is not finite, or a normal exercise is already at 0 kg and
- * needs to go down.
+ * needs to go down. With the gym's dumbbells, the step is the next one there
+ * is, and there is no proposal past the last one.
  *
  * @param {object} p
  * @param {number} p.peso - logged weight of the set just completed
  * @param {number|null|undefined} p.rpeFatto - canonical RPE (1..10) logged
  * @param {number|null|undefined} p.rpeTarget - canonical RPE target (1..10)
  * @param {number} [p.incremento=2.5] - equipment weight step (incrementoPer)
+ * @param {number[]|null} [p.manubri] - the gym's dumbbells (manubriPer)
  * @param {'NORMALE'|'CORPO_LIBERO'|'ASSISTITO'} [p.tipoCarico='NORMALE']
  * @param {'rpe'|'rir'} [p.scalaSforzo='rpe']
  * @returns {{ peso: number, delta: number, direzione: 'scendi'|'sali', motivo: string } | null}
@@ -399,6 +458,7 @@ export function propostaAggiustamentoSessione({
   rpeFatto,
   rpeTarget,
   incremento = 2.5,
+  manubri = null,
   tipoCarico = 'NORMALE',
   scalaSforzo = 'rpe'
 }) {
@@ -407,9 +467,17 @@ export function propostaAggiustamentoSessione({
   if (stato !== 'duro' && stato !== 'leggero') return null;
   if (stato === 'duro' && tipoCarico === 'NORMALE' && peso <= 0) return null;
 
-  const grezzo = stato === 'duro'
-    ? (tipoCarico === 'NORMALE' ? Math.max(0, peso - incremento) : peso - incremento)
-    : peso + incremento;
+  let grezzo;
+  if (manubri && (stato === 'duro' ? peso > 0 : peso >= 0)) {
+    // Under the lightest dumbbell: bodyweight, if the exercise can be done without
+    const sotto = () => manubrioSotto(manubri, peso) ?? (tipoCarico === 'NORMALE' ? peso : 0);
+    grezzo = stato === 'duro' ? sotto() : manubrioSopra(manubri, peso) ?? peso;
+  } else {
+    // The equipment's step; also below 0 kg (assistance), where there are no dumbbells
+    grezzo = stato === 'duro'
+      ? (tipoCarico === 'NORMALE' ? Math.max(0, peso - incremento) : peso - incremento)
+      : peso + incremento;
+  }
   const nuovoPeso = Math.round(grezzo * 100) / 100;
   if (nuovoPeso === peso) return null;
 

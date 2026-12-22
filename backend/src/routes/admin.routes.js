@@ -54,9 +54,9 @@ router.put('/utenti/:id/reset-password', async (req, res, next) => {
 // POST /api/v1/admin/palestre — Create a gym
 router.post('/palestre', valida({ body: schemaCreaPalestra }), async (req, res, next) => {
   try {
-    const { nomeCatena, citta, indirizzo, nazione, googlePlaceId } = req.body;
+    const { nomeCatena, citta, indirizzo, nazione, googlePlaceId, dischiKg, manubriKg } = req.body;
     const palestra = await prisma.palestra.create({
-      data: { nomeCatena, citta, indirizzo, nazione: nazione || 'Italia', googlePlaceId: googlePlaceId || null }
+      data: { nomeCatena, citta, indirizzo, nazione: nazione || 'Italia', googlePlaceId: googlePlaceId || null, dischiKg, manubriKg }
     });
     res.status(201).json({ successo: true, dati: palestra });
   } catch (errore) { next(errore); }
@@ -65,10 +65,10 @@ router.post('/palestre', valida({ body: schemaCreaPalestra }), async (req, res, 
 // PUT /api/v1/admin/palestre/:id — Update a gym
 router.put('/palestre/:id', valida({ body: schemaAggiornaPalestra }), async (req, res, next) => {
   try {
-    const { nomeCatena, citta, indirizzo, nazione, googlePlaceId } = req.body;
+    const { nomeCatena, citta, indirizzo, nazione, googlePlaceId, dischiKg, manubriKg } = req.body;
     const palestra = await prisma.palestra.update({
       where: { id: parseInt(req.params.id) },
-      data: { nomeCatena, citta, indirizzo, nazione, googlePlaceId: googlePlaceId !== undefined ? (googlePlaceId || null) : undefined }
+      data: { nomeCatena, citta, indirizzo, nazione, googlePlaceId: googlePlaceId !== undefined ? (googlePlaceId || null) : undefined, dischiKg, manubriKg }
     });
     res.json({ successo: true, dati: palestra });
   } catch (errore) { next(errore); }

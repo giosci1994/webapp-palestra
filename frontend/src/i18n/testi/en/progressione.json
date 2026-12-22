@@ -13,7 +13,10 @@
     "tempoZavorra": "Longest time of {max} s reached (last time {fatte}{carico}): add {incremento} kg and start again from {min} s",
     "conZavorra": "with {peso} kg",
     "tempoScarico": "Today use {peso} kg of ballast and aim for {min} s. Why: {volte} times in a row under {min} s with {zavorra} kg.",
-    "tempoScaricoSenzaZavorra": "Today no ballast, aim for {min} s. Why: {volte} times in a row under {min} s with {zavorra} kg."
+    "tempoScaricoSenzaZavorra": "Today no ballast, aim for {min} s. Why: {volte} times in a row under {min} s with {zavorra} kg.",
+    "saliManubrio": "Your gym's heaviest dumbbell is {massimo} kg (last time {fatte} reps at {peso} kg): stay there and aim for more reps",
+    "tempoManubrio": "Longest time of {max} s reached (last time {fatte}{carico}). Your gym's heaviest dumbbell is {massimo} kg: stay there and hold the {max} s",
+    "manubrioDaUsare": "Your gym does not have that weight: use the {peso} kg dumbbell."
   },
   "scarico": {
     "oggi": "Today use {peso} kg for {ripetizioni} reps.",
@@ -21,7 +24,8 @@
     "risali": "Once you get {max} reps on every set, go up {incremento} kg at a time until you are back at {peso} kg.",
     "perche": "Why: {volte} times in a row under {min} reps at {peso} kg.",
     "percheDerivaSforzo": "Why: {volte} sessions in a row at {peso} kg with no progress and rising effort ({sforzi}).",
-    "percheSforzoLimite": "Why: {volte} sessions in a row at {peso} kg with no progress and limit effort ({sforzi})."
+    "percheSforzoLimite": "Why: {volte} sessions in a row at {peso} kg with no progress and limit effort ({sforzi}).",
+    "risaliManubrio": "When you do {max} in every set, move to the next dumbbell up, until you are back at {peso} kg."
   },
   "regola": {
     "titolo": "Progression",

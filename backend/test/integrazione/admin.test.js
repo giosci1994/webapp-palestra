@@ -96,6 +96,31 @@ describe('gyms', () => {
     assert.equal((await comeAdmin('PUT', '/admin/palestre/99999', { citta: 'X' })).stato, 404);
   });
 
+  it('its plates and dumbbells: none at first, saved in order and without duplicates, kept when not sent, emptied with []', async () => {
+    const { dati } = (await comeAdmin('POST', '/admin/palestre', { nomeCatena: 'FitClub', citta: 'Roma', indirizzo: 'Via 1' })).corpo;
+    assert.deepEqual([dati.dischiKg, dati.manubriKg], [[], []]);
+    const aggiorna = async corpo => {
+      const { dischiKg, manubriKg } = (await comeAdmin('PUT', `/admin/palestre/${dati.id}`, corpo)).corpo.dati;
+      return [dischiKg, manubriKg];
+    };
+    assert.deepEqual(await aggiorna({ dischiKg: [20, 2.5, 10, 20], manubriKg: [17.5, 12, 100] }), [[2.5, 10, 20], [12, 17.5, 100]]);
+    assert.deepEqual(await aggiorna({ citta: 'Milano' }), [[2.5, 10, 20], [12, 17.5, 100]]);
+    assert.deepEqual(await aggiorna({ dischiKg: [] }), [[], [12, 17.5, 100]]);
+  });
+
+  it('its members get the plates and dumbbells at sign-in and with the profile, not those of another gym', async () => {
+    const palestra = await prisma.palestra.create({ data: { nomeCatena: 'FitClub', citta: 'Roma', indirizzo: 'Via 1', dischiKg: [5, 20], manubriKg: [12, 14] } });
+    await prisma.palestra.create({ data: { nomeCatena: 'Altra', citta: 'Roma', indirizzo: 'Via 2', dischiKg: [25] } });
+    const password = 'Prova-password-1';
+    const utente = await creaUtente({ palestraId: palestra.id, password });
+    const attesa = { id: palestra.id, nomeCatena: 'FitClub', citta: 'Roma', nazione: 'Italia', dischiKg: [5, 20], manubriKg: [12, 14] };
+
+    const accesso = await server.richiesta('POST', '/auth/login', { corpo: { email: utente.email, password } });
+    assert.deepEqual(accesso.corpo.dati.utente.palestra, attesa);
+    const profilo = await server.richiesta('GET', '/utenti/profilo', { token: tokenPer(utente) });
+    assert.deepEqual(profilo.corpo.dati.palestra, attesa);
+  });
+
   it('deleted; a missing one is 404', async () => {
     const { dati } = (await comeAdmin('POST', '/admin/palestre', { nomeCatena: 'FitClub', citta: 'Roma', indirizzo: 'Via 1' })).corpo;
     const risposta = await comeAdmin('DELETE', `/admin/palestre/${dati.id}`);

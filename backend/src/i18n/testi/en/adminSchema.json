@@ -9,5 +9,7 @@
   "tipoCaricoNonValido": "Load type must be one of: NORMALE, CORPO_LIBERO, ASSISTITO",
   "statoNonValido": "Status must be one of: IN_ATTESA, APPROVATO, RIFIUTATO",
   "puntiNonValidi": "Points must be a list of items with an icon and a text",
-  "ordineNonValido": "Order must be a whole number"
+  "ordineNonValido": "Order must be a whole number",
+  "dischiNonValidi": "Plates must be a list of weights between 0 and 50 kg, with at most two decimals",
+  "manubriNonValidi": "Dumbbells must be a list of weights between 0 and 100 kg, with at most two decimals"
 }

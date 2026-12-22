@@ -13,6 +13,7 @@ import { revocaTuttiITokenPersonali } from './tokenPersonali.service.js';
 import { leggiLingua } from '../utils/lingue.js';
 import { leggiTema } from '../utils/temi.js';
 import { leggiScalaSforzo } from '../utils/scalaSforzo.js';
+import { CAMPI_PALESTRA_UTENTE } from '../utils/palestra.js';
 import { allineaModuliEGamification, moduliSpentiAllineati } from '../utils/moduli.js';
 import { eliminaAccount } from './eliminazioneAccount.service.js';
 import { scollegaSessioni } from '../socket/sessioni.js';
@@ -159,7 +160,7 @@ export async function ottieniProfilo(utenteId) {
       lingua: true,
       tema: true,
       scalaSforzo: true,
-      palestra: { select: { id: true, nomeCatena: true, citta: true, nazione: true } }
+      palestra: { select: CAMPI_PALESTRA_UTENTE }
     }
   });
 
@@ -282,7 +283,7 @@ export async function aggiornaProfilo(utenteId, dati) {
       lingua: true,
       tema: true,
       scalaSforzo: true,
-      palestra: { select: { id: true, nomeCatena: true, citta: true, nazione: true } }
+      palestra: { select: CAMPI_PALESTRA_UTENTE }
     }
   });
 
