@@ -19,7 +19,7 @@ import {
   MessageCircle, ChevronRight, ClipboardList, History, 
   Trophy, Activity, Info, Edit2, Check, X, Bot, CalendarDays, Trash2, Library,
   Megaphone, Dumbbell, Users, Clock, BarChart3, Calendar, PlayCircle, Building,
-  CalendarHeart, FileText, CheckCircle, CalendarClock
+  CalendarHeart, FileText, CheckCircle, CalendarClock, Repeat
 } from 'lucide-react';
 import CaroselloAzioni from '../componenti/specifici/CaroselloAzioni.jsx';
 import MiglioriOrari from '../componenti/specifici/MiglioriOrari.jsx';
@@ -43,6 +43,9 @@ const ETICHETTE_TAB = {
   'statistiche': 'dashboard.tab.statistiche',
   'il mio PT': 'dashboard.tab.ilMioPt'
 };
+
+// The icon of the advice, by its reason (the others get the robot)
+const ICONE_CONSIGLIO = { oggi: CalendarClock, rotazione: Repeat };
 
 export default function Dashboard() {
   const { t } = useLingua();
@@ -314,7 +317,7 @@ export default function Dashboard() {
     ...(consiglio ? [{
       id: 'consiglio-ai',
       moduloSlide: consiglio.motivo === 'oggi' ? 'consiglio-oggi' : null,
-      Icona: consiglio.motivo === 'oggi' ? CalendarClock : Bot,
+      Icona: ICONE_CONSIGLIO[consiglio.motivo] || Bot,
       titolo: consiglio.scheda?.titolo || t('dashboard.slide.consiglio.oggiRecupero'),
       sottotitolo: consiglio.testo,
       etichetta: consiglio.scheda ? t('dashboard.slide.consiglio.iniziaScheda') : t('dashboard.slide.consiglio.vediRecupero'),

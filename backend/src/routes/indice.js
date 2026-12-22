@@ -30,6 +30,7 @@ import misurazioniRoutes from './misurazioni.routes.js';
 import pianificazioneRoutes from './pianificazione.routes.js';
 import notificheRoutes from './notifiche.routes.js';
 import condivisioniRoutes from './condivisioni.routes.js';
+import rotazioniRoutes from './rotazioni.routes.js';
 
 const router = Router();
 
@@ -119,6 +120,7 @@ router.use('/bot', botRoutes);            // Internal routes for the Telegram bo
 router.use('/novita', novitaRoutes);      // In-app "what's new" (stories)
 router.use('/misurazioni', misurazioniRoutes); // Body composition (time series)
 router.use('/pianificazione', pianificazioneRoutes); // Calendar of scheduled workouts
+router.use('/rotazioni', rotazioniRoutes);           // Plans done in a fixed order (A, B, C)
 router.use('/notifiche', notificheRoutes);           // In-app notifications
 router.use('/condivisioni', condivisioniRoutes);     // Public plan links; import requires authentication
 

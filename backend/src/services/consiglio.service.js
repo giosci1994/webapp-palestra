@@ -16,6 +16,7 @@ import { gruppiDiEsercizio, GRUPPI_NON_MUSCOLARI, GRUPPI_PRINCIPALI } from '../u
 import { giornoLocale, giorniDiCalendario } from '../utils/date.js';
 import { SOLO_LAVORO } from '../utils/tipiSerie.js';
 import { t, localeDi } from '../i18n/index.js';
+import { letteraRotazione, rotazioneAttiva } from './rotazioni.service.js';
 
 const ORE_RECUPERO = 48;
 const GIORNI_PIANO = 7;
@@ -137,7 +138,7 @@ function frasePianificata(data, oggi) {
  * The advice for the dashboard.
  *
  * @returns {Promise<null | {
- *   motivo: 'oggi' | 'riposati' | 'inizio' | 'riposo',
+ *   motivo: 'oggi' | 'rotazione' | 'riposati' | 'inizio' | 'riposo',
  *   scheda: { id: number, titolo: string } | null,
  *   testo: string
  * }>} null if the user has no plans to suggest.
@@ -150,7 +151,7 @@ export async function consiglioAllenamento(utenteId, adesso = new Date()) {
     select: { serieTarget: true, esercizio: { select: { gruppoMuscoloPrimario: true, gruppoMuscoloSecondario: true } } }
   };
 
-  const [serie, pianiFatti, piani, sessioniPerScheda, schede] = await Promise.all([
+  const [serie, pianiFatti, piani, sessioniPerScheda, schede, rotazione] = await Promise.all([
     prisma.logSerie.findMany({
       where: { completato: true, ...SOLO_LAVORO, sessione: { utenteId, dataInizio: { gte: inizioStoria, lte: adesso } } },
       select: {
@@ -174,7 +175,8 @@ export async function consiglioAllenamento(utenteId, adesso = new Date()) {
     prisma.schedaAllenamento.findMany({
       where: { OR: [{ creatoreId: utenteId }, { visibilita: 'GLOBALE' }] },
       select: { id: true, titolo: true, creatoreId: true, esercizi: selezioneEsercizi }
-    })
+    }),
+    rotazioneAttiva(utenteId, adesso)
   ]);
 
   const candidate = schede.filter(s => s.esercizi.length > 0);
@@ -217,23 +219,36 @@ export async function consiglioAllenamento(utenteId, adesso = new Date()) {
     .sort((a, b) => b.contributo - a.contributo)
     .slice(0, 2);
 
+  // The warning is for the muscles the plan really trains, not for those
+  // that just help out in a couple of exercises
+  const stanchiDi = (v) => v.contributi.filter(c => c.bisogno < 0 && c.dirette >= 2 && importanza(c.gruppo) >= 0.5)
+    .sort((a, b) => b.dirette - a.dirette).slice(0, 2).map(c => c.gruppo);
+
   // 1. The calendar comes first: the user (or their personal trainer) decided it
   const pianoDiOggi = piani.find(p => p.stato === 'PIANIFICATO' && p.data.getTime() === oggi.getTime());
   const schedaDiOggi = pianoDiOggi && candidate.find(s => s.id === pianoDiOggi.schedaId);
   if (schedaDiOggi) {
     const v = valutata(schedaDiOggi);
     const riposati = riposatiDi(v);
-    // The warning is for the muscles the plan really trains, not for those
-    // that just help out in a couple of exercises
-    const stanchi = v.contributi.filter(c => c.bisogno < 0 && c.dirette >= 2 && importanza(c.gruppo) >= 0.5)
-      .sort((a, b) => b.dirette - a.dirette).slice(0, 2).map(c => c.gruppo);
+    const stanchi = stanchiDi(v);
     let testo = t('consiglioService.inProgrammaOggi');
     if (stanchi.length) testo += ` ${fraseRecupero(stanchi, 'consiglioService.attenzioneRecupera')}`;
     else if (riposati.length) testo += ` ${fraseRiposati(riposati, ultimaDiretta, adesso)}`;
     return { motivo: 'oggi', scheda: { id: schedaDiOggi.id, titolo: schedaDiOggi.titolo }, testo };
   }
 
-  // 2. Otherwise the best plan, preferring those the user already uses
+  // 2. Then the active rotation: its order is the user's (or their personal
+  // trainer's) choice, so it replaces the advice on the rested muscles
+  const schedaDiTurno = rotazione?.prossima && candidate.find(s => s.id === rotazione.prossima.id);
+  if (schedaDiTurno) {
+    const lettera = letteraRotazione(rotazione.schede.findIndex(s => s.id === schedaDiTurno.id));
+    const stanchi = stanchiDi(valutata(schedaDiTurno));
+    let testo = t('consiglioService.prossimaRotazione', { lettera });
+    if (stanchi.length) testo += ` ${fraseRecupero(stanchi, 'consiglioService.attenzioneRecupera')}`;
+    return { motivo: 'rotazione', scheda: { id: schedaDiTurno.id, titolo: schedaDiTurno.titolo }, testo };
+  }
+
+  // 3. Otherwise the best plan, preferring those the user already uses
   const usate = new Set([...sessioniPerScheda.map(s => s.schedaId), ...piani.map(p => p.schedaId)]);
   const familiarita = (s) => usate.has(s.id) ? 1 : s.creatoreId === utenteId ? 0.9 : 0.75;
   const classifica = candidate

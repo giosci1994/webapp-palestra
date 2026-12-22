@@ -1,0 +1,9 @@
+{
+  "nomeObbligatorio": "Dai un nome alla rotazione",
+  "nomeTroppoLungo": "Il nome può avere al massimo 100 caratteri",
+  "schedeNonValide": "Le schede devono essere un elenco di id",
+  "pocheSchede": "Scegli almeno due schede",
+  "troppeSchede": "Una rotazione può avere al massimo 14 schede",
+  "schedaRipetuta": "Ogni scheda può stare una volta sola nella rotazione",
+  "attivaNonValida": "Lo stato attivo deve essere vero o falso"
+}

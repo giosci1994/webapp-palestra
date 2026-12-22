@@ -231,6 +231,8 @@ model Utente {
   segnalazioniAffluenza SegnalazioneAffluenza[]
   commentiPT           CommentoPT[]           @relation("CommentiPTAutore")
   tokenPersonali    TokenPersonale[]
+  rotazioni         Rotazione[]          @relation("RotazioniUtente")
+  rotazioniCreate   Rotazione[]          @relation("RotazioniCreatore")
 
   @@map("utenti")
 }
@@ -529,8 +531,47 @@ model SchedaAllenamento {
   pianificazioni AllenamentoPianificato[]
   preferitaDa    SchedaPreferita[]
   condivisioni   SchedaCondivisione[]
+  rotazioni      RotazioneScheda[]
+  rotazioniSaltate Rotazione[]       @relation("RotazioneSaltata")
 
   @@map("schede_allenamento")
+}
+
+// Plans done in a fixed order (A, B, C, then A again): the next one is the one
+// after the last finished workout, so a missed day moves nothing. At most one
+// per user is active (services/rotazioni.service.js)
+model Rotazione {
+  id         Int      @id @default(autoincrement())
+  utenteId   Int      @map("utente_id")
+  nome       String
+  attiva     Boolean  @default(false)
+  // The personal trainer who set it up for their client; empty if the user did
+  creataDaId Int?     @map("creata_da_id")
+  // The last "skip this one": it counts as a workout with that plan, done then
+  saltataSchedaId Int?      @map("saltata_scheda_id")
+  saltataIl       DateTime? @map("saltata_il")
+  creatoIl   DateTime @default(now()) @map("creato_il")
+
+  utente        Utente             @relation("RotazioniUtente", fields: [utenteId], references: [id], onDelete: Cascade)
+  creataDa      Utente?            @relation("RotazioniCreatore", fields: [creataDaId], references: [id], onDelete: SetNull)
+  saltataScheda SchedaAllenamento? @relation("RotazioneSaltata", fields: [saltataSchedaId], references: [id], onDelete: SetNull)
+  schede        RotazioneScheda[]
+
+  @@index([utenteId])
+  @@map("rotazioni")
+}
+
+model RotazioneScheda {
+  rotazioneId Int @map("rotazione_id")
+  schedaId    Int @map("scheda_id")
+  ordine      Int
+
+  rotazione Rotazione         @relation(fields: [rotazioneId], references: [id], onDelete: Cascade)
+  scheda    SchedaAllenamento @relation(fields: [schedaId], references: [id], onDelete: Cascade)
+
+  @@id([rotazioneId, schedaId])
+  @@index([schedaId])
+  @@map("rotazioni_schede")
 }
 
 // Opaque sharing tokens: only their SHA-256 hash is stored, never the link token.

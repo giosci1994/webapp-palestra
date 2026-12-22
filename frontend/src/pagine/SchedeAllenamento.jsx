@@ -13,6 +13,7 @@ import { useLingua } from '../hooks/useLingua.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ClipboardList, User, Globe, Star, Search, X, Download, Plus } from 'lucide-react';
 import CreaScheda from '../componenti/specifici/CreaScheda.jsx';
+import SezioneRotazioni from '../componenti/specifici/SezioneRotazioni.jsx';
 import StellaPreferita from '../componenti/comuni/StellaPreferita.jsx';
 import { usePreferiti } from '../hooks/usePreferiti.js';
 import { primaLePreferite } from '../utils/schedePreferite.js';
@@ -197,6 +198,10 @@ export default function SchedeAllenamento() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {!modalitaSelezione && !caricamento && (
+        <SezioneRotazioni versione={schede.map(s => s.id).join()} />
+      )}
 
       {/* Category filter tab */}
       <div className="schede-tab-container">

@@ -25,6 +25,7 @@ import {
   XAxis, YAxis, CartesianGrid, ResponsiveContainer
 } from 'recharts';
 import ComposizioneCorporea from '../componenti/specifici/ComposizioneCorporea.jsx';
+import SezioneRotazioni from '../componenti/specifici/SezioneRotazioni.jsx';
 import { RiquadroGruppo, PulsanteUnisci, PulsanteSepara } from '../componenti/specifici/SupersetEditor.jsx';
 import SelettoreRiserve from '../componenti/specifici/SelettoreRiserve.jsx';
 import SelettoreProgressione from '../componenti/specifici/SelettoreProgressione.jsx';
@@ -1022,6 +1023,9 @@ export default function DashboardPT() {
                   </div>
                 )}
               </div>
+
+              {/* The rotations the personal trainer set up for the client */}
+              <SezioneRotazioni clienteId={clienteDettaglio.cliente?.id} versione={(clienteDettaglio.schedeAssegnate || []).map(s => s.id).join()} />
 
               {/* Personal records */}
               {clienteDettaglio.record?.length > 0 && (

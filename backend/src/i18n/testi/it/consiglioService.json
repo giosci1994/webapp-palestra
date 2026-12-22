@@ -27,5 +27,6 @@
   "inizio": "Per cominciare: una scheda per {gruppi}.",
   "riposoStanchi_one": "{gruppi} è ancora in recupero: oggi riposa.",
   "riposoStanchi_other": "{gruppi} sono ancora in recupero: oggi riposa.",
-  "riposoTutte": "Ogni scheda caricherebbe muscoli ancora in recupero: oggi riposa."
+  "riposoTutte": "Ogni scheda caricherebbe muscoli ancora in recupero: oggi riposa.",
+  "prossimaRotazione": "Prossima della rotazione: {lettera}."
 }

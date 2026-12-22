@@ -9,11 +9,13 @@ import { verificaToken } from '../middleware/autenticazione.js';
 import { autorizza } from '../middleware/autorizzazione.js';
 import prisma from '../config/database.js';
 import { idNumerico, valida } from '../middleware/validazione.js';
-import { ErroreNonTrovato } from '../utils/errori.js';
+import { ErroreNonAutorizzato, ErroreNonTrovato } from '../utils/errori.js';
 import {
   schemaListaAppuntamenti, schemaNuovoAppuntamento, schemaModificaAppuntamento,
   schemaNuovaScheda, schemaAssegnaScheda, schemaAccettaRichiesta, schemaNuovoAnnuncio, schemaCommentoPT
 } from '../validators/pt.schema.js';
+import { schemaNuovaRotazione, schemaModificaRotazione } from '../validators/rotazioni.schema.js';
+import * as rotazioni from '../services/rotazioni.service.js';
 import { SOLO_LAVORO } from '../utils/tipiSerie.js';
 import { isSerieDura, isSforzoAffidabile } from '../utils/massimali.js';
 import { t, localeDi } from '../i18n/index.js';
@@ -45,6 +47,7 @@ router.param('id', idNumerico);
 router.param('clienteId', idNumerico);
 router.param('schedaId', idNumerico);
 router.param('sessioneId', idNumerico);
+router.param('rotazioneId', idNumerico);
 router.use(verificaToken);
 router.use(autorizza('PERSONAL_TRAINER', 'SUPERADMIN'));
 
@@ -736,6 +739,73 @@ router.post('/clienti/:id/assegna-scheda', valida({ body: schemaAssegnaScheda })
     });
 
     res.status(201).json({ successo: true, dati: nuovaScheda });
+  } catch (errore) { next(errore); }
+});
+
+// ============================
+// A CLIENT'S ROTATIONS
+// The trainer sees and changes only the ones they set up, with the plans they
+// assigned to that client and the global ones; the client can change them too
+// ============================
+
+/** The id of the client in the URL, if they are this trainer's; otherwise a 403 */
+async function clienteAttivo(req) {
+  const clienteId = parseInt(req.params.clienteId, 10);
+  const iscrizione = await prisma.iscrizionePT.findFirst({
+    where: { utenteId: clienteId, trainerId: req.utente.id, stato: 'ATTIVA' }, select: { id: true }
+  });
+  if (!iscrizione) throw new ErroreNonAutorizzato(t('ptRoutes.nonUnTuoCliente'));
+  return clienteId;
+}
+
+const avvisaRotazione = (req, clienteId, rotazione) => creaNotifica(req.app.get('io'), clienteId, {
+  tipo: 'SCHEDA_ASSEGNATA',
+  titolo: 'ptRoutes.rotazioneTitolo',
+  messaggio: 'ptRoutes.rotazioneMessaggio',
+  variabili: { nome: req.utente.nome, titolo: rotazione.nome },
+  percorso: '/schede'
+});
+
+// GET /api/v1/pt/clienti/:clienteId/rotazioni — The rotations set up for a client, and the plans they can be made of
+router.get('/clienti/:clienteId/rotazioni', async (req, res, next) => {
+  try {
+    const clienteId = await clienteAttivo(req);
+    const [elenco, schede] = await Promise.all([
+      rotazioni.elencoRotazioni(clienteId, { trainerId: req.utente.id }),
+      rotazioni.schedePerRotazione(clienteId, { trainerId: req.utente.id })
+    ]);
+    res.json({ successo: true, dati: { rotazioni: elenco, schede } });
+  } catch (errore) { next(errore); }
+});
+
+// POST /api/v1/pt/clienti/:clienteId/rotazioni — Set up a rotation for a client (active unless told otherwise)
+router.post('/clienti/:clienteId/rotazioni', valida({ body: schemaNuovaRotazione }), async (req, res, next) => {
+  try {
+    const clienteId = await clienteAttivo(req);
+    const rotazione = await rotazioni.creaRotazione(clienteId, req.body, { trainerId: req.utente.id });
+    if (rotazione.attiva) await avvisaRotazione(req, clienteId, rotazione);
+    res.status(201).json({ successo: true, dati: rotazione });
+  } catch (errore) { next(errore); }
+});
+
+// PUT /api/v1/pt/clienti/:clienteId/rotazioni/:rotazioneId — Change or (de)activate it
+router.put('/clienti/:clienteId/rotazioni/:rotazioneId', valida({ body: schemaModificaRotazione }), async (req, res, next) => {
+  try {
+    const clienteId = await clienteAttivo(req);
+    const { rotazione, appenaAttivata } = await rotazioni.modificaRotazione(
+      clienteId, parseInt(req.params.rotazioneId, 10), req.body, { trainerId: req.utente.id }
+    );
+    if (appenaAttivata) await avvisaRotazione(req, clienteId, rotazione);
+    res.json({ successo: true, dati: rotazione });
+  } catch (errore) { next(errore); }
+});
+
+// DELETE /api/v1/pt/clienti/:clienteId/rotazioni/:rotazioneId
+router.delete('/clienti/:clienteId/rotazioni/:rotazioneId', async (req, res, next) => {
+  try {
+    const clienteId = await clienteAttivo(req);
+    await rotazioni.eliminaRotazione(clienteId, parseInt(req.params.rotazioneId, 10), { trainerId: req.utente.id });
+    res.json({ successo: true });
   } catch (errore) { next(errore); }
 });
 
