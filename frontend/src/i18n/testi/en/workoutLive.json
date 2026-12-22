@@ -191,6 +191,12 @@
     "nomeRiscaldamento": "warm-up set {numero}",
     "nomeDrop": "the drop set of set {numero}"
   },
+  "togliEsercizio": {
+    "conferma_one": "Remove {nome} from today's workout? The set already logged will be deleted. Your plan stays the same.",
+    "conferma_other": "Remove {nome} from today's workout? The {count} sets already logged will be deleted. Your plan stays the same.",
+    "tolto": "{nome} removed from the workout",
+    "aria": "Remove {nome} from the workout"
+  },
   "riserva": {
     "pulsante": "Machine busy?",
     "altra": "Switch backup",
