@@ -191,6 +191,12 @@
     "nomeRiscaldamento": "il riscaldamento {numero}",
     "nomeDrop": "il drop della serie {numero}"
   },
+  "togliEsercizio": {
+    "conferma_one": "Togliere {nome} dall'allenamento di oggi? La serie già registrata verrà eliminata. La scheda non cambia.",
+    "conferma_other": "Togliere {nome} dall'allenamento di oggi? Le {count} serie già registrate verranno eliminate. La scheda non cambia.",
+    "tolto": "{nome} tolto dall'allenamento",
+    "aria": "Togli {nome} dall'allenamento"
+  },
   "riserva": {
     "pulsante": "Macchina occupata?",
     "altra": "Cambia riserva",

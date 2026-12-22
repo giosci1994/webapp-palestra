@@ -30,6 +30,7 @@ import { leggiRecupero, salvaRecupero, togliRecupero } from '../utils/recupero.j
 import { mostraNotificaFine, avvisoPerRecupero } from '../utils/segnaleFine.js';
 import { passoDopoSerie, giroDi, gruppiDi, eCardioOriscaldamento, haRecupero } from '../utils/superset.js';
 import { ATTESA_ANNULLA_MS, rinumera, copiaDi, serieOggiDopoCopia, suggerimentoDaMostrare, segnaSuggerimentoVisto } from '../utils/scorriSerie.js';
+import { togliEsercizio, puoTogliere, serieDaTogliere, indiceDopo, indicePrima } from '../utils/togliEsercizio.js';
 import { RIAPERTURA_MAX_MINUTI } from '../utils/costanti.js';
 import { usaRir, scalaDi, formattaSforzo, chiaveEtichettaSforzo, statoRispettoTarget, formattaObiettivoSforzo } from '../utils/sforzo.js';
 import { supportaCaricoConSegno, modalitaDaPeso, pesoDaModalita, formattaCarico } from '../utils/carico.js';
@@ -38,7 +39,7 @@ import { datiDalRiepilogo, gruppiDaSerie } from '../utils/cartolinaAllenamento.j
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Shuffle, RotateCcw, Zap, Flag, Trophy, X, Star, ArrowLeftRight,
-  Plus, Video, Check, SkipForward, CheckCircle2, ChevronDown, Lock, Share2, ListPlus
+  Plus, Video, Check, SkipForward, CheckCircle2, ChevronDown, Lock, Share2, ListPlus, Trash2
 } from 'lucide-react';
 import FineAllenamento from '../componenti/specifici/FineAllenamento.jsx';
 import CartolinaAllenamento from '../componenti/specifici/CartolinaAllenamento.jsx';
@@ -91,6 +92,9 @@ const eserciziPerIdDi = (eserciziLive, sessione) => {
   }
   return perId;
 };
+
+/** What is kept of a set logged as skipped: enough to delete it with its exercise */
+const rigaSaltata = ({ esercizioId, esercizioPrevistoId, idClient }) => ({ esercizioId, esercizioPrevistoId: esercizioPrevistoId ?? null, idClient });
 
 /** Total working-set volume for the summary screen, enriched with exercise load types. */
 const volumeRiepilogoDi = (serieCompletate, eserciziLive, sessione, pesoCorporeo) => {
@@ -176,6 +180,8 @@ export default function WorkoutLive() {
   const [mostraRicercaEsercizi, setMostraRicercaEsercizi] = useState(false);
   const [mostraFoglioRiserva, setMostraFoglioRiserva] = useState(false);
   const [saltatePerEsercizio, setSaltatePerEsercizio] = useState(() => ss?.saltatePerEsercizio ?? {});
+  // The sets logged as skipped, with their keys: they go with their exercise when it is taken out
+  const [serieSaltate, setSerieSaltate] = useState(() => ss?.serieSaltate ?? []);
   const [catalogoEsercizi, setCatalogoEsercizi] = useState([]);
   const [ricercaTesto, setRicercaTesto] = useState('');
   // The exercises restored from localStorage (extras and appended plans
@@ -248,8 +254,9 @@ export default function WorkoutLive() {
   const timerAvvisoRef = useRef(null);
   const [suggerimentoScorri, setSuggerimentoScorri] = useState(() => suggerimentoDaMostrare());
 
-  const inviaEliminazione = (idClient) => {
-    accoda(utenteId, { tipo: 'eliminaSerie', sessione: perLaCoda(sessione), dati: { idClient } });
+  const inviaEliminazione = (...chiavi) => {
+    if (!chiavi.length) return;
+    chiavi.forEach(idClient => accoda(utenteId, { tipo: 'eliminaSerie', sessione: perLaCoda(sessione), dati: { idClient } }));
     inviaOra(utenteId).catch(err => console.error('Invio dell\'eliminazione:', err));
   };
 
@@ -268,6 +275,15 @@ export default function WorkoutLive() {
     if (!attuale) return;
     setAvviso(null);
     if (attuale.genere === 'elimina') inviaEliminazione(attuale.idClient);
+    if (attuale.genere === 'esercizio') inviaEliminazione(...attuale.idClient);
+  }
+
+  /**
+   * The list of exercises is about to change: an exercise just taken out can
+   * no longer be put back as it was, so its notice goes away
+   */
+  function chiudiAvvisoEsercizio() {
+    if (avvisoRef.current?.genere === 'esercizio') chiudiAvviso();
   }
 
   /** The notice goes away without sending anything (the workout is being thrown away) */
@@ -297,7 +313,7 @@ export default function WorkoutLive() {
   };
 
   const salvaProgressi = useCallback(stato => scriviProgressi(id, stato), [id]);
-  const statoAttuale = () => ({ esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio });
+  const statoAttuale = () => ({ esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio, serieSaltate });
 
   // --- Save progress in localStorage (500ms debounce) ---
   // The delay only avoids writing on every keystroke in the fields. Recorded
@@ -309,12 +325,12 @@ export default function WorkoutLive() {
 
     if (salvaTimeoutRef.current) clearTimeout(salvaTimeoutRef.current);
     salvaTimeoutRef.current = setTimeout(
-      () => salvaProgressi({ esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio }), 500);
+      () => salvaProgressi({ esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio, serieSaltate }), 500);
 
     return () => {
       if (salvaTimeoutRef.current) clearTimeout(salvaTimeoutRef.current);
     };
-  }, [esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio, id, mostraRiepilogo, giaConclusa, salvaProgressi]);
+  }, [esercizioIdx, serieCorrente, form, serieCompletate, eserciziLive, tempoInizio, saltatePerEsercizio, serieSaltate, id, mostraRiepilogo, giaConclusa, salvaProgressi]);
 
   /** Clear the saved progress (completion or abandonment) */
   const pulisciProgressi = useCallback(() => {
@@ -354,6 +370,7 @@ export default function WorkoutLive() {
     setSerieCorrente(stato.serieCorrente);
     setTempoInizio(stato.tempoInizio);
     setSaltatePerEsercizio(saltateMap);
+    setSerieSaltate((dati.logSerie ?? []).filter(s => !s.completato).map(rigaSaltata));
   }, []);
 
   // Load the session if it does not come from the state
@@ -471,6 +488,7 @@ export default function WorkoutLive() {
    * exercises added must come back on reopening even before any set of theirs.
    */
   function allungaAllenamento(aggiornati, indice) {
+    chiudiAvvisoEsercizio();
     setEserciziLive(aggiornati);
     salvaProgressi({ ...statoAttuale(), eserciziLive: aggiornati });
     cambiaEsercizio(indice);
@@ -478,6 +496,12 @@ export default function WorkoutLive() {
 
   const esercizi = eserciziLive;
   const esercizioAttuale = esercizi[esercizioIdx];
+  // The picker stays on screen for a moment while it closes, with the rows of
+  // the render before: a tap on them after an exercise was taken out would
+  // act on places in a list that is no longer the workout's
+  const eserciziRef = useRef(esercizi);
+  useLayoutEffect(() => { eserciziRef.current = esercizi; });
+  const elencoSuperato = () => eserciziRef.current !== esercizi;
 
   // Typo-tolerant search on the Italian name and the English original (utils/ricerca.js),
   // with the user's favorites first
@@ -871,7 +895,7 @@ export default function WorkoutLive() {
   const saltaSerie = () => {
     if (inviandoRef.current) return;
     riposaUnAttimo();
-    registraSerie({
+    const datiSaltata = {
       esercizioId: esercizioAttuale.esercizioId,
       ...(esercizioPrevistoCorrente != null && { esercizioPrevistoId: esercizioPrevistoCorrente }),
       serieNumero: numeroSerieAttivo,
@@ -879,7 +903,10 @@ export default function WorkoutLive() {
       repEffettive: 0,
       completato: false,
       motivoSaltoEsercizio: 'Saltata'
-    });
+    };
+    const voce = registraSerie(datiSaltata);
+    const nuoveSaltate = [...serieSaltate, rigaSaltata({ ...datiSaltata, idClient: voce.id })];
+    setSerieSaltate(nuoveSaltate);
     const chiaveSaltate = chiaveSlotDi(esercizioAttuale);
     const nuoveSaltatePerEsercizio = {
       ...saltatePerEsercizio,
@@ -894,13 +921,13 @@ export default function WorkoutLive() {
     const passo = passoDopoSerie(esercizi, fatteDopoQuesta(), esercizioIdx);
     const verso = passo.prossimoIdx;
     if (verso !== -1 && verso !== esercizioIdx) {
-      salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, esercizioIdx: verso, ...statoEsercizio(verso, form) });
+      salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, serieSaltate: nuoveSaltate, eserciziLive: eserciziDopo, esercizioIdx: verso, ...statoEsercizio(verso, form) });
       aggiornaAggiustamentoSessione(esercizioIdx, null);
       cambiaEsercizio(verso);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       const formDopo = { ...form, rpe: null, alCedimento: false, secondi: '', inizioTempo: null };
-      salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, eserciziLive: eserciziDopo, serieCorrente: serieCorrente + 1, form: formDopo });
+      salvaProgressi({ ...statoAttuale(), saltatePerEsercizio: nuoveSaltatePerEsercizio, serieSaltate: nuoveSaltate, eserciziLive: eserciziDopo, serieCorrente: serieCorrente + 1, form: formDopo });
       setSerieCorrente(serieCorrente + 1);
       setForm(formDopo);
       aggiornaAggiustamentoSessione(esercizioIdx, null);
@@ -952,8 +979,8 @@ export default function WorkoutLive() {
    * (it used to start again from set 1, logging the same numbers twice), and
    * the fields for a new exercise with today's weight of this one, if any.
    */
-  const statoEsercizio = (indice, f, serie = serieCompletate) => {
-    const es = esercizi[indice];
+  const statoEsercizio = (indice, f, serie = serieCompletate, lista = esercizi) => {
+    const es = lista[indice];
     const fatteSlot = es ? serieFatteNelSlot(es, serie) : [];
     const fatteCorrenti = es
       ? serie.filter(s => s.esercizioId === es.esercizioId && appartieneASlot(s, es) && diLavoro(s))
@@ -979,6 +1006,7 @@ export default function WorkoutLive() {
 
   /** Swap current slot with a backup exercise or restore the planned one. */
   const applicaScambioSlot = (nuovaVoce) => {
+    chiudiAvvisoEsercizio();
     const eserciziDopo = esercizi.map((es, i) => (i === esercizioIdx ? nuovaVoce : es));
     const fatteCorrenti = serieCompletate.filter(
       s => s.esercizioId === nuovaVoce.esercizioId && appartieneASlot(s, nuovaVoce) && diLavoro(s)
@@ -1007,8 +1035,11 @@ export default function WorkoutLive() {
   // One more because today there is strength to spare, one less: only this
   // workout changes, the plan stays as it is. Never fewer than those already done.
   const minimoSerieOggi = indice => limitaSerieOggi(1, fatteDi(indice));
-  const cambiaSerieOggi = (indice, quante) => setEserciziLive(prev => prev.map((es, i) =>
-    (i === indice ? { ...es, serieOggi: limitaSerieOggi(quante, fatteDi(indice)) } : es)));
+  const cambiaSerieOggi = (indice, quante) => {
+    chiudiAvvisoEsercizio();
+    setEserciziLive(prev => prev.map((es, i) =>
+      (i === indice ? { ...es, serieOggi: limitaSerieOggi(quante, fatteDi(indice)) } : es)));
+  };
   const aggiungiSerieOggi = indice => cambiaSerieOggi(indice, (serieDiOggi(esercizi[indice]) ?? 0) + 1);
   const togliSerieOggi = indice => cambiaSerieOggi(indice, (serieDiOggi(esercizi[indice]) ?? 1) - 1);
 
@@ -1109,11 +1140,87 @@ export default function WorkoutLive() {
     return true;
   };
 
+  /** The rest in progress is of an exercise that is now at another place in the list (null: gone) */
+  const spostaRecupero = (indice) => {
+    setRecuperoDi(indice);
+    if (!recuperoRef.current) return;
+    recuperoRef.current = { ...recuperoRef.current, esercizio: indice };
+    salvaRecupero(id, recuperoRef.current);
+  };
+  /** The load adjustments are kept by place in the list: they follow their exercise */
+  const spostaAggiustamenti = (sposta) => setAggiustamentiSessione(prec => Object.fromEntries(
+    Object.entries(prec).map(([i, proposta]) => [sposta(Number(i)), proposta]).filter(([i]) => i != null)));
+
+  /**
+   * Takes an exercise out of today's workout (utils/togliEsercizio.js), not
+   * out of the plan. With sets done it asks first: they are deleted, on the
+   * server when the notice expires. "Undo" puts everything back.
+   */
+  const togliDaOggi = (indice) => {
+    if (!scorriAttivo || inviandoRef.current || elencoSuperato() || !puoTogliere(esercizi, serieCompletate, indice)) return;
+    const nome = nomeEsercizio(esercizi[indice].esercizio);
+    const quante = serieDaTogliere(esercizi, serieCompletate, indice).length;
+    if (quante > 0 && !confirm(t('workoutLive.togliEsercizio.conferma', { nome, count: quante }))) return;
+    // A deletion still waiting goes now: the lists below already count it
+    chiudiAvviso();
+    const { idClient, ...dopo } = togliEsercizio({ eserciziLive: esercizi, serieCompletate, serieSaltate, saltatePerEsercizio, esercizioIdx }, indice);
+    const eraAperto = indice === esercizioIdx;
+    const aperto = eraAperto
+      ? statoEsercizio(dopo.esercizioIdx, form, dopo.serieCompletate, dopo.eserciziLive)
+      : { serieCorrente, form };
+    const prima = { eserciziLive: esercizi, serieCompletate, serieSaltate, saltatePerEsercizio };
+    applicaElenco(dopo, aperto);
+    spostaAggiustamenti(i => indiceDopo(i, indice));
+    spostaRecupero(indiceDopo(recuperoDi, indice));
+    if (eraAperto) {
+      setMostraVideo(false);
+      mettiRecuperoInCima();
+    }
+    setMostraSelettoreEsercizi(false);
+    mostraAvviso({
+      genere: 'esercizio',
+      idClient,
+      prima,
+      indice,
+      recuperoDi,
+      // What was on screen, to go back to it if the exercise taken out was the one open
+      ...(eraAperto && { aperto: { serieCorrente, form }, versoIdx: dopo.esercizioIdx }),
+      messaggio: t('workoutLive.togliEsercizio.tolto', { nome })
+    });
+  };
+
+  /** The workout's lists after an exercise taken out or put back, saved right away */
+  function applicaElenco({ eserciziLive: lista, serieCompletate: fatte, serieSaltate: saltate, saltatePerEsercizio: perSlot, esercizioIdx: indice }, aperto) {
+    salvaProgressi({
+      ...statoAttuale(), eserciziLive: lista, serieCompletate: fatte, serieSaltate: saltate, saltatePerEsercizio: perSlot, esercizioIdx: indice, ...aperto
+    });
+    setEserciziLive(lista);
+    setSerieCompletate(fatte);
+    setSerieSaltate(saltate);
+    setSaltatePerEsercizio(perSlot);
+    setEsercizioIdx(indice);
+    setSerieCorrente(aperto.serieCorrente);
+    setForm(aperto.form);
+  }
+
+  /** "Undo" of an exercise taken out: back at its place, with its sets (nothing was sent) */
+  const rimettiEsercizio = (a) => {
+    // Still where the removal led: back to the exercise. Moved elsewhere since: stay there
+    const torna = Boolean(a.aperto) && esercizioIdx === a.versoIdx;
+    applicaElenco(
+      { ...a.prima, esercizioIdx: torna ? a.indice : indicePrima(esercizioIdx, a.indice) },
+      torna ? a.aperto : { serieCorrente, form }
+    );
+    spostaAggiustamenti(i => indicePrima(i, a.indice));
+    spostaRecupero(a.recuperoDi);
+  };
+
   /** "Undo": a deletion puts the set back (nothing was sent); a copy is deleted */
   const annullaAvviso = () => {
     const a = avvisoRef.current;
     scartaAvviso();
     if (!a) return;
+    if (a.genere === 'esercizio') return rimettiEsercizio(a);
     const corrente = Boolean(esercizioAttuale && appartieneASlot({
       esercizioId: a.esercizioId,
       esercizioPrevistoId: a.esercizioPrevistoId ?? null
@@ -1185,17 +1292,22 @@ export default function WorkoutLive() {
     togliRecupero(id);
   };
 
+  /**
+   * The rest is about the body, not the exercise: if it is running it
+   * keeps going, at the top, above the exercise just picked
+   */
+  function mettiRecuperoInCima() {
+    if (!timerAttivo) return;
+    setRecuperoInCima(true);
+    if (recuperoRef.current) {
+      recuperoRef.current = { ...recuperoRef.current, inCima: true };
+      salvaRecupero(id, recuperoRef.current);
+    }
+  }
+
   const cambiaEsercizio = (nuovoIndice) => {
     apriEsercizio(nuovoIndice);
-    // The rest is about the body, not the exercise: if it is running it
-    // keeps going, at the top, above the exercise just picked
-    if (timerAttivo) {
-      setRecuperoInCima(true);
-      if (recuperoRef.current) {
-        recuperoRef.current = { ...recuperoRef.current, inCima: true };
-        salvaRecupero(id, recuperoRef.current);
-      }
-    }
+    mettiRecuperoInCima();
   };
 
   // "Termina" is queued after the sets: it is sent with them, or when the network is back.
@@ -2498,49 +2610,60 @@ export default function WorkoutLive() {
                   const inCorso = idx === esercizioIdx;
                   const cardioItem = eCardioOriscaldamento(es);
                   return (
-                    <button
-                      key={es.id || idx}
-                      onClick={() => cambiaEsercizio(idx)}
-                      className={`flex items-center gap-3 p-3 text-left rounded-xl border transition-all ${
-                        inCorso 
-                          ? 'border-[var(--accent)] bg-[var(--accent-dim)]' 
-                          : tutteSeriFatte
-                            ? 'border-[var(--successo)]/30 bg-[var(--successo-dim)]'
-                            : 'border-transparent bg-[var(--bg-terziario)] hover:border-[var(--bordo-hover)]'
-                      }`}
-                    >
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${
-                        inCorso ? 'bg-[var(--accent-pieno)] text-white' 
-                        : tutteSeriFatte ? 'bg-[var(--successo)] text-white'
-                        : 'bg-[var(--bg-primario)] text-[var(--testo-secondario)]'
-                      }`}>
-                        {tutteSeriFatte ? <Check size={14} aria-hidden="true" /> : idx + 1}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className={`font-semibold truncate ${
-                          inCorso ? 'text-[var(--accent)]' 
-                          : tutteSeriFatte ? 'text-[var(--successo)]' : ''
+                    <div key={es.id || idx} className="flex items-center gap-1">
+                      <button
+                        onClick={() => { if (!elencoSuperato()) cambiaEsercizio(idx); }}
+                        className={`flex-1 min-w-0 flex items-center gap-3 p-3 text-left rounded-xl border transition-all ${
+                          inCorso
+                            ? 'border-[var(--accent)] bg-[var(--accent-dim)]'
+                            : tutteSeriFatte
+                              ? 'border-[var(--successo)]/30 bg-[var(--successo-dim)]'
+                              : 'border-transparent bg-[var(--bg-terziario)] hover:border-[var(--bordo-hover)]'
+                        }`}
+                      >
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${
+                          inCorso ? 'bg-[var(--accent-pieno)] text-white'
+                          : tutteSeriFatte ? 'bg-[var(--successo)] text-white'
+                          : 'bg-[var(--bg-primario)] text-[var(--testo-secondario)]'
                         }`}>
-                          {nomeEsercizio(es.esercizio)}
-                        </p>
-                        {es.esercizioOriginale && (
-                          <p className="text-[11px] text-[var(--accent)] truncate">
-                            {t('workoutLive.riserva.alPostoDi', { nome: nomeEsercizio(es.esercizioOriginale.esercizio) })}
+                          {tutteSeriFatte ? <Check size={14} aria-hidden="true" /> : idx + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className={`font-semibold truncate ${
+                            inCorso ? 'text-[var(--accent)]'
+                            : tutteSeriFatte ? 'text-[var(--successo)]' : ''
+                          }`}>
+                            {nomeEsercizio(es.esercizio)}
                           </p>
+                          {es.esercizioOriginale && (
+                            <p className="text-[11px] text-[var(--accent)] truncate">
+                              {t('workoutLive.riserva.alPostoDi', { nome: nomeEsercizio(es.esercizioOriginale.esercizio) })}
+                            </p>
+                          )}
+                          <p className="text-xs text-[var(--testo-terziario)] mt-0.5">
+                            {tutteSeriFatte
+                              ? (cardioItem ? t('workoutLive.selettore.completato') : t('workoutLive.selettore.serieComplete', { fatte: seriFatte, count: serieDiOggi(es) ?? 0 }))
+                              : seriFatte > 0
+                                ? (cardioItem ? t('workoutLive.selettore.inCorso') : t('workoutLive.selettore.serieFatte', { fatte: seriFatte, count: serieDiOggi(es) ?? 0 }))
+                                : (cardioItem ? (es.durataMinuti ? `${es.durataMinuti} min` : t('workoutLive.selettore.cardio')) : `${serieDiOggi(es)}x${richiestaDellaVoce(es) || es.repTarget}`)
+                            }
+                          </p>
+                        </div>
+                        {tutteSeriFatte && !inCorso && (
+                          <CheckCircle2 size={18} className="text-[var(--successo)] shrink-0 mr-1" aria-hidden="true" />
                         )}
-                        <p className="text-xs text-[var(--testo-terziario)] mt-0.5">
-                          {tutteSeriFatte
-                            ? (cardioItem ? t('workoutLive.selettore.completato') : t('workoutLive.selettore.serieComplete', { fatte: seriFatte, count: serieDiOggi(es) ?? 0 }))
-                            : seriFatte > 0
-                              ? (cardioItem ? t('workoutLive.selettore.inCorso') : t('workoutLive.selettore.serieFatte', { fatte: seriFatte, count: serieDiOggi(es) ?? 0 }))
-                              : (cardioItem ? (es.durataMinuti ? `${es.durataMinuti} min` : t('workoutLive.selettore.cardio')) : `${serieDiOggi(es)}x${richiestaDellaVoce(es) || es.repTarget}`)
-                          }
-                        </p>
-                      </div>
-                      {tutteSeriFatte && !inCorso && (
-                        <CheckCircle2 size={18} className="text-[var(--successo)] shrink-0 mr-1" aria-hidden="true" />
+                      </button>
+                      {scorriAttivo && puoTogliere(esercizi, serieCompletate, idx) && (
+                        <button
+                          type="button"
+                          onClick={() => togliDaOggi(idx)}
+                          aria-label={t('workoutLive.togliEsercizio.aria', { nome: nomeEsercizio(es.esercizio) })}
+                          className="w-11 h-11 shrink-0 flex items-center justify-center rounded-xl text-[var(--testo-terziario)] hover:text-[var(--pericolo)] hover:bg-[var(--pericolo-dim)] transition-colors"
+                        >
+                          <Trash2 size={18} aria-hidden="true" />
+                        </button>
                       )}
-                    </button>
+                    </div>
                   );
                 })}
                 <div className="grid grid-cols-2 gap-2 mt-2">

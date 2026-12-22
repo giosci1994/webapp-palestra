@@ -96,46 +96,49 @@ export default function RigaSerieScorrevole({ etichetta, valore, nome, classe, a
   };
 
   return (
-    <div className="relative" data-senza-gesto>
-      {/* Under the row: the action the swipe is going towards */}
-      <div aria-hidden="true" className="absolute inset-0 flex items-center justify-between px-4 rounded-[var(--raggio-sm)] overflow-hidden">
-        <motion.span style={{ opacity: copiabile ? opacitaCopia : 0 }} className="flex items-center gap-1.5 text-sm font-semibold text-[var(--successo)]">
-          <Copy size={16} /> {t('workoutLive.scorri.copia')}
-        </motion.span>
-        <motion.span style={{ opacity: opacitaElimina }} className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pericolo)]">
-          {t('workoutLive.scorri.elimina')} <Trash2 size={16} />
-        </motion.span>
+    <div data-senza-gesto>
+      {/* Its own box: the layer under the row is as big as the row, and never over the menu below, whose taps it would take */}
+      <div className="relative">
+        {/* Under the row: the action the swipe is going towards */}
+        <div aria-hidden="true" className="absolute inset-0 flex items-center justify-between px-4 rounded-[var(--raggio-sm)] overflow-hidden">
+          <motion.span style={{ opacity: copiabile ? opacitaCopia : 0 }} className="flex items-center gap-1.5 text-sm font-semibold text-[var(--successo)]">
+            <Copy size={16} /> {t('workoutLive.scorri.copia')}
+          </motion.span>
+          <motion.span style={{ opacity: opacitaElimina }} className="flex items-center gap-1.5 text-sm font-semibold text-[var(--pericolo)]">
+            {t('workoutLive.scorri.elimina')} <Trash2 size={16} />
+          </motion.span>
+        </div>
+        <motion.div
+          ref={riga}
+          drag={attivo ? 'x' : false}
+          dragListener={false}
+          dragControls={controlli}
+          dragDirectionLock
+          dragMomentum={false}
+          onPointerDown={inizia}
+          onDragEnd={rilascia}
+          style={{ x, touchAction: 'pan-y' }}
+          className={`relative flex items-center justify-between gap-2 pl-3 pr-1 py-1 rounded-[var(--raggio-sm)] ${classe}`}
+        >
+          <span className="text-sm font-medium py-1">{etichetta}</span>
+          <span className="flex items-center gap-1">
+            <span className="text-sm">{valore}</span>
+            {attivo && (
+              <button
+                ref={pulsanteMenu}
+                type="button"
+                onClick={() => setMenuAperto(v => !v)}
+                aria-label={t('workoutLive.scorri.azioni', { nome })}
+                aria-haspopup="menu"
+                aria-expanded={menuAperto}
+                className="w-8 h-8 flex items-center justify-center rounded-[var(--raggio-sm)] text-[var(--testo-terziario)] hover:text-[var(--testo-primario)]"
+              >
+                <Ellipsis size={18} />
+              </button>
+            )}
+          </span>
+        </motion.div>
       </div>
-      <motion.div
-        ref={riga}
-        drag={attivo ? 'x' : false}
-        dragListener={false}
-        dragControls={controlli}
-        dragDirectionLock
-        dragMomentum={false}
-        onPointerDown={inizia}
-        onDragEnd={rilascia}
-        style={{ x, touchAction: 'pan-y' }}
-        className={`relative flex items-center justify-between gap-2 pl-3 pr-1 py-1 rounded-[var(--raggio-sm)] ${classe}`}
-      >
-        <span className="text-sm font-medium py-1">{etichetta}</span>
-        <span className="flex items-center gap-1">
-          <span className="text-sm">{valore}</span>
-          {attivo && (
-            <button
-              ref={pulsanteMenu}
-              type="button"
-              onClick={() => setMenuAperto(v => !v)}
-              aria-label={t('workoutLive.scorri.azioni', { nome })}
-              aria-haspopup="menu"
-              aria-expanded={menuAperto}
-              className="w-8 h-8 flex items-center justify-center rounded-[var(--raggio-sm)] text-[var(--testo-terziario)] hover:text-[var(--testo-primario)]"
-            >
-              <Ellipsis size={18} />
-            </button>
-          )}
-        </span>
-      </motion.div>
       {menuAperto && (
         <div ref={menu} role="menu" aria-label={t('workoutLive.scorri.azioni', { nome })}
              className="flex justify-end gap-1 mt-1 p-1 rounded-[var(--raggio-md)] border border-[var(--bordo)] bg-[var(--bg-secondario)]">
