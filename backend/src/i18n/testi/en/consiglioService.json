@@ -27,5 +27,6 @@
   "inizio": "To start: a plan for {gruppi}.",
   "riposoStanchi_one": "{gruppi} is still recovering: rest today.",
   "riposoStanchi_other": "{gruppi} are still recovering: rest today.",
-  "riposoTutte": "Every plan would load muscles that are still recovering: rest today."
+  "riposoTutte": "Every plan would load muscles that are still recovering: rest today.",
+  "prossimaRotazione": "Next in the rotation: {lettera}."
 }

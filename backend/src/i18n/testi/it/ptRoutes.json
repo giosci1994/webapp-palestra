@@ -28,5 +28,7 @@
   "annuncioEliminato": "Annuncio eliminato",
   "sessioneNonTrovata": "Allenamento concluso non trovato per questo cliente",
   "commentoNuovoTitolo": "Nuovo commento del PT",
-  "commentoNuovoMessaggio": "{nome} ha commentato un tuo allenamento. Apri lo storico per leggerlo."
+  "commentoNuovoMessaggio": "{nome} ha commentato un tuo allenamento. Apri lo storico per leggerlo.",
+  "rotazioneTitolo": "Nuova rotazione di schede",
+  "rotazioneMessaggio": "{nome} ha attivato per te la rotazione \"{titolo}\""
 }

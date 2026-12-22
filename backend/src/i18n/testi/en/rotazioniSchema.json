@@ -1,0 +1,9 @@
+{
+  "nomeObbligatorio": "Give the rotation a name",
+  "nomeTroppoLungo": "The name can have at most 100 characters",
+  "schedeNonValide": "Plans must be a list of ids",
+  "pocheSchede": "Choose at least two plans",
+  "troppeSchede": "A rotation can have at most 14 plans",
+  "schedaRipetuta": "Each plan can be in the rotation only once",
+  "attivaNonValida": "Active must be true or false"
+}

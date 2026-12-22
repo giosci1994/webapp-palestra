@@ -63,23 +63,24 @@ function leggiJson(testo) {
 const nomeDi = utente => utente?.nome ?? null;
 
 // Shared fitness data queries (plans, workouts, records, measurements,
-// schedule, favourites, barbells) used by both the full GDPR export and the
+// schedule, favourites, barbells, rotations) used by both the full GDPR export and the
 // read-only fitness endpoint.
 async function caricaDatiFitness(utenteId) {
   const doveUtente = { where: { utenteId } };
   const [
-    schede, sessioni, recordPersonali, misurazioni, pianificazione, preferiti, schedePreferite, bilancieri
+    schede, sessioni, recordPersonali, misurazioni, pianificazione, preferiti, schedePreferite, bilancieri, rotazioni
   ] = await Promise.all([
     // The user's own plans (PT-assigned ones included, they belong to the
-    // client) and the global plans they actually use: trained, scheduled or
-    // saved as favourite. Not the whole global catalogue.
+    // client) and the global plans they actually use: trained, scheduled,
+    // saved as favourite or in a rotation. Not the whole global catalogue.
     prisma.schedaAllenamento.findMany({
       where: {
         OR: [
           { creatoreId: utenteId },
           { sessioni: { some: { utenteId } } },
           { pianificazioni: { some: { utenteId } } },
-          { preferitaDa: { some: { utenteId } } }
+          { preferitaDa: { some: { utenteId } } },
+          { rotazioni: { some: { rotazione: { utenteId } } } }
         ]
       },
       orderBy: { creatoIl: 'asc' },
@@ -128,6 +129,14 @@ async function caricaDatiFitness(utenteId) {
       where: { utenteId },
       orderBy: { esercizioId: 'asc' },
       select: { tipo: true, peso: true, aggiornatoIl: true, esercizio: ESERCIZIO }
+    }),
+    prisma.rotazione.findMany({
+      ...doveUtente,
+      orderBy: { id: 'asc' },
+      include: {
+        creataDa: SOLO_NOME,
+        schede: { orderBy: { ordine: 'asc' }, select: { scheda: { select: { id: true, titolo: true } } } }
+      }
     })
   ]);
 
@@ -145,7 +154,10 @@ async function caricaDatiFitness(utenteId) {
     })),
     eserciziPreferiti: preferiti.map(({ esercizio, creatoIl }) => ({ ...esercizio, aggiuntoIl: creatoIl })),
     schedePreferite: schedePreferite.map(({ scheda, creatoIl }) => ({ ...scheda, aggiuntaIl: creatoIl })),
-    bilancieri
+    bilancieri,
+    rotazioni: rotazioni.map(({ creataDa, schede: voci, ...rotazione }) => ({
+      ...rotazione, creataDa: nomeDi(creataDa), schede: voci.map(v => v.scheda)
+    }))
   };
 }
 
@@ -315,6 +327,7 @@ export async function esportaDatiUtente(utenteId) {
     eserciziPreferiti: datiFitness.eserciziPreferiti,
     schedePreferite: datiFitness.schedePreferite,
     bilancieri: datiFitness.bilancieri,
+    rotazioni: datiFitness.rotazioni,
     dispositivi: dispositivi.map(({ creato, ...d }) => ({ ...d, ultimoUso: creato })),
     passkey,
     tokenPersonali,

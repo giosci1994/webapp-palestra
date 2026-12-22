@@ -174,7 +174,7 @@ describe('personal read-only API tokens', () => {
       assert.deepEqual(Object.keys(res.corpo).sort(), [
         'allenamenti', 'bilancieri', 'eserciziPreferiti', 'esportatoIl', 'formato',
         'misurazioni', 'pianificazione', 'profilo', 'recordPersonali',
-        'schede', 'schedePreferite', 'versioneFormato'
+        'rotazioni', 'schede', 'schedePreferite', 'versioneFormato'
       ]);
 
       assert.deepEqual(Object.keys(res.corpo.profilo).sort(), [

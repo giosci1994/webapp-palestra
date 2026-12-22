@@ -28,5 +28,7 @@
   "annuncioEliminato": "Announcement deleted",
   "sessioneNonTrovata": "Completed workout not found for this client",
   "commentoNuovoTitolo": "New comment from your PT",
-  "commentoNuovoMessaggio": "{nome} commented on one of your workouts. Open your history to read it."
+  "commentoNuovoMessaggio": "{nome} commented on one of your workouts. Open your history to read it.",
+  "rotazioneTitolo": "New plan rotation",
+  "rotazioneMessaggio": "{nome} turned on the rotation \"{titolo}\" for you"
 }
