@@ -1,7 +1,7 @@
 {
   "tornaApp": "Torna all'app",
   "titolo": "Informativa sulla Privacy",
-  "ultimoAggiornamento": "Ultimo aggiornamento: 27 novembre 2026",
+  "ultimoAggiornamento": "Ultimo aggiornamento: 23 dicembre 2026",
   "titolare": {
     "titolo": "1. Titolare del Trattamento",
     "nome": "Giovanni — Progetto source-available GymMaster",
@@ -12,6 +12,7 @@
     "intro": "Raccogliamo le seguenti categorie di dati personali:",
     "registrazione": "<b>Dati di registrazione:</b> nome, indirizzo email, password (hash crittografico)",
     "profilo": "<b>Dati del profilo:</b> foto profilo, data di nascita, sesso, peso, altezza, obiettivo fitness",
+    "foto": "<b>Foto dei progressi:</b> solo se le aggiungi, con la data e la nota che scrivi. Le vedi solo tu: né il tuo personal trainer né gli altri utenti possono aprirle. Si cancellano quando le elimini o con l'account",
     "allenamento": "<b>Dati di allenamento:</b> sessioni, esercizi, serie, ripetizioni, carichi, record personali",
     "tecnici": "<b>Dati tecnici:</b> indirizzo IP, tipo di browser, cookie tecnici di sessione",
     "comunicazione": "<b>Dati di comunicazione:</b> messaggi nella chat interna",

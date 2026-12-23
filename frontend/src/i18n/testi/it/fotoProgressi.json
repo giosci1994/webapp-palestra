@@ -1,0 +1,22 @@
+{
+  "titolo": "Foto dei progressi",
+  "privacy": "Le vedi solo tu: nemmeno il tuo personal trainer.",
+  "vuota": "Ancora nessuna foto. Aggiungi la prima: tra qualche settimana la confronti.",
+  "scatta": "Scatta",
+  "galleria": "Dalla galleria",
+  "nonLeggibile": "Non riesco a leggere questa immagine: prova con un'altra.",
+  "nuova": "Nuova foto",
+  "anteprima": "Anteprima della foto",
+  "data": "Data",
+  "nota": "Nota (facoltativa)",
+  "fotoDel": "Foto del {data}",
+  "elimina": "Elimina la foto",
+  "confermaElimina": "Eliminare questa foto? Non si può recuperare.",
+  "confronta": "Confronta",
+  "scegliDue": "Scegli due foto ({scelte}/2)",
+  "primaDopo": "Prima e dopo",
+  "prima": "Prima",
+  "dopo": "Dopo",
+  "cursore": "Sposta il confine tra prima e dopo",
+  "trascina": "Trascina la linea per confrontare."
+}

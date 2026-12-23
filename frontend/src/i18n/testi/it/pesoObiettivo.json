@@ -1,0 +1,40 @@
+{
+  "titolo": "Peso obiettivo",
+  "spiegazione": "Scegli il peso a cui vuoi arrivare: vedi se il ritmo delle ultime 4 settimane ti ci porta, e quando.",
+  "imposta": "Imposta un obiettivo",
+  "modifica": "Modifica l'obiettivo di peso",
+  "togli": "Togli l'obiettivo",
+  "obiettivo": "Obiettivo",
+  "ritmoReale": "Ultime 4 sett.",
+  "ritmoScelto": "Ritmo scelto",
+  "unitaRitmo": "kg/sett.",
+  "linea": "Obiettivo {peso} kg",
+  "campoPeso": "Obiettivo (kg)",
+  "campoRitmo": "Ritmo (kg a settimana)",
+  "serveUnPeso": "Per scegliere il ritmo registra prima il tuo peso.",
+  "verso": {
+    "-1": "Per dimagrire: al massimo {max} kg a settimana. Puoi lasciarlo vuoto.",
+    "0": "Il ritmo è facoltativo.",
+    "1": "Per aumentare: al massimo {max} kg a settimana. Puoi lasciarlo vuoto."
+  },
+  "errorePeso": "L'obiettivo deve essere tra {min} e {max} kg.",
+  "erroreRitmo": "Il ritmo deve essere tra 0 e {max} kg a settimana.",
+  "esito": {
+    "senzaPeso": "Registra il tuo peso per vedere quanto manca.",
+    "raggiunto": "Obiettivo raggiunto.",
+    "pochiDati": "Ancora {mancano}. Per calcolare il ritmo servono almeno due pesate nelle ultime 4 settimane, a una settimana di distanza.",
+    "fermo": "Ancora {mancano}. Nelle ultime 4 settimane il peso è fermo: a questo ritmo non ci arrivi.",
+    "versoSbagliato": "Ancora {mancano}, ma nelle ultime 4 settimane il peso va nel verso opposto ({ritmo} kg a settimana).",
+    "lontano": "Ancora {mancano}. A questo ritmo servono più di due anni.",
+    "arrivo": "Ancora {mancano}. A questo ritmo arrivi verso il {data}."
+  },
+  "esitoCliente": {
+    "senzaPeso": "Nessun peso registrato.",
+    "raggiunto": "Obiettivo raggiunto.",
+    "pochiDati": "Ancora {mancano}. Per calcolare il ritmo servono almeno due pesate nelle ultime 4 settimane, a una settimana di distanza.",
+    "fermo": "Ancora {mancano}. Nelle ultime 4 settimane il peso è fermo.",
+    "versoSbagliato": "Ancora {mancano}, ma nelle ultime 4 settimane il peso va nel verso opposto ({ritmo} kg a settimana).",
+    "lontano": "Ancora {mancano}. A questo ritmo servono più di due anni.",
+    "arrivo": "Ancora {mancano}. A questo ritmo ci arriva verso il {data}."
+  }
+}

@@ -152,6 +152,8 @@ export async function ottieniProfilo(utenteId) {
       genere: true,
       bio: true,
       obiettivoFitness: true,
+      pesoObiettivoKg: true,
+      ritmoSettimanaleKg: true,
       preferenzeVisibilita: true,
       profiloCompletato: true,
       gamificationAttiva: true,
@@ -190,7 +192,7 @@ export async function aggiornaProfilo(utenteId, dati) {
   // Fields allowed in the update
   const campiConsentiti = [
     'nome', 'immagineProfilo', 'dataNascita', 'pesoKg', 'altezzaCm',
-    'genere', 'bio', 'obiettivoFitness', 'preferenzeVisibilita',
+    'genere', 'bio', 'obiettivoFitness', 'pesoObiettivoKg', 'ritmoSettimanaleKg', 'preferenzeVisibilita',
     'gamificationAttiva', 'moduliSpenti', 'palestraId', 'lingua', 'tema', 'scalaSforzo', 'chatRetentionGiorni'
   ];
 
@@ -222,6 +224,9 @@ export async function aggiornaProfilo(utenteId, dati) {
       }
     }
   }
+
+  // A pace leads to a weight goal: without the goal it goes too
+  if (dati.pesoObiettivoKg === null) datiAggiornamento.ritmoSettimanaleKg = null;
 
   if (dati.moduliSpenti !== undefined || dati.gamificationAttiva !== undefined) {
     let attuale = null;
@@ -277,6 +282,8 @@ export async function aggiornaProfilo(utenteId, dati) {
       genere: true,
       bio: true,
       obiettivoFitness: true,
+      pesoObiettivoKg: true,
+      ritmoSettimanaleKg: true,
       preferenzeVisibilita: true,
       gamificationAttiva: true,
       moduliSpenti: true,

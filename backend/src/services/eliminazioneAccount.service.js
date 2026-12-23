@@ -100,7 +100,7 @@ export async function eliminaAccount(utenteId) {
     }
 
     // 7. The account. Everything else (notifications, personal trainer
-    //    memberships, appointments, measurements, tokens, Telegram link,
+    //    memberships, appointments, measurements, progress photos, tokens, Telegram link,
     //    suggestions…) already cascades and goes away with it.
     await tx.utente.delete({ where: { id: utenteId } });
 

@@ -959,7 +959,7 @@ export default function DashboardPT() {
               {/* The client's body composition (the personal trainer can add measurements) */}
               <div className="mb-5">
                 <h4 className="text-sm font-bold mb-2 flex items-center gap-2">{t('dashboardPT.composizioneCorporea')}</h4>
-                <ComposizioneCorporea clienteId={clienteDettaglio.cliente?.id} altezzaCm={clienteDettaglio.cliente?.altezzaCm} />
+                <ComposizioneCorporea clienteId={clienteDettaglio.cliente?.id} altezzaCm={clienteDettaglio.cliente?.altezzaCm} obiettivo={clienteDettaglio.cliente} />
               </div>
 
               {/* Volume chart */}

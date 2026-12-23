@@ -154,6 +154,8 @@ router.get('/clienti/:id', async (req, res, next) => {
           id: true, nome: true, email: true, immagineProfilo: true,
           obiettivoFitness: true, pesoKg: true, altezzaCm: true,
           genere: true, bio: true, dataNascita: true,
+          // The weight goal, yes; the progress photos never
+          pesoObiettivoKg: true, ritmoSettimanaleKg: true,
           puntiEsperienza: true, dataRegistrazione: true, dataResetStatistiche: true, fusoOrario: true,
           _count: { select: { sessioni: true, recordPersonali: true } }
         }

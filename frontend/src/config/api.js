@@ -262,7 +262,9 @@ export async function scaricaFile(percorso, nomePredefinito = 'documento') {
   }
 
   if (!risposta.ok) {
-    throw new Error(traduci('api.downloadFallito', { codice: risposta.status }));
+    // The server's reason ("no photos yet") says more than the code, when there is one
+    const corpo = await risposta.json().catch(() => null);
+    throw new Error(corpo?.messaggio || traduci('api.downloadFallito', { codice: risposta.status }));
   }
 
   // The name suggested by the server wins over the fallback one

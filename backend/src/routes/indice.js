@@ -27,6 +27,7 @@ import ptRoutes from './pt.routes.js';
 import botRoutes from './bot.routes.js';
 import novitaRoutes from './novita.routes.js';
 import misurazioniRoutes from './misurazioni.routes.js';
+import fotoProgressiRoutes from './fotoProgressi.routes.js';
 import pianificazioneRoutes from './pianificazione.routes.js';
 import notificheRoutes from './notifiche.routes.js';
 import condivisioniRoutes from './condivisioni.routes.js';
@@ -119,6 +120,7 @@ router.use('/pt', ptRoutes);
 router.use('/bot', botRoutes);            // Internal routes for the Telegram bot (X-Bot-Secret)
 router.use('/novita', novitaRoutes);      // In-app "what's new" (stories)
 router.use('/misurazioni', misurazioniRoutes); // Body composition (time series)
+router.use('/foto-progressi', fotoProgressiRoutes); // Progress photos: only their owner's
 router.use('/pianificazione', pianificazioneRoutes); // Calendar of scheduled workouts
 router.use('/rotazioni', rotazioniRoutes);           // Plans done in a fixed order (A, B, C)
 router.use('/notifiche', notificheRoutes);           // In-app notifications

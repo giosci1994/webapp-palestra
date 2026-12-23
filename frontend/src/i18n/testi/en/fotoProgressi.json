@@ -1,0 +1,22 @@
+{
+  "titolo": "Progress photos",
+  "privacy": "Only you see them: not even your personal trainer.",
+  "vuota": "No photos yet. Add the first one: in a few weeks you can compare it.",
+  "scatta": "Take a photo",
+  "galleria": "From gallery",
+  "nonLeggibile": "This image can't be read: try another one.",
+  "nuova": "New photo",
+  "anteprima": "Photo preview",
+  "data": "Date",
+  "nota": "Note (optional)",
+  "fotoDel": "Photo of {data}",
+  "elimina": "Delete the photo",
+  "confermaElimina": "Delete this photo? It can't be recovered.",
+  "confronta": "Compare",
+  "scegliDue": "Pick two photos ({scelte}/2)",
+  "primaDopo": "Before and after",
+  "prima": "Before",
+  "dopo": "After",
+  "cursore": "Move the line between before and after",
+  "trascina": "Drag the line to compare."
+}

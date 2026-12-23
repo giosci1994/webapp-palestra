@@ -30,7 +30,7 @@ const VERSIONE_FORMATO = 1;
 /** The Utente columns that go into the file */
 export const CAMPI_PROFILO = [
   'id', 'email', 'nome', 'ruolo', 'stato', 'dataRegistrazione', 'emailVerificata', 'ultimoAccesso',
-  'immagineProfilo', 'dataNascita', 'pesoKg', 'altezzaCm', 'genere', 'bio', 'obiettivoFitness',
+  'immagineProfilo', 'dataNascita', 'pesoKg', 'altezzaCm', 'genere', 'bio', 'obiettivoFitness', 'pesoObiettivoKg', 'ritmoSettimanaleKg',
   'preferenzeVisibilita', 'lingua', 'tema', 'scalaSforzo', 'linguaApp', 'fusoOrario', 'profiloCompletato', 'gamificationAttiva', 'moduliSpenti', 'puntiEsperienza',
   'ruoloRichiesto', 'accettazioneToS', 'accettazionePrivacy', 'consensoCookie', 'chatRetentionGiorni',
   'specializzazioni', 'anniEsperienza', 'certificazioni', 'contattoPubblico', 'tariffaIndicativa',
@@ -202,7 +202,7 @@ export async function esportaDatiUtente(utenteId) {
     partecipazioni, conversazioniAI, suggerimenti, richiesteInviate, richiesteRicevute,
     iscrizioni, appuntamentiCliente, annunciRicevuti,
     clienti, appuntamentiTrainer, annunciPubblicati, schedeAssegnate, commentiScritti, dispositivi, passkey, tokenPersonali, notifichePush,
-    segnalazioniAffluenza
+    segnalazioniAffluenza, fotoProgressi
   ] = await Promise.all([
     caricaDatiFitness(utenteId),
     prisma.utente.findUnique({
@@ -280,6 +280,13 @@ export async function esportaDatiUtente(utenteId) {
       where: { utenteId },
       orderBy: { istante: 'asc' },
       include: { palestra: { select: { nomeCatena: true, citta: true } } }
+    }),
+    // The progress photos, without the images: those are in their own ZIP file
+    // (GET /foto-progressi/esportazione)
+    prisma.fotoProgresso.findMany({
+      where: { utenteId },
+      orderBy: [{ data: 'asc' }, { id: 'asc' }],
+      select: { data: true, nota: true, creatoIl: true }
     })
   ]);
 
@@ -307,6 +314,7 @@ export async function esportaDatiUtente(utenteId) {
     allenamenti: datiFitness.allenamenti,
     recordPersonali: datiFitness.recordPersonali,
     misurazioni: datiFitness.misurazioni,
+    fotoProgressi,
     pianificazione: datiFitness.pianificazione,
     notifiche,
     chat: partecipazioni.map(({ conversazione }) => ({

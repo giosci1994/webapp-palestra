@@ -32,6 +32,7 @@ export default function PrivacyPolicy() {
               <ul className="list-disc pl-5 mt-2 flex flex-col gap-1">
                 <li><Testo t="privacyPolicy.datiRaccolti.registrazione" componenti={GRASSETTO} /></li>
                 <li><Testo t="privacyPolicy.datiRaccolti.profilo" componenti={GRASSETTO} /></li>
+                <li><Testo t="privacyPolicy.datiRaccolti.foto" componenti={GRASSETTO} /></li>
                 <li><Testo t="privacyPolicy.datiRaccolti.allenamento" componenti={GRASSETTO} /></li>
                 <li><Testo t="privacyPolicy.datiRaccolti.tecnici" componenti={GRASSETTO} /></li>
                 <li><Testo t="privacyPolicy.datiRaccolti.comunicazione" componenti={GRASSETTO} /></li>

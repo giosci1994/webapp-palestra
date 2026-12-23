@@ -161,6 +161,7 @@ export default function Profilo() {
     }
   };
   const scaricaDati = () => scaricaEsportazione('/utenti/esportazione', 'gymmaster-dati.json');
+  const scaricaFoto = () => scaricaEsportazione('/foto-progressi/esportazione', 'gymmaster-foto.zip');
   const scaricaCsv = tipo => scaricaEsportazione(`/utenti/esportazione.csv?tipo=${tipo}`, `gymmaster-dati-${tipo}.csv`);
 
   // The form starts again from the user's data every time they change:
@@ -647,6 +648,7 @@ export default function Profilo() {
                   <div className="grid grid-cols-2 gap-2 mt-2">
                     <button onClick={() => scaricaCsv('allenamenti')} disabled={scaricandoDati} className="btn-secondario !px-3 !text-sm disabled:opacity-50">{t('profilo.esportazione.csvAllenamenti')}</button>
                     <button onClick={() => scaricaCsv('misurazioni')} disabled={scaricandoDati} className="btn-secondario !px-3 !text-sm disabled:opacity-50">{t('profilo.esportazione.csvMisurazioni')}</button>
+                    <button onClick={scaricaFoto} disabled={scaricandoDati} className="btn-secondario !px-3 !text-sm disabled:opacity-50 col-span-2">{t('profilo.esportazione.foto')}</button>
                   </div>
                   {erroreDati && <p className="text-xs text-[var(--pericolo)] mt-2">{erroreDati}</p>}
                 </div>
@@ -1024,6 +1026,10 @@ export default function Profilo() {
                   <button onClick={scaricaDati} disabled={scaricandoDati}
                           className="btn-secondario text-sm w-full flex items-center justify-center gap-2 mb-1 disabled:opacity-50">
                     <Download size={16} /> {scaricandoDati ? t('profilo.esportazione.preparazione') : t('profilo.esportazione.scaricaPrima')}
+                  </button>
+                  <button onClick={scaricaFoto} disabled={scaricandoDati}
+                          className="btn-secondario text-sm w-full flex items-center justify-center gap-2 mb-1 disabled:opacity-50">
+                    <Download size={16} /> {t('profilo.esportazione.foto')}
                   </button>
                   {erroreDati && <p className="text-xs text-[var(--pericolo)] mb-1">{erroreDati}</p>}
                   <p className="text-xs text-[var(--testo-terziario)] mt-3 mb-3"><Testo t="profilo.elimina.istruzione" valori={{ frase: t('profilo.elimina.frase') }} componenti={{ strong: <strong /> }} /></p>

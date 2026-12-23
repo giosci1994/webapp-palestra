@@ -1,7 +1,7 @@
 {
   "tornaApp": "Back to the app",
   "titolo": "Privacy Policy",
-  "ultimoAggiornamento": "Last updated: 27 November 2026",
+  "ultimoAggiornamento": "Last updated: 23 December 2026",
   "titolare": {
     "titolo": "1. Data Controller",
     "nome": "Giovanni — GymMaster source-available project",
@@ -12,6 +12,7 @@
     "intro": "We collect the following categories of personal data:",
     "registrazione": "<b>Registration data:</b> name, email address, password (cryptographic hash)",
     "profilo": "<b>Profile data:</b> profile photo, date of birth, sex, weight, height, fitness goal",
+    "foto": "<b>Progress photos:</b> only if you add them, with the date and the note you write. Only you see them: neither your personal trainer nor other users can open them. They are deleted when you remove them or with the account",
     "allenamento": "<b>Workout data:</b> sessions, exercises, sets, reps, loads, personal records",
     "tecnici": "<b>Technical data:</b> IP address, browser type, technical session cookies",
     "comunicazione": "<b>Communication data:</b> messages in the internal chat",

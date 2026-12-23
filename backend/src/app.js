@@ -104,6 +104,15 @@ export function creaServer() {
       });
     }
 
+    // A body over the limit of express.json
+    if (errore.type === 'entity.too.large') {
+      return res.status(413).json({
+        successo: false,
+        codice: 'CORPO_TROPPO_GRANDE',
+        messaggio: t('app.corpoTroppoGrande', {}, lingua)
+      });
+    }
+
     // Unexpected errors (do not expose details in production)
     logger.error({ errore: errore.message, stack: errore.stack }, 'Errore imprevisto');
 

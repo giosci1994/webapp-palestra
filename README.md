@@ -46,7 +46,8 @@ Project page: [giosci1994.github.io/webapp-palestra](https://giosci1994.github.i
 
 **Progress**
 - Statistics: muscles trained and recovering, the trend of each exercise, estimated maxes, personal records, the year's activity, weekly frequency.
-- Body composition over time (weight, fat, muscle, water, BMR…), entered by you or your trainer.
+- Body composition over time (weight, fat, muscle, water, BMR…), entered by you or your trainer, with a weight goal and when you reach it at your real pace.
+- Progress photos with a before/after slider, seen only by you. [More](docs/features/profile.md#progress-photos)
 - Gamification: XP, levels, badges and leaderboards (can be turned off).
 
 **The gym**
