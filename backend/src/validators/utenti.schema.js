@@ -21,6 +21,9 @@ const GIORNO_MS = 24 * 60 * 60 * 1000;
 // weight, the height, the bio, the page size…) must stay in step with these.
 const PESO_MASSIMO_KG = 1000;
 const ALTEZZA_MASSIMA_CM = 300;
+/** The weight goal (kg) and its weekly pace (kg per week, negative to lose); same limits in the frontend (utils/pesoObiettivo.js) */
+const PESO_OBIETTIVO_KG = [30, 300];
+const RITMO_SETTIMANALE_KG = [-1.5, 1];
 const ANNI_ESPERIENZA_MASSIMI = 100;
 const PAGINA_MASSIMA = 1_000_000;
 const LIMITE_MASSIMO = 1000;
@@ -55,6 +58,9 @@ const numeroFinoA = (massimo, { intero = false } = {}) => valore => {
     : (typeof valore === 'string' && (intero ? INTERO : DECIMALE).test(valore) ? Number(valore) : NaN);
   return Number.isFinite(numero) && numero >= 0 && numero <= massimo;
 };
+
+/** A number (not its text) between two limits, both included */
+const numeroTra = ([minimo, massimo]) => valore => typeof valore === 'number' && valore >= minimo && valore <= massimo;
 
 /** A date of birth in ISO format, not before 1900 and not in the future (a day of room for the time zones) */
 const dataDiNascita = valore => {
@@ -160,6 +166,8 @@ export const schemaAggiornaProfilo = z.object({
   genere: campo('utentiSchema.genereNonValido', oNullo(testoFinoA(50))),
   bio: campo('utentiSchema.bioNonValida', testoONullo),
   obiettivoFitness: campo('utentiSchema.obiettivoNonValido', oNullo(testoFinoA(100))),
+  pesoObiettivoKg: campo('utentiSchema.pesoObiettivoNonValido', oNullo(numeroTra(PESO_OBIETTIVO_KG))),
+  ritmoSettimanaleKg: campo('utentiSchema.ritmoNonValido', oNullo(numeroTra(RITMO_SETTIMANALE_KG))),
   preferenzeVisibilita: campo('utentiSchema.preferenzeNonValide', preferenzeComeTesto),
   gamificationAttiva: campo('utentiSchema.gamificationNonValida', eBooleano),
   moduliSpenti: campo('utentiSchema.moduliNonValidi', elencoModuliValido),

@@ -152,6 +152,8 @@ model Utente {
   genere               String?                                 // "M", "F", "Altro"
   bio                  String?                                 // Short description
   obiettivoFitness     String?   @map("obiettivo_fitness")     // "Massa", "Definizione", etc.
+  pesoObiettivoKg      Float?    @map("peso_obiettivo_kg")     // The weight to reach
+  ritmoSettimanaleKg   Float?    @map("ritmo_settimanale_kg")  // Kg per week the user chose: -0.5 loses half a kilo
   preferenzeVisibilita String?   @map("preferenze_visibilita") // JSON: {"palestra":true,...}
   lingua               String?                                 // App language chosen in Profile ("en", "it"); null follows the phone
   tema                 String?                                 // App theme chosen in Profile ("chiaro", "scuro"); null follows the phone
@@ -233,6 +235,7 @@ model Utente {
   tokenPersonali    TokenPersonale[]
   rotazioni         Rotazione[]          @relation("RotazioniUtente")
   rotazioniCreate   Rotazione[]          @relation("RotazioniCreatore")
+  fotoProgressi     FotoProgresso[]
 
   @@map("utenti")
 }
@@ -1005,6 +1008,24 @@ model MisurazioneCorporea {
 
   @@index([utenteId, data])
   @@map("misurazioni_corporee")
+}
+
+// Progress photos: seen only by the user they belong to, never by their
+// personal trainer, an admin or an API token (services/fotoProgressi.service.js).
+// JPEGs already resized by the phone, with a small version for the gallery.
+model FotoProgresso {
+  id        Int      @id @default(autoincrement())
+  utenteId  Int      @map("utente_id")
+  data      DateTime @db.Date
+  immagine  Bytes
+  miniatura Bytes
+  nota      String?
+  creatoIl  DateTime @default(now()) @map("creato_il")
+
+  utente Utente @relation(fields: [utenteId], references: [id], onDelete: Cascade)
+
+  @@index([utenteId, data])
+  @@map("foto_progressi")
 }
 
 // Workout put on the calendar for a specific day.

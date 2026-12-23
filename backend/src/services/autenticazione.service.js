@@ -214,7 +214,11 @@ export const CAMPI_ACCESSO = {
   tema: true,
   scalaSforzo: true,
   gamificationAttiva: true,
-  moduliSpenti: true
+  moduliSpenti: true,
+  // The weight goal card, opened right after the login
+  pesoKg: true,
+  pesoObiettivoKg: true,
+  ritmoSettimanaleKg: true
 };
 
 /**
@@ -303,6 +307,9 @@ export async function apriSessione(utente, { ricordaDispositivo = false, disposi
       palestra: utente.palestra ?? null,
       profiloCompletato: utente.profiloCompletato,
       ruoloRichiesto: utente.ruoloRichiesto,
+      pesoKg: utente.pesoKg,
+      pesoObiettivoKg: utente.pesoObiettivoKg,
+      ritmoSettimanaleKg: utente.ritmoSettimanaleKg,
       lingua: utente.lingua ?? null,
       tema: utente.tema ?? null,
       scalaSforzo: utente.scalaSforzo ?? null,

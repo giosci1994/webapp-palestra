@@ -44,6 +44,9 @@ export const TESTO_LIBERO_MASSIMO = 2000;
 /** The longest user bio (Profile and PT onboarding): the server refuses longer ones (utenti.schema.js, utenti.service.js) */
 export const BIO_MASSIMA = 200;
 
+/** The longest note of a progress photo: the server refuses longer ones (fotoProgressi.schema.js) */
+export const NOTA_FOTO_MASSIMA = 200;
+
 /** The longest message to the AI assistant: the server refuses longer ones (services/assistente.service.js) */
 export const MESSAGGIO_AI_MASSIMO = 1000;
 

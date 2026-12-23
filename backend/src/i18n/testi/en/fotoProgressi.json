@@ -1,0 +1,10 @@
+{
+  "nonTrovata": "Photo not found",
+  "nessuna": "You have no progress photos yet",
+  "troppe": "You already have {max} photos: delete one to add another",
+  "immagineNonValida": "The photo must be a JPEG image",
+  "immagineTroppoGrande": "The photo is too large: at most {max} KB",
+  "dataNonValida": "The photo's date is not valid",
+  "dataNelFuturo": "The photo's date cannot be in the future",
+  "notaNonValida": "The note must be a text of at most 200 characters"
+}

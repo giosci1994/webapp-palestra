@@ -1,0 +1,10 @@
+{
+  "nonTrovata": "Foto non trovata",
+  "nessuna": "Non hai ancora foto dei progressi",
+  "troppe": "Hai già {max} foto: eliminane una per aggiungerne un'altra",
+  "immagineNonValida": "La foto deve essere un'immagine JPEG",
+  "immagineTroppoGrande": "La foto è troppo grande: al massimo {max} KB",
+  "dataNonValida": "La data della foto non è valida",
+  "dataNelFuturo": "La data della foto non può essere nel futuro",
+  "notaNonValida": "La nota deve essere un testo di al massimo 200 caratteri"
+}

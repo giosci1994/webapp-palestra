@@ -83,13 +83,14 @@
   },
   "esportazione": {
     "titolo": "Your data",
-    "descrizione": "A copy of everything GymMaster keeps about you: profile, plans, workouts, records, measurements and messages. It's a JSON file you can open with any program or take to another app.",
+    "descrizione": "A copy of everything GymMaster keeps about you: profile, plans, workouts, records, measurements and messages. It's a JSON file you can open with any program or take to another app. Progress photos come in a separate file.",
     "scarica": "Download my data",
     "csvAllenamenti": "Workouts as CSV",
     "csvMisurazioni": "Measurements as CSV",
     "scaricaPrima": "Download a copy of your data first",
     "preparazione": "Preparing the file…",
-    "errore": "Download failed"
+    "errore": "Download failed",
+    "foto": "Progress photos (ZIP)"
   },
   "tokenApi": {
     "titolo": "Personal API tokens",

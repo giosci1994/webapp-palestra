@@ -1,0 +1,40 @@
+{
+  "titolo": "Weight goal",
+  "spiegazione": "Choose the weight you want to reach: see whether the pace of the last 4 weeks takes you there, and when.",
+  "imposta": "Set a goal",
+  "modifica": "Edit the weight goal",
+  "togli": "Remove the goal",
+  "obiettivo": "Goal",
+  "ritmoReale": "Last 4 weeks",
+  "ritmoScelto": "Chosen pace",
+  "unitaRitmo": "kg/week",
+  "linea": "Goal {peso} kg",
+  "campoPeso": "Goal (kg)",
+  "campoRitmo": "Pace (kg per week)",
+  "serveUnPeso": "To choose a pace, record your weight first.",
+  "verso": {
+    "-1": "To lose weight: at most {max} kg per week. You can leave it empty.",
+    "0": "The pace is optional.",
+    "1": "To gain weight: at most {max} kg per week. You can leave it empty."
+  },
+  "errorePeso": "The goal must be between {min} and {max} kg.",
+  "erroreRitmo": "The pace must be between 0 and {max} kg per week.",
+  "esito": {
+    "senzaPeso": "Record your weight to see how much is left.",
+    "raggiunto": "Goal reached.",
+    "pochiDati": "{mancano} to go. Working out the pace takes at least two weigh-ins in the last 4 weeks, a week apart.",
+    "fermo": "{mancano} to go. Your weight has been steady for the last 4 weeks: at this pace you won't get there.",
+    "versoSbagliato": "{mancano} to go, but over the last 4 weeks your weight has moved the other way ({ritmo} kg per week).",
+    "lontano": "{mancano} to go. At this pace it takes more than two years.",
+    "arrivo": "{mancano} to go. At this pace you get there around {data}."
+  },
+  "esitoCliente": {
+    "senzaPeso": "No weight recorded.",
+    "raggiunto": "Goal reached.",
+    "pochiDati": "{mancano} to go. Working out the pace takes at least two weigh-ins in the last 4 weeks, a week apart.",
+    "fermo": "{mancano} to go. The weight has been steady for the last 4 weeks.",
+    "versoSbagliato": "{mancano} to go, but over the last 4 weeks the weight has moved the other way ({ritmo} kg per week).",
+    "lontano": "{mancano} to go. At this pace it takes more than two years.",
+    "arrivo": "{mancano} to go. At this pace they get there around {data}."
+  }
+}

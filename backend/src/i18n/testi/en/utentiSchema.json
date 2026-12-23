@@ -29,5 +29,7 @@
   "nomeTokenNonValido": "The token name must be text of 1 to 60 characters",
   "nomeTokenTroppoLungo": "The token name can be at most 60 characters long",
   "permessiTokenNonValidi": "Invalid token permission type",
-  "durataTokenNonValida": "Token duration must be between 1 and 365 days"
+  "durataTokenNonValida": "Token duration must be between 1 and 365 days",
+  "pesoObiettivoNonValido": "The weight goal must be a number of kilograms from 30 to 300",
+  "ritmoNonValido": "The pace must be a number of kilograms per week from -1.5 to 1"
 }

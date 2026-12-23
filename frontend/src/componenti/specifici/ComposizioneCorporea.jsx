@@ -6,7 +6,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { api } from '../../config/api.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import { Plus, Trash2, TrendingUp, TrendingDown, ChevronDown, Ruler } from 'lucide-react';
 import { useLingua } from '../../hooks/useLingua.js';
 import { localeCorrente } from '../../i18n/index.js';
@@ -22,6 +22,7 @@ import {
   riepilogoCirconferenze,
   riassuntoStorico
 } from '../../utils/misurazioni.js';
+import ObiettivoPeso from './ObiettivoPeso.jsx';
 
 const CAMPO_PESO = CAMPI_BILANCIA[0];
 const CAMPI_AVANZATI_BILANCIA = CAMPI_BILANCIA.slice(1);
@@ -61,7 +62,11 @@ function SuggerimentoGrafico({ active, payload, metrica, locale, t }) {
   );
 }
 
-export default function ComposizioneCorporea({ clienteId = null, altezzaCm = null, modificabile = true }) {
+/**
+ * `obiettivo` ({ pesoObiettivoKg, ritmoSettimanaleKg, pesoKg }) is the weight goal;
+ * `onSalvaObiettivo` lets the owner change it.
+ */
+export default function ComposizioneCorporea({ clienteId = null, altezzaCm = null, modificabile = true, obiettivo = null, onSalvaObiettivo }) {
   const { t, lingua } = useLingua();
   const locale = localeCorrente(lingua);
   const base = clienteId ? `/misurazioni/cliente/${clienteId}` : '/misurazioni';
@@ -96,6 +101,9 @@ export default function ComposizioneCorporea({ clienteId = null, altezzaCm = nul
     () => (metricaAttiva ? datiGrafico(lista, metricaAttiva.k, locale) : []),
     [lista, metricaAttiva, locale]
   );
+
+  const pesoObiettivo = obiettivo?.pesoObiettivoKg ?? null;
+  const mostraObiettivo = metricaAttiva?.k === 'peso' && pesoObiettivo != null;
 
   const chiudiForm = () => {
     setMostraForm(false);
@@ -147,6 +155,14 @@ export default function ComposizioneCorporea({ clienteId = null, altezzaCm = nul
           </div>
         ))}
       </div>
+
+      <ObiettivoPeso
+        lista={lista}
+        obiettivo={pesoObiettivo}
+        scelto={obiettivo?.ritmoSettimanaleKg ?? null}
+        pesoProfilo={obiettivo?.pesoKg ?? null}
+        onSalva={onSalvaObiettivo}
+      />
 
       {/* Compact circumferences summary */}
       {circonferenze.length > 0 && (
@@ -221,6 +237,19 @@ export default function ComposizioneCorporea({ clienteId = null, altezzaCm = nul
                 tickFormatter={v => formattaValoreMisura(v, locale)}
               />
               <Tooltip content={<SuggerimentoGrafico metrica={metricaAttiva} locale={locale} t={t} />} cursor={{ stroke: 'var(--cursore-grafico)' }} />
+              {mostraObiettivo && (
+                <ReferenceLine
+                  y={pesoObiettivo}
+                  ifOverflow="extendDomain"
+                  stroke="var(--successo)"
+                  strokeDasharray="6 4"
+                  strokeWidth={1.5}
+                  label={{
+                    value: t('pesoObiettivo.linea', { peso: formattaValoreMisura(pesoObiettivo, locale) }),
+                    position: 'insideBottomRight', fontSize: 10, fontWeight: 600, fill: 'var(--successo)'
+                  }}
+                />
+              )}
               <Area
                 type="monotone"
                 dataKey="valore"
