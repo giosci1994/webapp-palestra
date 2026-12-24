@@ -8,7 +8,7 @@
     "find-places": "node trova-place-ids.js"
   },
   "dependencies": {
-    "@prisma/client": "^6.6.0",
+    "@prisma/client": "^7.10.1",
     "playwright": "1.60.0"
   },
   "devDependencies": {
